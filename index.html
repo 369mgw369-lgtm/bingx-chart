@@ -19,18 +19,32 @@ details{margin:6px 8px;background:#171c26;border-radius:8px;padding:6px 10px}sum
 textarea{width:100%;height:90px;font-family:monospace}
 table.t{border-collapse:collapse;margin:4px 0}table.t td,table.t th{border:1px solid #38425a;padding:2px 8px;text-align:left}
 .note{color:#9aa5b8;font-size:12px}
+#symw{position:relative;display:inline-block}
+#sres{display:none;position:absolute;left:0;top:100%;width:300px;max-height:320px;overflow:auto;background:#1c2333;border:1px solid #38425a;border-radius:6px;z-index:20}
+#sres div{padding:6px 8px;cursor:pointer;border-bottom:1px solid #263047}#sres div:hover,#sres div.hl{background:#2b5fd9}#sres small{color:#9aa5b8;margin-left:6px}
+#bar2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 8px;background:#131822}
+#bar2 button,.ib button,.ib input,.ib select,.ib textarea{background:#222a38;color:#e6e9ef;border:1px solid #38425a;border-radius:6px;padding:5px 9px;font-size:13px;cursor:pointer}
+#bar2 button.on{background:#2b5fd9;border-color:#2b5fd9}#bar2 .hint{color:#9aa5b8;font-size:12px}
+.ib{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.ib input[type=number]{width:70px}.ib input[type=color]{padding:0;width:34px;height:28px}
+.ib textarea{width:100%;height:70px;font-family:monospace;cursor:text}
+.indrow{display:flex;gap:8px;align-items:center;margin:3px 0}.indrow i{display:inline-block;width:14px;height:4px}
 </style></head><body>
 <div id="bar">
- <input id="sym" value="GOLD" list="symlist" autocomplete="off"><datalist id="symlist"></datalist>
+ <span id="symw"><input id="sym" value="GOLD" autocomplete="off" placeholder="search symbol..."><div id="sres"></div></span>
  <select id="tf"><option>1m</option><option>5m</option><option selected>15m</option><option>30m</option><option>1h</option><option>4h</option><option>1d</option></select>
  <button id="go">Refresh</button><button id="tAU" class="on" title="Auto-refresh on/off. Interval is in Settings: general / data">Auto 30s</button>
  <button id="tSK" class="on">SK v5</button><button id="tGN" class="on">Gann SQ9</button>
  <button id="zi">+</button><button id="zo">-</button><button id="rs">Reset view</button>
  <span id="px" class="note"></span>
 </div>
+<div id="bar2">
+ <button id="d_cur" class="on" title="Select / move view">Cursor</button><button id="d_trend">Trend line</button><button id="d_hline">Horizontal</button><button id="d_fib">Fib</button><button id="d_rect">Box</button>
+ <button id="d_del">Delete selected</button><button id="d_clr">Clear all</button><span class="hint" id="dhint"></span>
+</div>
 <div id="wrap"><canvas id="cv"></canvas></div>
 <div id="status">loading...</div>
 <details id="infoD" open><summary>Gann status and touch statistics</summary><div id="info"></div></details>
+<details id="indD"><summary>Indicators (add your own)</summary><div id="indUI"></div></details>
 <details><summary>Settings: general / data</summary><div class="cfg" id="cfgG"></div>
 <p class="note">Proxy prefix on a website: https://NAME.workers.dev/?url= (your Cloudflare Worker). BingX blocks direct browser calls. Run serve.py and open http://localhost:8765 (phone on same wifi: http://PC-IP:8765). Empty proxy = auto.</p></details>
 <details><summary>Settings: SK System v5</summary><div class="cfg" id="cfgS"></div></details>
@@ -370,7 +384,8 @@ N:[['gTable','','hidden',"AAPL,230.00,up\nXAUUSD,2650.00,up\nTSLA,240.00,down\nB
 const $=id=>document.getElementById(id);
 const ST={sym:'GOLD',tf:'15m',showSK:true,showGN:true,cfg:{}};
 for(const g in SCH)for(const f of SCH[g])if(f[0]!='#')ST.cfg[f[0]]=f[3];
-try{const s=JSON.parse(localStorage.getItem('bx_chart_v1')||'{}');if(s.cfg)Object.assign(ST.cfg,s.cfg);for(const k of['sym','tf','showSK','showGN'])if(s[k]!=null)ST[k]=s[k]}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('bx_chart_v1')||'{}');if(s.cfg)Object.assign(ST.cfg,s.cfg);for(const k of['sym','tf','showSK','showGN','inds','draws'])if(s[k]!=null)ST[k]=s[k]}catch(e){}
+if(!ST.inds)ST.inds=[];if(!ST.draws)ST.draws={};
 function save(){localStorage.setItem('bx_chart_v1',JSON.stringify(ST))}
 function buildCfg(g,el){const h=$(el);h.innerHTML='';
  for(const f of SCH[g]){ if(f[0]=='#'){h.insertAdjacentHTML('beforeend','<h4>'+f[1]+'</h4>');continue} if(f[2]=='hidden')continue;
@@ -385,6 +400,7 @@ $('gtable').value=ST.cfg.gTable;$('gtable').onchange=()=>{ST.cfg.gTable=$('gtabl
 const BASE='https://open-api.bingx.com/openApi/swap/v3/quote/klines';
 const IV={'1m':60e3,'5m':300e3,'15m':900e3,'30m':1800e3,'1h':3600e3,'4h':14400e3,'1d':86400e3};
 const ALIAS={GOLD:'NCCOGOLD2USD-USDT',XAUUSD:'NCCOGOLD2USD-USDT',XAU:'NCCOGOLD2USD-USDT'};
+function friendly(s){return s.replace(/^NC(SK|CO|FX|SI)/,'').replace(/2USD-USDT$/,'').replace(/-USDT$/,'')}
 function candidates(label){const u=label.trim().toUpperCase();if(ALIAS[u])return[ALIAS[u]];if(u.includes('-'))return[u];
  const b=u.replace(/USDT$/,'');return[b+'-USDT','NCSK'+b+'2USD-USDT']}
 function proxyPrefix(){let p=(ST.cfg.proxy||'').trim();if(!p&&location.protocol.startsWith('http')&&/^(localhost|127\.|192\.168\.|10\.|172\.)/.test(location.hostname))p='/api?url=';return p}
@@ -411,7 +427,7 @@ function liveSched(){if(liveTimer)clearTimeout(liveTimer);
  liveTimer=setTimeout(liveTick,ms)}
 function applyLive(){if(liveTimer){clearTimeout(liveTimer);liveTimer=null}if(ST.cfg.liveOn)liveSched()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ST.cfg.liveOn){if(liveTimer)clearTimeout(liveTimer);liveTimer=setTimeout(liveTick,50);if(D&&!busy)load(true)}});
-let D=null,SKR=null,GNR=null,view={start:0,n:120};
+let IR=[];let D=null,SKR=null,GNR=null,view={start:0,n:120};
 let busy=false;
 async function load(auto){if(busy)return;busy=true;try{await load2(auto===true)}finally{busy=false}}
 async function load2(auto){const label=$('sym').value.trim()||'GOLD',tf=$('tf').value;
@@ -426,8 +442,9 @@ async function load2(auto){const label=$('sym').value.trim()||'GOLD',tf=$('tf').
  $('status').textContent=label.toUpperCase()+' ('+used+') '+tf+' | '+D.c.length+' bars | last '+fmt(lc)+' | updated '+new Date().toLocaleTimeString()+(ST.cfg.autoOn?' | auto '+autoSecs()+'s':'')}
 function recompute(){if(!D)return;const t0=performance.now();
  SKR=ST.showSK?runSK(D,ST.cfg):null;
- const keys=[D.label,D.bx.replace(/-USDT$/,''),D.label+'USDT'];if(ALIAS[D.label]){keys.push('GOLD','XAUUSD','XAU')}
+ const keys=[D.label,D.bx.replace(/-USDT$/,''),D.label+'USDT',friendly(D.bx)];if(ALIAS[D.label]){keys.push('GOLD','XAUUSD','XAU')}
  GNR=ST.showGN?runGann(D,ST.cfg,keys):null;
+ IR=computeInds();
  renderInfo();draw();$('status').title='compute '+Math.round(performance.now()-t0)+' ms'}
 function renderInfo(){const el=$('info');if(!GNR){el.innerHTML='';return}const i=GNR.info;let h='<table class="t">';
  const row=(a,b)=>h+='<tr><td>'+a+'</td><td>'+b+'</td></tr>';
@@ -484,6 +501,7 @@ function draw(){if(!D||!W)return;ctx.clearRect(0,0,W,Hh);ctx.fillStyle='#0f1218'
  // SK labels
  if(SKR){ctx.textAlign='center';ctx.textBaseline='middle';for(const l of SKR.labels){const x=xOf(l.x),y=yOf(l.y);if(x<-10||x>plotW+10)continue;ctx.font=(l.small?'9':'11')+'px system-ui';const tw=ctx.measureText(l.text).width+8,off=l.up?12:-12,yy=y+off;
   ctx.fillStyle=l.col;ctx.fillRect(x-tw/2,yy-8,tw,16);ctx.fillStyle=l.tc;ctx.fillText(l.text,x,yy+.5)}}
+ drawInds(plotW);drawDraws(plotW,plotH);
  ctx.restore();
  // axes
  ctx.fillStyle='#171c26';ctx.fillRect(plotW,0,AXR,Hh);ctx.fillRect(0,plotH,W,AXB);ctx.fillStyle='#9aa5b8';ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';
@@ -492,12 +510,93 @@ function draw(){if(!D||!W)return;ctx.clearRect(0,0,W,Hh);ctx.fillStyle='#0f1218'
   ctx.fillText(D.ivMs<86400000?pd(d.getDate())+'/'+pd(d.getMonth()+1)+' '+pd(d.getHours())+':'+pd(d.getMinutes()):pd(d.getDate())+'/'+pd(d.getMonth()+1),xOf(i),plotH+11)}
  const lc=D.c[n-1],yl=yOf(lc);if(yl>0&&yl<plotH){ctx.fillStyle=D.c[n-1]>=D.o[n-1]?'#26a69a':'#ef5350';ctx.fillRect(plotW,yl-8,AXR,16);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(fmt(lc),plotW+4,yl)}
 }
+
+// ===== drawings =====
+function drawDraws(plotW,plotH){if(!D)return;const list=myDraws().slice();
+ const cur=(pend&&hover)?{id:'tmp',type:tool,p:[...pend,{t:tOfX(hover.x),p:pOfY(hover.y)}]}:null;if(cur&&cur.p.length>=1&&cur.type!='hline')list.push(cur);
+ for(const d of list){const sel=d.id===selId,col=sel?'#ffffff':'#4aa3ff';ctx.lineWidth=sel?2.5:1.5;ctx.strokeStyle=col;ctx.setLineDash([]);
+  if(d.type=='hline'){const y=yOf(d.p[0].p);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotW,y);ctx.stroke();ctx.fillStyle=col;ctx.font='10px system-ui';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText(fmt(d.p[0].p),4,y-2);continue}
+  if(d.p.length<2)continue;
+  const x1=xOf(xOfTime(d.p[0].t)),y1=yOf(d.p[0].p),x2=xOf(xOfTime(d.p[1].t)),y2=yOf(d.p[1].p);
+  if(d.type=='trend'){const k=50;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2+(x2-x1)*k,y2+(y2-y1)*k);ctx.stroke();ctx.fillStyle=col;for(const[x,y]of[[x1,y1],[x2,y2]]){ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill()}}
+  else if(d.type=='rect'){ctx.fillStyle='rgba(74,163,255,.12)';ctx.fillRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1));ctx.strokeRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1))}
+  else if(d.type=='fib'){const l=Math.min(x1,x2);ctx.font='10px system-ui';ctx.textAlign='left';ctx.textBaseline='bottom';
+   ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([]);
+   FIBS.forEach((f,i)=>{const p=d.p[0].p+(d.p[1].p-d.p[0].p)*f,y=yOf(p);ctx.strokeStyle=f==0.618||f==0.5?'#ffd54f':col;ctx.lineWidth=sel?2:1;ctx.beginPath();ctx.moveTo(l,y);ctx.lineTo(plotW,y);ctx.stroke();ctx.fillStyle=ctx.strokeStyle;ctx.fillText(f+'  '+fmt(p),l+4,y-2)})}
+ }}
+// ===== indicators =====
+const IND_TYPES={sma:'SMA',ema:'EMA',wma:'WMA',bb:'Bollinger Bands',don:'Donchian Channel',vwap:'Session VWAP (needs volume, not available)',js:'Custom formula (JavaScript)'};
+function smaA(a,p){const r=new Array(a.length).fill(NaN);let s=0;for(let i=0;i<a.length;i++){s+=a[i];if(i>=p)s-=a[i-p];if(i>=p-1)r[i]=s/p}return r}
+function emaA(a,p){const r=new Array(a.length).fill(NaN),k=2/(p+1);let e=NaN;for(let i=0;i<a.length;i++){if(i==p-1){let s=0;for(let j=0;j<p;j++)s+=a[j];e=s/p;r[i]=e}else if(i>=p){e=a[i]*k+e*(1-k);r[i]=e}}return r}
+function wmaA(a,p){const r=new Array(a.length).fill(NaN),den=p*(p+1)/2;for(let i=p-1;i<a.length;i++){let s=0;for(let j=0;j<p;j++)s+=a[i-p+1+j]*(j+1);r[i]=s/den}return r}
+function computeInds(){const out=[];if(!D)return out;
+ for(const ind of ST.inds){if(ind.off)continue;const p=Math.max(1,ind.period|0||20);let lines=[];
+  try{
+   if(ind.type=='sma')lines=[{v:smaA(D.c,p),col:ind.col}];
+   else if(ind.type=='ema')lines=[{v:emaA(D.c,p),col:ind.col}];
+   else if(ind.type=='wma')lines=[{v:wmaA(D.c,p),col:ind.col}];
+   else if(ind.type=='bb'){const m=smaA(D.c,p),k=+ind.mult||2,u=[],l=[];for(let i=0;i<D.c.length;i++){if(isNaN(m[i])){u.push(NaN);l.push(NaN);continue}let s=0;for(let j=i-p+1;j<=i;j++)s+=(D.c[j]-m[i])**2;const sd=Math.sqrt(s/p);u.push(m[i]+k*sd);l.push(m[i]-k*sd)}lines=[{v:m,col:ind.col},{v:u,col:ind.col,dash:[4,3]},{v:l,col:ind.col,dash:[4,3]}]}
+   else if(ind.type=='don'){const u=[],l=[];for(let i=0;i<D.c.length;i++){if(i<p-1){u.push(NaN);l.push(NaN);continue}let hi=-Infinity,lo=Infinity;for(let j=i-p+1;j<=i;j++){hi=Math.max(hi,D.h[j]);lo=Math.min(lo,D.l[j])}u.push(hi);l.push(lo)}lines=[{v:u,col:ind.col},{v:l,col:ind.col}]}
+   else if(ind.type=='js'){const f=new Function('o','h','l','c','t','sma','ema',ind.code);const r=f(D.o,D.h,D.l,D.c,D.t,smaA,emaA);
+    const arrs=Array.isArray(r)&&Array.isArray(r[0])?r:[r];lines=arrs.map((v,i)=>({v:Array.from(v,x=>typeof x=='number'?x:NaN),col:i?ind.col+'aa':ind.col}));ind.err=''}
+  }catch(e){ind.err=String(e.message||e)}
+  out.push({ind,lines})}
+ return out}
+function drawInds(plotW){if(!D)return;const i0=Math.max(0,Math.floor(view.start)-1),i1=Math.min(D.c.length-1,Math.ceil(view.start+view.n));
+ for(const o of IR)for(const ln of o.lines){ctx.strokeStyle=ln.col;ctx.lineWidth=1.5;ctx.setLineDash(ln.dash||[]);ctx.beginPath();let on=false;
+  for(let i=i0;i<=i1;i++){const v=ln.v[i];if(v==null||isNaN(v)){on=false;continue}const x=xOf(i),y=yOf(v);if(on)ctx.lineTo(x,y);else{ctx.moveTo(x,y);on=true}}ctx.stroke()}
+ ctx.setLineDash([])}
+const JS_EXAMPLE="// o,h,l,c,t are arrays (open, high, low, close, time). sma(arr,n) and ema(arr,n) are available.\\n// Return one array (a line) or an array of arrays (several lines), one value per bar.\\nreturn ema(c,9);";
+function buildIndUI(){const el=$('indUI');
+ let h='<div class="ib"><select id="iType">'+Object.keys(IND_TYPES).filter(k=>k!='vwap').map(k=>'<option value="'+k+'">'+IND_TYPES[k]+'</option>').join('')+'</select>'+
+ '<label>Period <input id="iPer" type="number" value="20"></label><label>Mult <input id="iMul" type="number" step="0.1" value="2"></label><input id="iCol" type="color" value="#ffb74d"><button id="iAdd">Add indicator</button></div>'+
+ '<textarea id="iCode" style="display:none">'+JS_EXAMPLE.replace(/\\n/g,'\\n')+'</textarea>';
+ h+='<div id="iList"></div><div class="note">Added indicators draw on the price chart and update with the live price. Custom formula: only paste code you wrote or trust, it runs in your browser.</div>';
+ el.innerHTML=h;$('iCode').value=JS_EXAMPLE.replace(/\\n/g,'\n');
+ $('iType').onchange=()=>{$('iCode').style.display=$('iType').value=='js'?'block':'none'};
+ $('iAdd').onclick=()=>{const type=$('iType').value;ST.inds.push({id:Date.now(),type,period:+$('iPer').value||20,mult:+$('iMul').value||2,col:$('iCol').value,code:$('iCode').value});save();renderIndList();recompute()};
+ renderIndList()}
+function renderIndList(){const el=$('iList');el.innerHTML='';
+ for(const ind of ST.inds){const r=document.createElement('div');r.className='indrow ib';
+  r.innerHTML='<i style="background:'+ind.col+'"></i><span>'+IND_TYPES[ind.type]+(ind.type!='js'?' ('+ind.period+(ind.type=='bb'?', '+ind.mult:'')+')':'')+'</span>';
+  const tgl=document.createElement('button');tgl.textContent=ind.off?'Show':'Hide';tgl.onclick=()=>{ind.off=!ind.off;save();renderIndList();recompute()};
+  const del=document.createElement('button');del.textContent='Remove';del.onclick=()=>{ST.inds=ST.inds.filter(x=>x!==ind);save();renderIndList();recompute()};
+  r.appendChild(tgl);r.appendChild(del);if(ind.err){const e=document.createElement('span');e.style.color='#ef5350';e.textContent='Error: '+ind.err;r.appendChild(e)}el.appendChild(r)}}
 // ===== interaction =====
-let drag=null;
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);drag={x:e.clientX,s:view.start}});
-cv.addEventListener('pointermove',e=>{if(drag){view.start=drag.s-(e.clientX-drag.x)/bw();clampView();draw()}
- else if(D){const r=cv.getBoundingClientRect(),i=Math.round((e.clientX-r.left-bw()/2)/bw()+view.start);if(i>=0&&i<D.c.length){const d=new Date(D.t[i]);$('px').textContent=d.toLocaleString()+'  O '+fmt(D.o[i])+' H '+fmt(D.h[i])+' L '+fmt(D.l[i])+' C '+fmt(D.c[i])}}});
-cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
+let drag=null,moved=false,tool='cur',pend=null,hover=null,selId=null;
+const symKey=()=>D?D.bx:ST.sym;
+const myDraws=()=>{const k=symKey();return ST.draws[k]||(ST.draws[k]=[])};
+function pOfY(y){return yMin+(1-y/(Hh-AXB))*(yMax-yMin)}
+function tOfX(x){const idx=(x-bw()/2)/bw()+view.start,n=D.t.length;
+ if(idx>=n-1)return D.t[n-1]+(idx-(n-1))*D.ivMs;if(idx<=0)return D.t[0]+idx*D.ivMs;const lo=Math.floor(idx);return D.t[lo]+(idx-lo)*(D.t[lo+1]-D.t[lo])}
+const pt=(e)=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+const needs={trend:2,fib:2,rect:2,hline:1};
+const HINTS={cur:'Drag to pan. Tap a drawing to select it.',trend:'Tap start point, then end point.',hline:'Tap a price level.',fib:'Tap swing start, then swing end.',rect:'Tap one corner, then the opposite corner.'};
+function setTool(t){tool=t;pend=null;hover=null;for(const k of['cur','trend','hline','fib','rect'])$('d_'+k).classList.toggle('on',k==t);$('dhint').textContent=HINTS[t];draw()}
+for(const k of['cur','trend','hline','fib','rect'])$('d_'+k).onclick=()=>setTool(k);
+$('d_del').onclick=()=>{const a=myDraws(),i=a.findIndex(d=>d.id==selId);if(i>=0){a.splice(i,1);selId=null;save();draw()}else $('dhint').textContent='Select a drawing first (Cursor, then tap it).'};
+$('d_clr').onclick=()=>{if(myDraws().length&&confirm('Delete all drawings on this symbol?')){ST.draws[symKey()]=[];selId=null;save();draw()}};
+document.addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.target.tagName=='TEXTAREA')return;if(e.key=='Delete'||e.key=='Backspace')$('d_del').click();if(e.key=='Escape')setTool('cur')});
+function segDist(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy))}
+const FIBS=[0,0.236,0.382,0.5,0.618,0.786,1];
+function hitTest(x,y){const a=myDraws();for(let i=a.length-1;i>=0;i--){const d=a[i];if(!d.p)continue;
+  const X=d.p.map(q=>xOf(xOfTime(q.t))),Y=d.p.map(q=>yOf(q.p));
+  if(d.type=='hline'){if(Math.abs(y-Y[0])<7)return d.id}
+  else if(d.type=='trend'){if(segDist(x,y,X[0],Y[0],X[1]+(X[1]-X[0])*50,Y[1]+(Y[1]-Y[0])*50)<7&&(X[1]==X[0]||(x-X[0])*(X[1]-X[0])>=-7))return d.id}
+  else if(d.type=='rect'){const l=Math.min(X[0],X[1]),r=Math.max(X[0],X[1]),t=Math.min(Y[0],Y[1]),b=Math.max(Y[0],Y[1]);if(x>=l-4&&x<=r+4&&y>=t-4&&y<=b+4)return d.id}
+  else if(d.type=='fib'){const l=Math.min(X[0],X[1]);if(x>=l-4)for(const f of FIBS){const py=yOf(d.p[0].p+(d.p[1].p-d.p[0].p)*f);if(Math.abs(y-py)<6)return d.id}}}
+ return null}
+function handleClick(x,y){if(!D)return;
+ if(tool=='cur'){selId=hitTest(x,y);draw();return}
+ const q={t:Math.round(tOfX(x)),p:pOfY(y)};
+ if(!pend)pend=[];pend.push(q);
+ if(pend.length>=needs[tool]){myDraws().push({id:Date.now()+Math.random(),type:tool,p:pend.slice()});pend=null;hover=null;save();setTool('cur')}else draw()}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);moved=false;drag={x:e.clientX,y:e.clientY,s:view.start}});
+cv.addEventListener('pointermove',e=>{
+ if(drag){const dx=e.clientX-drag.x;if(Math.abs(dx)>4||Math.abs(e.clientY-drag.y)>4)moved=true;if(moved&&tool=='cur'){view.start=drag.s-dx/bw();clampView();draw()}else if(moved&&tool!='cur'&&pend){hover=pt(e);draw()}}
+ else{if(pend&&D){hover=pt(e);draw()}
+ if(D){const r=cv.getBoundingClientRect(),i=Math.round((e.clientX-r.left-bw()/2)/bw()+view.start);if(i>=0&&i<D.c.length){const d=new Date(D.t[i]);$('px').textContent=d.toLocaleString()+'  O '+fmt(D.o[i])+' H '+fmt(D.h[i])+' L '+fmt(D.l[i])+' C '+fmt(D.c[i])}}}});
+cv.addEventListener('pointerup',e=>{const was=drag;drag=null;if(was&&!moved){const p=pt(e);handleClick(p.x,p.y)}});cv.addEventListener('pointercancel',()=>drag=null);
 function clampView(){if(!D)return;view.start=Math.max(-view.n/2,Math.min(D.c.length-view.n/3+ST.cfg.future,view.start))}
 function zoom(f,cx){const before=view.start+(cx==null?view.n:cx/bw());view.n=Math.max(15,Math.min(2000,view.n*f));view.start=cx==null?view.start+(0):before-(cx/bw());clampView();draw()}
 cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();const cx=e.clientX-r.left;const idx=view.start+cx/bw();view.n=Math.max(15,Math.min(2000,view.n*(e.deltaY>0?1.15:0.87)));view.start=idx-cx/bw();clampView();draw()},{passive:false});
@@ -515,6 +614,27 @@ $('tAU').onclick=()=>{ST.cfg.autoOn=!ST.cfg.autoOn;save();buildCfg('G','cfgG');a
 for(const el of $('cfgG').querySelectorAll('input')){const o=el.onchange;el.onchange=()=>{o();applyAuto()}}
 applyAuto();
 $('sym').value=ST.sym;$('tf').value=ST.tf;
-$('symlist').innerHTML=['GOLD','BTC','ETH','SOL','TSLA','NVDA','AAPL'].map(s=>'<option>'+s+'</option>').join('');
+buildIndUI();
+// ===== symbol search =====
+let SYMS=[];
+const FB=['GOLD','BTC-USDT','ETH-USDT','SOL-USDT','NCSKTSLA2USD-USDT','NCSKNVDA2USD-USDT','NCSKAAPL2USD-USDT'];
+async function loadSyms(){let c=null;try{c=JSON.parse(localStorage.getItem('bx_syms')||'null')}catch(e){}
+ if(c&&Date.now()-c.ts<864e5&&c.list&&c.list.length){SYMS=c.list;return}
+ try{const target='https://open-api.bingx.com/openApi/swap/v2/quote/contracts';const p=proxyPrefix();const r=await fetch(p?p+encodeURIComponent(target):target);const d=await r.json();
+  const list=(d.data||[]).map(x=>x.symbol).filter(Boolean);if(list.length){SYMS=list;localStorage.setItem('bx_syms',JSON.stringify({ts:Date.now(),list}))}}catch(e){}
+ if(!SYMS.length)SYMS=FB}
+function kind(s){return /^NCSK/.test(s)?'stock':/^NCCO/.test(s)?'commodity':/^NCFX/.test(s)?'forex':/^NCSI/.test(s)?'index':'crypto'}
+function showRes(q){const box=$('sres');q=q.trim().toUpperCase();if(!SYMS.length||!q){box.style.display='none';return}
+ const m=SYMS.filter(s=>s.includes(q)||friendly(s).includes(q)).sort((a,b)=>{const fa=friendly(a),fb=friendly(b);return (fa.startsWith(q)?0:1)-(fb.startsWith(q)?0:1)||a.length-b.length}).slice(0,40);
+ box.innerHTML='';if(!m.length){box.innerHTML='<div>No match ('+SYMS.length+' symbols searched)</div>';box.style.display='block';return}
+ for(const s of m){const d=document.createElement('div');d.innerHTML=friendly(s)+'<small>'+kind(s)+' | '+s+'</small>';d.onmousedown=e=>{e.preventDefault();pick(s)};box.appendChild(d)}
+ box.style.display='block'}
+function pick(s){$('sym').value=s;$('sres').style.display='none';$('sym').blur();load()}
+$('sym').addEventListener('input',()=>showRes($('sym').value));
+$('sym').addEventListener('focus',()=>{$('sym').select()});
+$('sym').addEventListener('blur',()=>setTimeout(()=>$('sres').style.display='none',150));
+$('sym').addEventListener('keydown',e=>{if(e.key=='Enter'){const f=$('sres').firstChild;if($('sres').style.display=='block'&&f&&f.onmousedown&&!SYMS.includes($('sym').value.trim().toUpperCase())){f.onmousedown({preventDefault(){}});e.stopImmediatePropagation()}}},true);
+loadSyms();
+$('dhint').textContent=HINTS.cur;
 resize();load();
 </script></body></html>

@@ -401,7 +401,8 @@ const BASE='https://open-api.bingx.com/openApi/swap/v3/quote/klines';
 const IV={'1m':60e3,'5m':300e3,'15m':900e3,'30m':1800e3,'1h':3600e3,'4h':14400e3,'1d':86400e3};
 const ALIAS={GOLD:'NCCOGOLD2USD-USDT',XAUUSD:'NCCOGOLD2USD-USDT',XAU:'NCCOGOLD2USD-USDT'};
 function friendly(s){return s.replace(/^NC(SK|CO|FX|SI)/,'').replace(/2USD-USDT$/,'').replace(/-USDT$/,'')}
-function candidates(label){const u=label.trim().toUpperCase();if(ALIAS[u])return[ALIAS[u]];if(u.includes('-'))return[u];
+let PICKS={};try{PICKS=JSON.parse(localStorage.getItem('bx_picks')||'{}')}catch(e){}
+function candidates(label){const u=label.trim().toUpperCase();if(ALIAS[u])return[ALIAS[u]];if(PICKS[u])return[PICKS[u]];if(u.includes('-'))return[u];
  const b=u.replace(/USDT$/,'');return[b+'-USDT','NCSK'+b+'2USD-USDT']}
 function proxyPrefix(){let p=(ST.cfg.proxy||'').trim();if(!p&&location.protocol.startsWith('http')&&/^(localhost|127\.|192\.168\.|10\.|172\.)/.test(location.hostname))p='/api?url=';return p}
 async function fetchK(bx,tf,lim){const target=BASE+'?symbol='+bx+'&interval='+tf+'&limit='+(lim||Math.min(1000,Math.max(50,ST.cfg.limit|0)));
@@ -419,7 +420,7 @@ async function liveTick(){liveTimer=null;
    else if(t>D.t[n-1]){D.t.push(t);D.o.push(+r.open);D.h.push(+r.high);D.l.push(+r.low);D.c.push(+r.close);ch=true;if(view.start+view.n>=n-1)view.start+=1}
    else{const j=D.t.lastIndexOf(t);if(j>=0){D.o[j]=+r.open;D.h[j]=+r.high;D.l[j]=+r.low;D.c[j]=+r.close;ch=true}}}
    liveFails=0;
-   if(ch){recompute();const lc=D.c[D.c.length-1];$('status').textContent=D.label+' ('+D.bx+') '+D.tf+' | '+D.c.length+' bars | last '+fmt(lc)+' | live '+new Date().toLocaleTimeString()}}
+   if(ch){recompute();const lc=D.c[D.c.length-1];$('status').textContent=D.label+' '+D.tf+' | '+D.c.length+' bars | last '+fmt(lc)+' | live '+new Date().toLocaleTimeString()}}
  }catch(e){liveFails++;$('status').textContent='Live update failed ('+e.message+'), retrying'}}
  liveSched()}
 function liveSched(){if(liveTimer)clearTimeout(liveTimer);
@@ -439,7 +440,7 @@ async function load2(auto){const label=$('sym').value.trim()||'GOLD',tf=$('tf').
  D={t:rows.map(r=>r.time),o:rows.map(r=>+r.open),h:rows.map(r=>+r.high),l:rows.map(r=>+r.low),c:rows.map(r=>+r.close),ivMs:IV[tf],tf:tf,bx:used,label:label.toUpperCase(),mintick:0};
  const lc=D.c[D.c.length-1];D.mintick=Math.pow(10,Math.floor(Math.log10(lc))-5);
  if(keep){const lt=old.t[old.t.length-1];let j=D.t.lastIndexOf(lt);if(j<0)j=old.t.length-1;view.start+=j-(old.t.length-1);recompute();draw()}else{recompute();resetView()}
- $('status').textContent=label.toUpperCase()+' ('+used+') '+tf+' | '+D.c.length+' bars | last '+fmt(lc)+' | updated '+new Date().toLocaleTimeString()+(ST.cfg.autoOn?' | auto '+autoSecs()+'s':'')}
+ $('status').textContent=label.toUpperCase()+' '+tf+' | '+D.c.length+' bars | last '+fmt(lc)+' | updated '+new Date().toLocaleTimeString()+(ST.cfg.autoOn?' | auto '+autoSecs()+'s':'')}
 function recompute(){if(!D)return;const t0=performance.now();
  SKR=ST.showSK?runSK(D,ST.cfg):null;
  const keys=[D.label,D.bx.replace(/-USDT$/,''),D.label+'USDT',friendly(D.bx)];if(ALIAS[D.label]){keys.push('GOLD','XAUUSD','XAU')}
@@ -620,7 +621,7 @@ let SYMS=[];
 const FB=['GOLD','BTC-USDT','ETH-USDT','SOL-USDT','NCSKTSLA2USD-USDT','NCSKNVDA2USD-USDT','NCSKAAPL2USD-USDT'];
 async function loadSyms(){let c=null;try{c=JSON.parse(localStorage.getItem('bx_syms')||'null')}catch(e){}
  if(c&&Date.now()-c.ts<864e5&&c.list&&c.list.length){SYMS=c.list;return}
- try{const target='https://open-api.bingx.com/openApi/swap/v2/quote/contracts';const p=proxyPrefix();const r=await fetch(p?p+encodeURIComponent(target):target);const d=await r.json();
+ try{const target='https://open-api.bingx.com/openApi/swap/v2/quote/contracts';const p=proxyPrefix();if(!p)throw new Error('no proxy');const r=await fetch(p+encodeURIComponent(target));const d=await r.json();
   const list=(d.data||[]).map(x=>x.symbol).filter(Boolean);if(list.length){SYMS=list;localStorage.setItem('bx_syms',JSON.stringify({ts:Date.now(),list}))}}catch(e){}
  if(!SYMS.length)SYMS=FB}
 function kind(s){return /^NCSK/.test(s)?'stock':/^NCCO/.test(s)?'commodity':/^NCFX/.test(s)?'forex':/^NCSI/.test(s)?'index':'crypto'}
@@ -629,7 +630,7 @@ function showRes(q){const box=$('sres');q=q.trim().toUpperCase();if(!SYMS.length
  box.innerHTML='';if(!m.length){box.innerHTML='<div>No match ('+SYMS.length+' symbols searched)</div>';box.style.display='block';return}
  for(const s of m){const d=document.createElement('div');d.innerHTML=friendly(s)+'<small>'+kind(s)+' | '+s+'</small>';d.onmousedown=e=>{e.preventDefault();pick(s)};box.appendChild(d)}
  box.style.display='block'}
-function pick(s){$('sym').value=s;$('sres').style.display='none';$('sym').blur();load()}
+function pick(s){const f=friendly(s).toUpperCase();if(f!==s&&!ALIAS[f]){PICKS[f]=s;try{localStorage.setItem('bx_picks',JSON.stringify(PICKS))}catch(e){}}$('sym').value=f;$('sres').style.display='none';$('sym').blur();load()}
 $('sym').addEventListener('input',()=>showRes($('sym').value));
 $('sym').addEventListener('focus',()=>{$('sym').select()});
 $('sym').addEventListener('blur',()=>setTimeout(()=>$('sres').style.display='none',150));

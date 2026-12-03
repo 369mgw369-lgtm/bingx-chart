@@ -110,18 +110,136 @@ kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bott
 #tcov .bt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #tcov .bt button{padding:11px;font-size:15px;border-radius:6px;border:1px solid #38425a;background:#222a38;color:#e6e9ef;cursor:pointer;font-weight:700}
 #tcov .bt button.go.BUY{background:#1f9d62;border-color:#1f9d62}#tcov .bt button.go.SELL{background:#d6453d;border-color:#d6453d}
+/* ===================== UI v2: compact grouped toolbar ===================== */
+:root{--ui-panel2:#1d2433;--ui-line:#242c3b;--ui-line2:#333d52;--ui-txt:#dbe2ee;--ui-dim:#8b97ab;--ui-acc:#4d7cfe;--ui-r:9px;--ui-h:32px}
+#bar,#bar2{position:relative;z-index:6;background:linear-gradient(180deg,#161c27,#11161f);border-bottom:1px solid var(--ui-line);padding:5px 7px;gap:6px}
+#bar{display:flex;flex-wrap:wrap;align-items:center;padding-bottom:6px}
+#bar input,#bar select,#bar button,#bar2 button,#gpanels select{height:var(--ui-h);border:1px solid var(--ui-line2);border-radius:var(--ui-r);background:var(--ui-panel2);color:var(--ui-txt);font:inherit;font-size:12.5px;padding:0 10px;cursor:pointer;transition:background .13s,border-color .13s,box-shadow .13s,transform .07s;-webkit-tap-highlight-color:transparent}
+#bar #sym{background:#0d1219;cursor:text}
+#bar #sym:focus{outline:none;border-color:var(--ui-acc);box-shadow:0 0 0 3px rgba(77,124,254,.16)}
+#bar button:hover,#bar2 button:hover{background:#26314a;border-color:#4a5878}
+#bar button:active,#bar2 button:active{transform:scale(.96)}
+#bar button.on,#bar2 button.on,#gpanels button.on{background:var(--ui-acc)!important;border-color:var(--ui-acc)!important;color:#fff!important;box-shadow:0 2px 12px rgba(77,124,254,.35)}
+#px{font-size:11px;color:var(--ui-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;flex:1 1 100%;order:9;min-width:0}
+#px:empty{display:none}
+#bar2{display:flex;flex-wrap:wrap;align-items:center;padding-top:5px}
+#gchips{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.gt{display:inline-flex!important;align-items:center;gap:7px;height:30px!important;padding:0 11px!important;border-radius:999px!important;font-weight:600;font-size:12.5px!important;background:#1a2130!important;border-color:#333d52!important;color:#c7d2e5!important}
+.gt:hover{background:#212b3d!important}
+.gt[aria-expanded="true"]{background:#22304f!important;border-color:#3d5793!important;color:#eaf1ff!important;box-shadow:0 2px 12px rgba(77,124,254,.28)!important}
+.gt .ch{display:inline-block;width:7px;height:7px;border-right:2px solid #94a3bd;border-bottom:2px solid #94a3bd;transform:rotate(45deg);margin:-3px 0 0 2px;transition:transform .2s,border-color .2s}
+.gt[aria-expanded="true"] .ch{transform:rotate(-135deg);margin-top:2px;border-color:#a9c4ff}
+.gt .gv{font-size:10.5px;font-weight:600;color:#bcd2ff;background:#12203a;border:1px solid #2c4576;border-radius:999px;padding:1px 7px;line-height:1.55}
+.gt .gv:empty{display:none}
+.gt .dot{width:6px;height:6px;border-radius:50%;background:#f0a92b;box-shadow:0 0 7px #f0a92b}
+.gt .dot[hidden]{display:none}
+#gpanels{display:none;flex:1 1 100%;flex-wrap:wrap;gap:6px;align-items:center;padding-top:8px;margin-top:5px;border-top:1px solid rgba(255,255,255,.07)}
+#gpanels.on{display:flex;animation:uiIn .17s ease both}
+@keyframes uiIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.gp{display:none;flex-wrap:wrap;gap:6px;align-items:center;width:100%}
+.gp.on{display:flex}
+.gp button{display:inline-flex;align-items:center;justify-content:center}
+#dhint{color:var(--ui-dim);font-size:11.5px;flex:1 1 100%;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dhint:empty{display:none}
+
+/* ===================== item settings sheet ===================== */
+#isheet{position:fixed;z-index:75;display:none;flex-direction:column;background:#111722;border:1px solid #333d52;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.62);overflow:hidden}
+#isheet.on{display:flex;animation:uiIn .16s ease both}
+#isheet .ihead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;background:#161d2a;border-bottom:1px solid #242c3b;flex:none}
+#isheet .ihead b{color:#cfe0ff;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#isheet .ihead button{height:28px;padding:0 13px;border-radius:8px;border:1px solid #3d5793;background:#22304f;color:#eaf1ff;font:inherit;font-size:12px;cursor:pointer;flex:none}
+#isbody{padding:10px 12px 14px;overflow:auto;-webkit-overflow-scrolling:touch}
+#isbody .cfg{grid-template-columns:1fr;gap:4px}
+#isbody .ib{margin:4px 0}
+#isbody .snote{color:#8b97ab;font-size:11.5px;margin-top:8px}
+@media (min-width:641px){#isheet{right:12px;top:92px;width:336px;max-height:calc(100vh - 150px)}}
+@media (max-width:640px){#isheet{left:0;right:0;bottom:0;border-radius:16px 16px 0 0;max-height:64vh;border-bottom:none;box-shadow:0 -12px 40px rgba(0,0,0,.6)}}
+
+/* ===================== drawer: tabs and cards ===================== */
+#drawer .dhead{display:block!important;padding:0!important;background:#10141d;position:sticky;top:0;z-index:5;border-bottom:1px solid #242c3b}
+#drawer .dhead .drow{display:flex;justify-content:space-between;align-items:center;padding:8px 10px}
+#drawer .dhead .drow button{background:#222a38;color:#e6e9ef;border:1px solid #38425a;border-radius:8px;padding:5px 11px;font-size:12px;cursor:pointer}
+#dtabs{display:flex;gap:3px;padding:0 6px 8px;overflow-x:auto;background:transparent;border-bottom:none;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#dtabs::-webkit-scrollbar{display:none}
+#drawer #dtabs .dt{flex:0 0 auto;height:27px;padding:0 9px;border-radius:999px;border:1px solid #2c3648;background:#1a2130;color:#b8c4d8;font:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
+#drawer #dtabs .dt.on{background:#22304f;border-color:#3d5793;color:#eaf1ff;font-weight:600}
+.dgrp{display:none}
+.dgrp.on{display:block}
+#drawer details{margin:7px 6px;background:#131926;border:1px solid #232c3c;border-radius:10px;padding:0 0 8px;overflow:hidden}
+#drawer summary{padding:9px 11px;font-size:12.5px;color:#c3d0e4;display:flex;align-items:center;gap:6px;background:#161d2b;list-style:none}
+#drawer summary::-webkit-details-marker{display:none}
+#drawer summary::after{content:'';margin-left:auto;width:7px;height:7px;border-right:2px solid #7d8aa0;border-bottom:2px solid #7d8aa0;transform:rotate(-45deg);transition:transform .2s;flex:none}
+#drawer details[open] summary::after{transform:rotate(45deg)}
+#drawer details[open] summary{border-bottom:1px solid #232c3c;margin-bottom:6px}
+#drawer details>*:not(summary){margin-left:10px;margin-right:10px}
+
+
+@media (max-width:640px){
+ #bar,#bar2{padding:4px 5px;gap:4px}
+ #bar input,#bar select,#bar button,#bar2 button,#gpanels select{height:31px;font-size:12px;padding:0 8px}
+ #bar input#sym{width:auto;flex:1 1 58px;min-width:0;max-width:122px}
+ #bar #tf{padding:0 5px}
+ #bar #trTop{padding:0 7px}
+ #gchips{gap:5px}
+ .gt{height:29px!important;padding:0 10px!important;font-size:12px!important;gap:6px}
+ #bar2 .gp button{flex:1 1 calc(33.333% - 6px);max-width:calc(33.333% - 4px);min-width:0;padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+ #bar #go,#bar #pn{width:38px;min-width:38px;padding:0;font-size:0!important}
+ #bar #go::after{content:"\21BB";font-size:17px;line-height:1}
+ #bar #pn::after{content:"\2630";font-size:15px;line-height:1}
+ .gp select{flex:1 1 100%}
+ #dhint{font-size:11px;margin-top:4px}
+ #bar2 #dhint{display:none}
+ #bar2 #dhint.on{display:block}
+ #status{font-size:11px;padding:3px 6px}
+}
+
 </style></head><body>
 <div id="bar">
- <span id="symw"><input id="sym" value="GOLD" autocomplete="off" placeholder="search symbol..."><div id="sres"></div></span>
- <select id="tf"><option>1m</option><option>5m</option><option selected>15m</option><option>30m</option><option>1h</option><option>4h</option><option>1d</option></select>
- <select id="ctype" title="Chart type. Heikin Ashi, Line, Area and Bars only change how the chart looks. Indicators, drawings, alerts and orders always use real prices."><option value="candles">Candles</option><option value="ha">Heikin Ashi</option><option value="bars">Bars (OHLC)</option><option value="line">Line</option><option value="area">Area</option></select> <button id="go">Refresh</button><button id="tAU" class="on" title="Auto-refresh on/off. Interval is in Settings: general / data">Auto 30s</button>
- <button id="tSK" class="on">SK v5</button><button id="tGN" class="on">Gann SQ9</button>
- <button id="zi" title="Zoom in (+)">+</button><button id="zo" title="Zoom out (-)">-</button><button id="rs" title="Reset view (0)">Reset view</button><button id="sa" title="Price scale back to auto fit (same as double-click on the price axis)">Auto scale</button><button id="fs" title="Full screen on/off">Full screen</button><button id="rp" title="Candle Replay (R)">Replay</button><button id="pn" title="Watchlist, objects, indicators and settings (P)">Panels</button>
+ <span id="symw"><input id="sym" value="GOLD" autocomplete="off" placeholder="Symbol"><div id="sres"></div></span>
+ <select id="tf" title="Timeframe"><option>1m</option><option>5m</option><option selected>15m</option><option>30m</option><option>1h</option><option>4h</option><option>1d</option></select>
+ <button id="go" type="button" title="Reload the candles">Refresh</button>
+ <button id="pn" type="button" title="Panels: trade, drawings, alerts and settings (P)">Panels</button>
  <span id="px" class="note"></span>
 </div>
 <div id="bar2">
- <button id="d_cur" class="on" title="Cursor / select: pick drawings and move the view (V, or Esc from any tool)">Cursor</button><button id="d_trend" title="Trend line (T)">Trend line</button><button id="d_chan" title="Parallel channel: click the line start, the line end, then a point that sets the width (C)">Channel</button><button id="d_hline" title="Horizontal line (H)">Horizontal</button><button id="d_alert" title="Price alert: tap the chart to put an alert on that level (A)">Alert</button><button id="d_fib" title="Fib retracement (F)">Fib</button><button id="d_rect" title="Box (B)">Box</button><button id="d_measure" title="Drag to measure: price change, %, bars and time (M)">Measure</button><button id="d_mag" title="Magnet: drawing points snap to the nearest open/high/low/close (Shift+M)">Magnet</button><button id="d_xh" class="on" title="Crosshair lines on/off (X). On a phone: press and hold on the chart.">Crosshair</button>
- <button id="d_del" title="Delete the selected drawing (Delete)">Delete selected</button><button id="d_clr" title="Delete every drawing on this symbol">Clear all</button><button id="d_tools" title="All drawing tools in one panel">Tools</button><button id="d_keys" title="Keyboard shortcuts (?)">Keys</button><span class="hint" id="dhint"></span>
+ <div id="gchips">
+  <button class="gt" type="button" data-g="draw" aria-expanded="false" title="Drawing tools: trend line, horizontal, fib, box, measure, magnet"><span>Draw</span><span class="gv" id="gvDraw"></span><span class="dot" id="dotDraw" hidden></span><i class="ch"></i></button>
+  <button class="gt" type="button" data-g="chart" aria-expanded="false" title="Chart type, indicators, zoom, scale, replay"><span>Chart</span><span class="dot" id="dotChart" hidden></span><i class="ch"></i></button>
+  <button class="gt" type="button" data-g="edit" aria-expanded="false" title="Delete, clear, tools, keyboard shortcuts"><span>Edit</span><i class="ch"></i></button>
+ </div>
+ <div id="gpanels">
+  <div class="gp" data-g="draw">
+   <button id="d_cur" class="on" type="button" title="Cursor / select: pick drawings and move the view (V, or Esc from any tool)">Cursor</button>
+   <button id="d_trend" type="button" title="Trend line (T)">Trend</button>
+   <button id="d_chan" type="button" title="Parallel channel: click the line start, the line end, then a point that sets the width (C)">Channel</button>
+   <button id="d_hline" type="button" title="Horizontal line (H)">H-line</button>
+   <button id="d_alert" type="button" title="Price alert: tap the chart to put an alert on that level (A)">Alert</button>
+   <button id="d_fib" type="button" title="Fib retracement (F)">Fib</button>
+   <button id="d_rect" type="button" title="Box (B)">Box</button>
+   <button id="d_measure" type="button" title="Drag to measure: price change, %, bars and time (M)">Measure</button>
+   <button id="d_mag" type="button" title="Magnet: drawing points snap to the nearest open/high/low/close (Shift+M)">Magnet</button>
+   <button id="d_xh" class="on" type="button" title="Crosshair lines on/off (X). On a phone: press and hold on the chart.">Crosshair</button>
+  </div>
+  <div class="gp" data-g="chart">
+   <select id="ctype" title="Chart type. Heikin Ashi, Line, Area and Bars only change how the chart looks. Indicators, drawings, alerts and orders always use real prices."><option value="candles">Candles</option><option value="ha">Heikin Ashi</option><option value="bars">Bars (OHLC)</option><option value="line">Line</option><option value="area">Area</option></select>
+   <button id="tSK" class="on" type="button" title="Show or hide the SK v5 system">SK v5</button>
+   <button id="tGN" class="on" type="button" title="Show or hide the Gann Square of 9">Gann SQ9</button>
+   <button id="zi" type="button" title="Zoom in (+)">+</button>
+   <button id="zo" type="button" title="Zoom out (-)">-</button>
+   <button id="rs" type="button" title="Reset view (0)">Reset view</button>
+   <button id="sa" type="button" title="Price scale back to auto fit (same as double-click on the price axis)">Auto scale</button>
+   <button id="fs" type="button" title="Full screen on/off">Full screen</button>
+   <button id="rp" type="button" title="Candle Replay (R)">Replay</button>
+   <button id="tAU" class="on" type="button" title="Auto-refresh on/off. Interval is in Settings: general / data">Auto 30s</button>
+  </div>
+  <div class="gp" data-g="edit">
+   <button id="d_del" type="button" title="Delete the selected drawing (Delete)">Delete</button>
+   <button id="d_clr" type="button" title="Delete every drawing on this symbol">Clear all</button>
+   <button id="d_tools" type="button" title="All drawing tools in one panel">Tools</button>
+   <button id="d_keys" type="button" title="Keyboard shortcuts (?)">Keys</button>
+  </div>
+ </div>
+ <span class="hint" id="dhint"></span>
 </div>
 <div id="rbar"><b id="rtag">REPLAY</b><button id="rpick" title="Click a candle on the chart to start from it">Pick candle</button><input type="datetime-local" id="rdate" title="Or choose a start date and time"><button id="rgo">Start from date</button><span class="rsep"></span><button id="rback" title="One candle back (Left)">&#9664;|</button><button id="rplay" title="Play / pause (Space)">Play</button><button id="rstep" title="One candle forward (Right)">|&#9654;</button><select id="rspd" title="Speed, candles per second"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="5">5x</option><option value="10">10x</option><option value="25">25x</option></select><button id="rexit" title="Back to live (R)">Exit replay</button><span id="rinfo" class="note"></span></div>
 <div id="wrap"><canvas id="cv"></canvas><div id="abox"></div><div id="amenu"></div></div>
@@ -154,7 +272,20 @@ kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bott
   <div class="kfoot">Keys do nothing while you type in a text box. On a phone the buttons do the same job.<br>Right-click the chart: copy the price, or add or manage an alert.</div>
  </div>
 </div>
-<div id="drawer"><div class="dhead"><b>Panels</b><button id="pnx">Close</button></div>
+<div id="isheet" role="dialog" aria-label="Item settings">
+ <div class="ihead"><b id="isTitle">Settings</b><button id="isDone" type="button">Done</button></div>
+ <div id="isbody"><div class="snote">Right-click (or long-press) a drawing, an SK line or a Gann line on the chart and pick its settings. Changes save as you type.</div></div>
+</div>
+<div id="drawer"><div class="dhead"><div class="drow"><b>Panels</b><button id="pnx" type="button">Close</button></div>
+<div id="dtabs" role="tablist">
+ <button class="dt on" type="button" data-t="trade">Trade</button>
+ <button class="dt" type="button" data-t="draw">Draw</button>
+ <button class="dt" type="button" data-t="objects">Objects</button>
+ <button class="dt" type="button" data-t="alerts">Alerts</button>
+ <button class="dt" type="button" data-t="watch">Watch</button>
+ <button class="dt" type="button" data-t="settings">Settings</button>
+</div></div>
+<div class="dgrp on" data-g="trade">
 <details id="trD" open><summary>Trade <span id="trEnvB" class="demo">DEMO</span></summary>
 <div class="tg"><div><label>Mode</label><select id="trEnv"><option value="demo">DEMO (virtual money)</option><option value="live">LIVE (real money)</option></select></div>
 <div><label>Trade password</label><input id="trPw" type="password" autocomplete="off" placeholder="password"></div></div>
@@ -175,9 +306,15 @@ kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bott
 <div id="trPos"><div class="note">Not loaded</div></div>
 <div class="note">Orders go through your Cloudflare Worker, which holds the BingX key. Every order and every close asks you to confirm first. The first time you use LIVE, check the Worker has ALLOW_LIVE = yes.</div>
 </details>
+</div>
+<div class="dgrp" data-g="draw">
 <details id="dtD" open><summary>Drawing tools</summary><div id="dtList"></div>
 <div class="note">Tap a tool, then tap the chart. The key next to each tool does the same on a keyboard.</div></details>
+</div>
+<div class="dgrp" data-g="watch">
 <details id="wlD" open><summary>Watchlist</summary><div class="ib"><button id="wlAdd">Add current symbol</button><button id="wlRef">Refresh prices</button><span class="note" id="wlMsg"></span></div><div id="wlList"></div></details>
+</div>
+<div class="dgrp" data-g="alerts">
 <details id="alD" open><summary>Price alerts</summary>
 <div class="ib"><label>Price <input id="alPx" type="number" step="any" style="width:92px" placeholder="price"></label>
 <select id="alDir" title="Which way the price has to cross the level"><option value="cross">Crossing either way</option><option value="above">Crossing up</option><option value="below">Crossing down</option></select>
@@ -187,17 +324,21 @@ kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bott
 <div id="alList"></div>
 <div class="note" id="alPerm"></div>
 <div class="note">Sound, notification and the banner work while this tab is open. When the tab is in the background the page still checks the price about every 20 seconds (the browser may slow that to about a minute), so a background alert can arrive late. If the tab or the browser is closed nothing fires.</div></details>
+</div>
+<div class="dgrp" data-g="settings">
 <details id="infoD" open><summary>Gann status and touch statistics</summary><div id="info"></div></details>
 <details id="indD"><summary>Indicators (add your own)</summary><div id="indUI"></div></details>
-<details><summary>Settings: general / data</summary><div class="cfg" id="cfgG"></div>
+<details id="setG"><summary>Settings: general / data</summary><div class="cfg" id="cfgG"></div>
 <p class="note">Proxy prefix on a website: https://NAME.workers.dev/?url= (your Cloudflare Worker). BingX blocks direct browser calls. Run serve.py and open http://localhost:8765 (phone on same wifi: http://PC-IP:8765). Empty proxy = auto.</p></details>
-<details><summary>Settings: chart view (scale and colours)</summary><div class="cfg" id="cfgV"></div>
+<details id="setV"><summary>Settings: chart view (scale and colours)</summary><div class="cfg" id="cfgV"></div>
 <p class="note">Price scale auto = fit the visible bars. Drag the chart up or down to move the price range (this turns auto off). Drag the price axis on the right, or scroll the wheel over it, to stretch the scale. Double-click the axis or press Auto scale to go back to auto.</p></details>
-<details><summary>Settings: SK System v5</summary><div class="cfg" id="cfgS"></div></details>
-<details><summary>Settings: Gann Square of 9 v15</summary><div class="cfg" id="cfgN"></div>
+<details id="setS"><summary>Settings: SK System v5</summary><div class="cfg" id="cfgS"></div></details>
+<details id="setN"><summary>Settings: Gann Square of 9 v15</summary><div class="cfg" id="cfgN"></div>
 <p class="note">Table: one line per symbol: SYMBOL,pivot,direction[,scale[,planetScale]]</p><textarea id="gtable"></textarea></details>
+</div>
+<div class="dgrp" data-g="objects">
 <details id="treeD" open><summary>Objects on chart (drawings and indicators)</summary><div id="tree"></div></details>
-<details><summary>Settings: drawings</summary>
+<details id="setD"><summary>Settings: drawings</summary>
 <div class="note">Selected drawing (Cursor tool, then tap it on the chart):</div><div id="dsel"></div>
 <h4 style="color:#8fb4ff;margin:12px 0 0">Defaults for new drawings</h4><div class="cfg" id="cfgD"></div>
 <p class="note">Drawings are saved per symbol. Default fib levels: comma separated; 0 = swing start, 1 = swing end. Each fib drawing has its own level list, edited under the selected drawing.</p></details>
@@ -205,6 +346,7 @@ kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bott
 <div class="ib"><input id="tplName" type="text" placeholder="template name" style="width:150px"><button id="tplSave">Save selected drawing as template</button><span class="note" id="tplMsg"></span></div>
 <div id="tplList"></div>
 <div class="note">A template keeps the colour, thickness, style, fill and (for Fib) the whole level list. Apply it to the selected drawing, or press Default so new drawings of that type start with it.</div></details>
+</div>
 </div>
 <script>
 // ===== SK System v5: bar-by-bar port of the Pine state machine =====
@@ -563,7 +705,8 @@ function friendly(s){return s.replace(/^NC(SK|CO|FX|SI)/,'').replace(/2USD-USDT$
 let PICKS={};try{PICKS=JSON.parse(localStorage.getItem('bx_picks')||'{}')}catch(e){}
 function candidates(label){const u=label.trim().toUpperCase();if(ALIAS[u])return[ALIAS[u]];if(PICKS[u])return[PICKS[u]];if(u.includes('-'))return[u];
  const b=u.replace(/USDT$/,'');return[b+'-USDT','NCSK'+b+'2USD-USDT']}
-function proxyPrefix(){let p=(ST.cfg.proxy||'').trim();if(!p&&location.protocol.startsWith('http')&&/^(localhost|127\.|192\.168\.|10\.|172\.)/.test(location.hostname))p='/api?url=';return p}
+const DEFAULT_PROXY='https://bingx-proxy.369mgw369.workers.dev/?url=';
+function proxyPrefix(){let p=(ST.cfg.proxy||'').trim();if(!p&&location.protocol.startsWith('http')&&/^(localhost|127\.|192\.168\.|10\.|172\.)/.test(location.hostname))p='/api?url=';if(!p&&/^https?:$/.test(location.protocol))p=DEFAULT_PROXY;return p}
 async function fetchK(bx,tf,lim,extra){const target=BASE+'?symbol='+bx+'&interval='+tf+'&limit='+(lim||Math.min(1000,Math.max(50,ST.cfg.limit|0)))+(extra||'');
  const p=proxyPrefix();const url=p?p+encodeURIComponent(target):target;let r;
  try{r=await fetch(url)}catch(e){throw new Error(p?'proxy unreachable':'No proxy set. Open Settings > general / data and put your Cloudflare Worker address in Proxy prefix (https://NAME.workers.dev/?url=), or run serve.py and open http://localhost:8765')}
@@ -593,7 +736,7 @@ function liveSched(ms){if(liveTimer)clearTimeout(liveTimer);
 function applyLive(){if(liveTimer){clearTimeout(liveTimer);liveTimer=null}if(ST.cfg.liveOn||armedCount())liveSched()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){try{document.title=origTitle}catch(e){}
   if(ST.cfg.liveOn||armedCount()){if(liveTimer)clearTimeout(liveTimer);liveTimer=setTimeout(liveTick,50);if(D&&!busy&&ST.cfg.liveOn)load(true)}}});
-const R={on:false};let IR=[];let D=null,SKR=null,GNR=null,view={start:0,n:120};
+const R={on:false};let IR=[];let D=null,SKR=null,GNR=null,view={start:0,n:120};let fatalMsg=null;
 let busy=false;
 async function load(auto){if(R.on){if(auto===true)return;replayExit(true)}if(busy)return;busy=true;try{await load2(auto===true)}finally{busy=false}}
 async function load2(auto){const label=$('sym').value.trim()||'GOLD',tf=$('tf').value;
@@ -601,8 +744,8 @@ async function load2(auto){const label=$('sym').value.trim()||'GOLD',tf=$('tf').
  ST.sym=label;ST.tf=tf;save();
  if(!auto)$('status').textContent='loading '+label+' '+tf+' ...';let err=null,rows=null,used=null;
  for(const bx of candidates(label)){try{rows=await fetchK(bx,tf);used=bx;break}catch(e){err=e}}
- if(!rows){$('status').textContent=(auto?'Auto-refresh failed (keeping last data): ':'Error: ')+err.message;return}
- D={t:rows.map(r=>r.time),o:rows.map(r=>+r.open),h:rows.map(r=>+r.high),l:rows.map(r=>+r.low),c:rows.map(r=>+r.close),ivMs:IV[tf],tf:tf,bx:used,label:label.toUpperCase(),mintick:0};
+ if(!rows){$('status').textContent=(auto?'Auto-refresh failed (keeping last data): ':'Error: ')+err.message;if(!D){fatalMsg=err.message;draw()}return}
+ D={t:rows.map(r=>r.time),o:rows.map(r=>+r.open),h:rows.map(r=>+r.high),l:rows.map(r=>+r.low),c:rows.map(r=>+r.close),ivMs:IV[tf],tf:tf,bx:used,label:label.toUpperCase(),mintick:0};fatalMsg=null;
  const lc=D.c[D.c.length-1];D.mintick=Math.pow(10,Math.floor(Math.log10(lc))-5);
  if(!keep)selId=null;
  if(old&&old.bx!==D.bx){ST.yrs=ST.yrs||{};if(ST.cfg.scaleAuto===false&&ST.yr)ST.yrs[old.bx]=ST.yr;const sv=ST.yrs[D.bx];if(sv){ST.cfg.scaleAuto=false;ST.yr=sv}else{ST.cfg.scaleAuto=true;ST.yr=null}buildCfg('V','cfgV');save()}
@@ -630,6 +773,12 @@ function renderInfo(){const el=$('info');if(!GNR){el.innerHTML='';return}const i
  el.innerHTML=h}
 // ===== rendering =====
 const cv=$('cv'),ctx=cv.getContext('2d');let W=0,Hh=0;const AXR=64,AXB=22;
+function drawFatal(msg){if(!W)return;ctx.clearRect(0,0,W,Hh);ctx.fillStyle=ST.cfg.bgCol||'#0f1218';ctx.fillRect(0,0,W,Hh);if(!msg)return;
+ ctx.fillStyle='#ff8a85';ctx.font='13px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ const words=String(msg).split(' ');const lines=[];let cur='';
+ for(const w of words){if(cur&&(cur+' '+w).length>46){lines.push(cur);cur=w}else cur=cur?cur+' '+w:w}
+ if(cur)lines.push(cur);const y0=Hh/2-(lines.length-1)*9;
+ lines.forEach((l,i)=>ctx.fillText(l,(W-AXR)/2,y0+i*18));ctx.textAlign='left';ctx.textBaseline='alphabetic'}
 function resize(){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);W=r.width;Hh=r.height;draw()}
 addEventListener('resize',resize);
 function resetView(){if(!D)return;view.n=Math.min(120,D.c.length);view.start=D.c.length-view.n+Math.round(ST.cfg.future/3);draw()}
@@ -651,7 +800,7 @@ function dispSeries(){ // display-only series. Real data D is never changed.
  const o=new Array(n),h=new Array(n),l=new Array(n),c=new Array(n);
  for(let i=0;i<n;i++){c[i]=(D.o[i]+D.h[i]+D.l[i]+D.c[i])/4;o[i]=i?(o[i-1]+c[i-1])/2:(D.o[i]+D.c[i])/2;h[i]=Math.max(D.h[i],o[i],c[i]);l[i]=Math.min(D.l[i],o[i],c[i])}
  const v={t:D.t,o,h,l,c};DVc={k,D,v};return v}
-function draw(){if(!D||!W)return;const DV=dispSeries(),CT0=ST.ctype||'candles';ctx.clearRect(0,0,W,Hh);ctx.fillStyle=ST.cfg.bgCol||'#0f1218';ctx.fillRect(0,0,W,Hh);
+function draw(){if(!W)return;if(!D){drawFatal(fatalMsg);return}const DV=dispSeries(),CT0=ST.ctype||'candles';ctx.clearRect(0,0,W,Hh);ctx.fillStyle=ST.cfg.bgCol||'#0f1218';ctx.fillRect(0,0,W,Hh);
  const n=D.c.length,i0=Math.max(0,Math.floor(view.start)),i1=Math.min(n-1,Math.ceil(view.start+view.n));
  let lo=Infinity,hi=-Infinity;for(let i=i0;i<=i1;i++){lo=Math.min(lo,DV.l[i]);hi=Math.max(hi,DV.h[i])}
  if(CT0==='ha'){const rc=D.c[n-1];if(n-1<i0||n-1>i1){}else{lo=Math.min(lo,rc);hi=Math.max(hi,rc)}}
@@ -1023,7 +1172,7 @@ function syncDrawTools(){const el=$('dtList');if(!el)return;
   const on=t?(t==tool):act=='magnet'?magnetOn():act=='xh'?xhOn():false;
   b.classList.toggle('on',!!on)})}
 buildDrawTools();
-$('d_tools').onclick=()=>{setPanels(true);const d=$('dtD');if(d)d.open=true;const dr=$('drawer');if(dr)dr.scrollTop=0;};
+$('d_tools').onclick=()=>{setPanels(true);if(window.UIS)window.UIS.tab('draw');const d=$('dtD');if(d)d.open=true;const dr=$('drawer');if(dr)dr.scrollTop=0;};
 // ===== objects on chart (drawings + indicators) =====
 function renderTree(){const el=$('tree');if(!el)return;
  let h='<div class="note">Drawings on '+(D?D.label:ST.sym)+'</div>';
@@ -1031,7 +1180,7 @@ function renderTree(){const el=$('tree');if(!el)return;
  if(!ds.length)h+='<div class="note">None yet. Pick a tool above, then tap the chart.</div>';
  const cnt={};
  for(const d of ds){cnt[d.type]=(cnt[d.type]||0)+1;const nm=d.nm?d.nm:DNAME[d.type]+' '+cnt[d.type];
-  h+='<div class="tr'+(d.id===selId?' on':'')+'"><b'+(d.hid?' class="dim"':'')+'>'+nm+'</b>'+
+  h+='<div class="tr'+(d.id===selId?' on':'')+'"><b data-a="cfg" data-id="'+d.id+'" title="Open its settings" style="cursor:pointer"'+(d.hid?' class="dim"':'')+'>'+nm+'</b>'+
    '<button data-a="vis" data-id="'+d.id+'">'+(d.hid?'Show':'Hide')+'</button>'+
    '<button data-a="lock" data-id="'+d.id+'">'+(d.lock?'Unlock':'Lock')+'</button>'+
    '<button data-a="sel" data-id="'+d.id+'">Select</button>'+
@@ -1048,8 +1197,9 @@ function renderTree(){const el=$('tree');if(!el)return;
   '<button data-a="ivis" data-id="'+ind.id+'">'+(ind.off?'Show':'Hide')+'</button>'+
   '<button data-a="idel" data-id="'+ind.id+'">Delete</button></div>';
  el.innerHTML=h;
- el.querySelectorAll('button').forEach(b=>{b.onclick=()=>{
+ el.querySelectorAll('button,[data-a="cfg"]').forEach(b=>{b.onclick=()=>{
   const a=b.dataset.a,id=b.dataset.id;
+  if(a=='cfg'){const dd=myDraws().find(x=>String(x.id)==id);if(!dd||dd.hid||dd.lock)return;selId=dd.id;setTool('cur');renderDSel();renderTree();draw();if(window.UIS)window.UIS.open('draw');return}
   if(a=='ivis'){const ind=ST.inds.find(x=>String(x.id)==id);if(ind){ind.off=!ind.off;save();renderIndList();recompute()}}
   else if(a=='idel'){ST.inds=ST.inds.filter(x=>String(x.id)!=id);save();renderIndList();recompute()}
   else if(a=='alon'){const al=(ST.alerts||[]).find(x=>String(x.id)==id);if(!al)return;if(al.trig){al.trig=0;al.on=true}else{al.on=!al.on};save();renderAlerts();draw();renderTree()}
@@ -1305,15 +1455,37 @@ function ctxMenu(x,y,items){const m=$('amenu');if(!m)return;m.innerHTML='';
  for(const it of items){const b=document.createElement('button');b.textContent=it.t;
   b.onclick=()=>{m.style.display='none';it.f()};m.appendChild(b)}
  m.style.left=Math.max(0,Math.min(x,W-190))+'px';m.style.top=y+'px';m.style.display='block'}
+function hitSK(p){if(!SKR||!SKR.lines)return false;for(const l of SKR.lines){if(isNaN(l.y1)||isNaN(l.y2))continue;if(Math.abs(yOf(l.y1)-p.y)>7)continue;const a1=xOf(l.x1),b1=xOf(l.x2);if(p.x>=Math.min(a1,b1)-8&&p.x<=Math.max(a1,b1)+8)return true}return false}
+function hitGN(p){if(!GNR)return false;if(GNR.lines)for(const l of GNR.lines){if(Math.abs(yOf(l.y)-p.y)<7)return true}if(GNR.boxes)for(const bx of GNR.boxes){const t1=yOf(bx.top),u1=yOf(bx.bot);if(p.y>=Math.min(t1,u1)-6&&p.y<=Math.max(t1,u1)+6)return true}return false}
+window.__chartHit=function(p){return {draw:hitTest(p.x,p.y),sk:hitSK(p),gn:hitGN(p)}};
 cv.addEventListener('contextmenu',e=>{e.preventDefault();if(!D)return;
  const p=pt(e);if(p.x>W-AXR||p.y>Hh-AXB)return;
- const pr=pOfY(p.y),near=alertNearY(p.y),items=[];
+ const pr=pOfY(p.y),near=alertNearY(p.y),items=[],UI=window.UIS||{};
+ const hd=hitTest(p.x,p.y),dw=hd!=null?myDraws().find(x=>x.id==hd):null;
+ const isSK=!dw&&hitSK(p),isGN=!dw&&!isSK&&hitGN(p);
+ if(dw){
+  items.push({t:'\u2699 '+(dw.nm||DNAME[dw.type])+' settings',f:()=>{selId=dw.id;setTool('cur');renderDSel();renderTree();draw();if(UI.open)UI.open('draw')}});
+  items.push({t:dw.hid?'Show drawing':'Hide drawing',f:()=>{dw.hid=!dw.hid;if(dw.hid)selId=null;save();renderTree();renderDSel();draw()}});
+  items.push({t:dw.lock?'Unlock drawing':'Lock drawing',f:()=>{dw.lock=!dw.lock;save();renderTree();draw()}});
+  items.push({t:'Delete drawing',f:()=>{if(dw.lock){toast('Unlock it first',1);return}const A2=myDraws(),i2=A2.indexOf(dw);if(i2>=0)A2.splice(i2,1);if(selId==dw.id)selId=null;save();renderTree();renderDSel();draw()}});
+ }else if(isSK){
+  items.push({t:'\u2699 SK v5 settings',f:()=>{if(UI.open)UI.open('S')}});
+  items.push({t:'Hide SK v5',f:()=>{if(ST.showSK)$('tSK').click()}});
+ }else if(isGN){
+  items.push({t:'\u2699 Gann SQ9 settings',f:()=>{if(UI.open)UI.open('N')}});
+  items.push({t:'Hide Gann SQ9',f:()=>{if(ST.showGN)$('tGN').click()}});
+ }
  items.push({t:'Copy price '+fmt(pr),f:()=>copyPrice(pr)});
  if(near){
   items.push({t:'Copy alert price '+fmt(+near.price),f:()=>copyPrice(near.price,'Copied alert')});
   items.push({t:'Delete alert '+fmt(+near.price),f:()=>{ST.alerts=ST.alerts.filter(x=>x!==near);save();renderAlerts();renderTree();draw()}});
   items.push({t:(near.on&&!near.trig?'Turn off':'Turn on')+' alert '+fmt(+near.price),f:()=>{if(near.trig){near.trig=0;near.on=true}else{near.on=!near.on}save();renderAlerts();renderTree();draw()}})}
- items.push({t:'Add alert at '+fmt(pr),f:()=>addAlert(pr,$('alDir').value,$('alMode').value)});
+ if(!dw&&!near){
+  items.push({t:'Add alert at '+fmt(pr),f:()=>addAlert(pr,$('alDir').value,$('alMode').value)});
+  items.push({t:'\u2699 Chart view settings',f:()=>{if(UI.open)UI.open('V')}});
+  if(!isSK&&ST.showSK)items.push({t:'\u2699 SK v5 settings',f:()=>{if(UI.open)UI.open('S')}});
+  if(!isGN&&ST.showGN)items.push({t:'\u2699 Gann SQ9 settings',f:()=>{if(UI.open)UI.open('N')}});
+ }
  ctxMenu(p.x,p.y,items)});
 document.addEventListener('pointerdown',e=>{const m=$('amenu');
  if(m&&m.style.display=='block'&&!e.target.closest('#amenu'))m.style.display='none'},true);
@@ -1459,7 +1631,7 @@ E('trMode').onchange=()=>setMode(E('trMode').value);
 E('trGo').onclick=review;E('trRef').onclick=refresh;
 // top bar button
 const tb=document.createElement('button');tb.id='trTop';tb.type='button';tb.textContent='Trade';
-tb.onclick=()=>{setPanels(true);loadPer();paintEnv();const d=E('trD');d.open=true;d.scrollIntoView();if(T.pw)refresh()};
+tb.onclick=()=>{setPanels(true);if(window.UIS)window.UIS.tab('trade');loadPer();paintEnv();const d=E('trD');d.open=true;d.scrollIntoView();if(T.pw)refresh()};
 E('go').parentNode.insertBefore(tb,E('go'));paintEnv();
 // keep symbol/price fresh while the drawer is open
 let lastS=null;setInterval(()=>{if(!document.body.classList.contains('panels'))return;if(curSym()!==lastS){lastS=curSym();loadPer()}else{E('trLast').textContent=fp(curPx());paintVal()}},1500);
@@ -1896,4 +2068,130 @@ document.addEventListener('keyup',e=>{if(R.on&&(e.key==' '))e.preventDefault()})
 // when replay starts from the chart the time-picker default = last candle area
 window.addEventListener('beforeunload',()=>{});
 })();
+
+/* ===== UI v2: grouped toolbar, drawer tabs, item settings sheet ===== */
+(function(){
+const $=id=>document.getElementById(id);
+const KEY='bx_ui_v2';
+const isMob=()=>window.matchMedia('(max-width:640px)').matches;
+let SAVED=null;try{SAVED=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+const G={draw:false,chart:false,edit:false};
+if(SAVED&&SAVED.g&&typeof SAVED.g==='object'){for(const k in G)if(typeof SAVED.g[k]==='boolean')G[k]=SAVED.g[k]}
+else G.draw=!isMob();
+let TAB=(SAVED&&SAVED.tab)||'trade';
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify({g:G,tab:TAB}))}catch(e){}};
+
+/* ---------- toolbar groups ---------- */
+const chips=[...document.querySelectorAll('#gchips .gt')];
+const panels=[...document.querySelectorAll('#gpanels .gp')];
+function paintGroups(){
+ chips.forEach(c=>c.setAttribute('aria-expanded',G[c.dataset.g]?'true':'false'));
+ panels.forEach(p=>p.classList.toggle('on',!!G[p.dataset.g]));
+ const gp=$('gpanels');if(gp)gp.classList.toggle('on',panels.some(p=>p.classList.contains('on')));
+}
+function setGroup(g,on){
+ if(on){for(const k in G)G[k]=false;G[g]=true}else G[g]=false;
+ paintGroups();persist();
+}
+chips.forEach(c=>c.addEventListener('click',()=>setGroup(c.dataset.g,!G[c.dataset.g])));
+paintGroups();
+
+/* picking a tool closes the group so the chart is free; the chip keeps showing it */
+const gpEl=$('gpanels');
+if(gpEl)gpEl.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const grp=b.closest('.gp');if(!grp||grp.dataset.g!=='draw')return;
+ if(b.id==='d_mag'||b.id==='d_xh'||b.id==='d_ord')return;
+ setTimeout(()=>setGroup('draw',false),140);
+});
+
+/* ---------- badges: what is on inside a closed group ---------- */
+const TOOLN={cur:'',trend:'Trend',chan:'Channel',hline:'H-line',alert:'Alert',fib:'Fib',rect:'Box',measure:'Measure'};
+let baseHint=null;
+function syncBadges(){
+ const h=$('dhint');
+ if(h){if(baseHint===null&&h.textContent)baseHint=h.textContent;
+  h.classList.toggle('on',!!h.textContent&&h.textContent!==baseHint)}
+ const t=['cur','trend','chan','hline','alert','fib','rect','measure'].find(k=>{const e=$('d_'+k);return e&&e.classList.contains('on')});
+ const gv=$('gvDraw');if(gv)gv.textContent=TOOLN[t]||'';
+ const dm=$('d_mag'),dd=$('dotDraw');if(dd)dd.hidden=!(dm&&dm.classList.contains('on'));
+ const au=$('tAU'),dc=$('dotChart');if(dc)dc.hidden=!(au&&!au.classList.contains('on'));
+}
+syncBadges();
+let raf=0;
+try{const mo=new MutationObserver(()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;syncBadges()})});
+ if(gpEl)mo.observe(gpEl,{subtree:true,attributes:true,attributeFilter:['class','hidden']})}catch(e){}
+
+/* ---------- drawer tabs ---------- */
+const tabs=[...document.querySelectorAll('#dtabs .dt')];
+const grps=[...document.querySelectorAll('#drawer .dgrp')];
+let boot=true;
+function setTab(t,scroll){
+ if(!grps.some(g=>g.dataset.g===t))t='trade';
+ TAB=t;tabs.forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ grps.forEach(g=>g.classList.toggle('on',g.dataset.g===t));
+ persist();
+ if(scroll){const dr=$('drawer');if(dr)dr.scrollTop=0}
+}
+tabs.forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.t,true)));
+setTab(TAB,false);
+document.querySelectorAll('#drawer details').forEach(d=>{
+ d.addEventListener('toggle',()=>{if(boot||!d.open)return;const g=d.closest('.dgrp');if(g&&!g.classList.contains('on'))setTab(g.dataset.g,true)});
+});
+setTimeout(()=>{boot=false},500);
+
+/* ---------- item settings sheet ---------- */
+const HOME=new Map();
+function adopt(n){if(!n)return;if(!HOME.has(n))HOME.set(n,{p:n.parentNode,n:n.nextSibling})}
+function putBack(n){const h=HOME.get(n);if(!h)return;try{if(h.p)h.p.insertBefore(n,h.n&&h.n.parentNode===h.p?h.n:null)}catch(e){}HOME.delete(n)}
+const TITLES={draw:'Drawing settings',V:'Chart view',S:'SK System v5',N:'Gann Square of 9',G:'General and data',D:'Drawing defaults'};
+let openKind=null,openNode=null;
+function openSheet(kind){
+ const sheet=$('isheet'),body=$('isbody'),ttl=$('isTitle');
+ if(!sheet||!body||!ttl)return;
+ closeSheet();
+ let node=null,title=TITLES[kind]||'Settings';
+ if(kind==='draw'){
+  node=$('dsel');
+  const b=node&&node.querySelector('.ib b');
+  if(b&&b.textContent)title=b.textContent.trim()+' settings';
+ }else node=$('cfg'+kind);
+ if(!node)return;
+ const note=body.querySelector('.snote');if(note)note.style.display='none';
+ if(isMob()&&document.body.classList.contains('panels')){const x=$('pnx');if(x)x.click()}
+ adopt(node);body.appendChild(node);
+ ttl.textContent=title;
+ sheet.classList.add('on');
+ openKind=kind;openNode=node;
+}
+function closeSheet(){
+ const sheet=$('isheet');
+ if(openNode)putBack(openNode);
+ openNode=null;openKind=null;
+ if(sheet)sheet.classList.remove('on');
+}
+const done=$('isDone');if(done)done.addEventListener('click',closeSheet);
+document.addEventListener('pointerdown',e=>{if(!openNode)return;const s=$('isheet');if(s&&!e.target.closest('#isheet'))closeSheet()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&openNode){closeSheet()}},false);
+/* ---------- long press on a chart item opens the same menu ---------- */
+const cv=$('cv');
+if(cv){
+ let tm=null,sx=0,sy=0;
+ const stop=()=>{if(tm){clearTimeout(tm);tm=null}};
+ cv.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse')return;
+  sx=e.clientX;sy=e.clientY;stop();
+  tm=setTimeout(()=>{tm=null;
+   const r=cv.getBoundingClientRect(),p={x:sx-r.left,y:sy-r.top};
+   let hit=null;try{hit=window.__chartHit?window.__chartHit(p):null}catch(err){}
+   if(!hit||(!hit.draw&&!hit.sk&&!hit.gn))return;
+   cv.dispatchEvent(new MouseEvent('contextmenu',{clientX:sx,clientY:sy,bubbles:true,cancelable:true,button:2}));
+  },600);
+ },{passive:true});
+ cv.addEventListener('pointermove',e=>{if(tm&&(Math.abs(e.clientX-sx)>9||Math.abs(e.clientY-sy)>9))stop()},{passive:true});
+ ['pointerup','pointercancel','pointerleave'].forEach(n=>cv.addEventListener(n,stop,{passive:true}));
+}
+window.UIS={open:openSheet,close:closeSheet,tab:setTab,groups:paintGroups,sync:syncBadges};
+})();
+
 </script></body></html>

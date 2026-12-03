@@ -459,6 +459,7 @@ async function load2(auto){const label=$('sym').value.trim()||'GOLD',tf=$('tf').
  D={t:rows.map(r=>r.time),o:rows.map(r=>+r.open),h:rows.map(r=>+r.high),l:rows.map(r=>+r.low),c:rows.map(r=>+r.close),ivMs:IV[tf],tf:tf,bx:used,label:label.toUpperCase(),mintick:0};
  const lc=D.c[D.c.length-1];D.mintick=Math.pow(10,Math.floor(Math.log10(lc))-5);
  if(!keep)selId=null;
+ if(old&&old.bx!==D.bx){ST.yrs=ST.yrs||{};if(ST.cfg.scaleAuto===false&&ST.yr)ST.yrs[old.bx]=ST.yr;const sv=ST.yrs[D.bx];if(sv){ST.cfg.scaleAuto=false;ST.yr=sv}else{ST.cfg.scaleAuto=true;ST.yr=null}buildCfg('V','cfgV');save()}
  if(keep){const lt=old.t[old.t.length-1];let j=D.t.lastIndexOf(lt);if(j<0)j=old.t.length-1;view.start+=j-(old.t.length-1);recompute();draw()}else{recompute();resetView()}
  $('status').textContent=label.toUpperCase()+' '+tf+' | '+D.c.length+' bars | last '+fmt(lc)+' | updated '+new Date().toLocaleTimeString()+(ST.cfg.autoOn?' | auto '+autoSecs()+'s':'');renderWL();if(!keep){renderTree();renderDSel()}if(!wlBoot&&(ST.wl||[]).length){wlBoot=true;setTimeout(wlRefresh,800)}}
 function recompute(){if(!D)return;const t0=performance.now();

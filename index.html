@@ -3,12 +3,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My BingX Chart: SK v5 + Gann SQ9 v15</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0f1218;color:#d6dbe4;font:13px/1.4 system-ui,Segoe UI,Arial,sans-serif}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:#0f1218;color:#d6dbe4;font:13px/1.4 system-ui,Segoe UI,Arial,sans-serif;display:flex;flex-direction:column;height:100vh;overflow:hidden}
 #bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:#171c26;position:sticky;top:0;z-index:5}
 #bar input,#bar select,#bar button,textarea,.cfg input,.cfg select{background:#222a38;color:#e6e9ef;border:1px solid #38425a;border-radius:6px;padding:5px 7px;font-size:13px}
 #bar button{cursor:pointer}#bar button.on{background:#2b5fd9;border-color:#2b5fd9}
 #bar input#sym{width:110px}
-#wrap{position:relative;width:100%;height:68vh;min-height:360px;touch-action:none}
+#wrap{position:relative;width:100%;flex:1;min-height:240px;touch-action:none}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(400px,100%);background:#10141d;border-left:1px solid #38425a;z-index:40;overflow-y:auto;padding:4px 4px 20px;transform:translateX(103%);transition:transform .18s ease;box-shadow:-6px 0 18px rgba(0,0,0,.45)}
+body.panels #drawer{transform:none}
+#drawer .dhead{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;position:sticky;top:0;background:#10141d;z-index:2;border-bottom:1px solid #263047}
+#drawer .dhead b{color:#8fb4ff}
+#drawer .dhead button{background:#222a38;color:#e6e9ef;border:1px solid #38425a;border-radius:6px;padding:4px 10px;font-size:13px;cursor:pointer}
+@media (max-width:640px){#drawer{width:100%;border-left:none}
+#bar,#bar2{padding:3px 4px;gap:4px}
+#bar button,#bar2 button{padding:4px 6px;font-size:12px}
+#bar2 .hint{display:none}
+#status{font-size:11px;padding:2px 6px}}
 canvas{display:block;width:100%;height:100%}
 #status{padding:4px 8px;color:#9aa5b8;font-size:12px}
 details{margin:6px 8px;background:#171c26;border-radius:8px;padding:6px 10px}summary{cursor:pointer;font-weight:600}
@@ -42,7 +52,7 @@ table.t{border-collapse:collapse;margin:4px 0}table.t td,table.t th{border:1px s
  <select id="tf"><option>1m</option><option>5m</option><option selected>15m</option><option>30m</option><option>1h</option><option>4h</option><option>1d</option></select>
  <button id="go">Refresh</button><button id="tAU" class="on" title="Auto-refresh on/off. Interval is in Settings: general / data">Auto 30s</button>
  <button id="tSK" class="on">SK v5</button><button id="tGN" class="on">Gann SQ9</button>
- <button id="zi">+</button><button id="zo">-</button><button id="rs">Reset view</button>
+ <button id="zi">+</button><button id="zo">-</button><button id="rs">Reset view</button><button id="sa" title="Price scale back to auto fit (same as double-click on the price axis)">Auto scale</button><button id="fs" title="Full screen on/off">Full screen</button><button id="pn" title="Watchlist, objects, indicators and settings">Panels</button>
  <span id="px" class="note"></span>
 </div>
 <div id="bar2">
@@ -51,13 +61,14 @@ table.t{border-collapse:collapse;margin:4px 0}table.t td,table.t th{border:1px s
 </div>
 <div id="wrap"><canvas id="cv"></canvas></div>
 <div id="status">loading...</div>
+<div id="drawer"><div class="dhead"><b>Panels</b><button id="pnx">Close</button></div>
 <details id="wlD" open><summary>Watchlist</summary><div class="ib"><button id="wlAdd">Add current symbol</button><button id="wlRef">Refresh prices</button><span class="note" id="wlMsg"></span></div><div id="wlList"></div></details>
 <details id="infoD" open><summary>Gann status and touch statistics</summary><div id="info"></div></details>
 <details id="indD"><summary>Indicators (add your own)</summary><div id="indUI"></div></details>
 <details><summary>Settings: general / data</summary><div class="cfg" id="cfgG"></div>
 <p class="note">Proxy prefix on a website: https://NAME.workers.dev/?url= (your Cloudflare Worker). BingX blocks direct browser calls. Run serve.py and open http://localhost:8765 (phone on same wifi: http://PC-IP:8765). Empty proxy = auto.</p></details>
 <details><summary>Settings: chart view (scale and colours)</summary><div class="cfg" id="cfgV"></div>
-<p class="note">Price scale auto = fit the visible bars. Turn it off, then drag the price axis on the right to stretch the scale; double-click the axis to go back to auto.</p></details>
+<p class="note">Price scale auto = fit the visible bars. Drag the chart up or down to move the price range (this turns auto off). Drag the price axis on the right, or scroll the wheel over it, to stretch the scale. Double-click the axis or press Auto scale to go back to auto.</p></details>
 <details><summary>Settings: SK System v5</summary><div class="cfg" id="cfgS"></div></details>
 <details><summary>Settings: Gann Square of 9 v15</summary><div class="cfg" id="cfgN"></div>
 <p class="note">Table: one line per symbol: SYMBOL,pivot,direction[,scale[,planetScale]]</p><textarea id="gtable"></textarea></details>
@@ -66,6 +77,7 @@ table.t{border-collapse:collapse;margin:4px 0}table.t td,table.t th{border:1px s
 <div class="note">Selected drawing (Cursor tool, then tap it on the chart):</div><div id="dsel"></div>
 <h4 style="color:#8fb4ff;margin:12px 0 0">Defaults for new drawings</h4><div class="cfg" id="cfgD"></div>
 <p class="note">Drawings are saved per symbol. Fib levels: comma separated; 0 = swing start, 1 = swing end.</p></details>
+</div>
 <script>
 // ===== SK System v5: bar-by-bar port of the Pine state machine =====
 function runSK(D,S){
@@ -402,7 +414,7 @@ D:[['dColor','Colour','c','#4aa3ff'],['dWidth','Thickness','n',1.5],['dStyle','L
 const $=id=>document.getElementById(id);
 const ST={sym:'GOLD',tf:'15m',showSK:true,showGN:true,xh:true,cfg:{}};
 for(const g in SCH)for(const f of SCH[g])if(f[0]!='#')ST.cfg[f[0]]=f[3];
-try{const s=JSON.parse(localStorage.getItem('bx_chart_v1')||'{}');if(s.cfg)Object.assign(ST.cfg,s.cfg);for(const k of['sym','tf','showSK','showGN','xh','inds','draws','wl','yr'])if(s[k]!=null)ST[k]=s[k]}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('bx_chart_v1')||'{}');if(s.cfg)Object.assign(ST.cfg,s.cfg);for(const k of['sym','tf','showSK','showGN','xh','inds','draws','wl','yr','panelOpen'])if(s[k]!=null)ST[k]=s[k]}catch(e){}
 if(!ST.inds)ST.inds=[];if(!ST.draws)ST.draws={};if(!ST.wl)ST.wl=[];
 function save(){localStorage.setItem('bx_chart_v1',JSON.stringify(ST))}
 function buildCfg(g,el){const h=$(el);h.innerHTML='';
@@ -641,7 +653,7 @@ function tOfX(x){const idx=(x-bw()/2)/bw()+view.start,n=D.t.length;
  if(idx>=n-1)return D.t[n-1]+(idx-(n-1))*D.ivMs;if(idx<=0)return D.t[0]+idx*D.ivMs;const lo=Math.floor(idx);return D.t[lo]+(idx-lo)*(D.t[lo+1]-D.t[lo])}
 const pt=(e)=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
 const needs={trend:2,fib:2,rect:2,hline:1};
-const HINTS={cur:'Drag to pan. Tap a drawing to select it.',trend:'Tap start point, then end point.',hline:'Tap a price level.',fib:'Tap swing start, then swing end.',rect:'Tap one corner, then the opposite corner.'};
+const HINTS={cur:'Drag left/right to pan, up/down to move the price scale. Tap a drawing to select it.',trend:'Tap start point, then end point.',hline:'Tap a price level.',fib:'Tap swing start, then swing end.',rect:'Tap one corner, then the opposite corner.'};
 function setTool(t){tool=t;pend=null;hover=null;for(const k of['cur','trend','hline','fib','rect'])$('d_'+k).classList.toggle('on',k==t);$('dhint').textContent=HINTS[t];draw()}
 for(const k of['cur','trend','hline','fib','rect'])$('d_'+k).onclick=()=>setTool(k);
 $('d_del').onclick=()=>{const a=myDraws(),i=a.findIndex(d=>d.id==selId);if(i>=0){a.splice(i,1);selId=null;save();renderDSel();renderTree();draw()}else $('dhint').textContent='Select a drawing first (Cursor, then tap it).'};
@@ -661,20 +673,26 @@ function handleClick(x,y){if(!D)return;
  const q={t:Math.round(tOfX(x)),p:pOfY(y)};
  if(!pend)pend=[];pend.push(q);
  if(pend.length>=needs[tool]){const d={id:Date.now()+Math.random(),type:tool,p:pend.slice()};myDraws().push(d);pend=null;hover=null;selId=d.id;save();setTool('cur');renderDSel();renderTree()}else draw()}
+function vPan(dy){if(!D||!dy)return;const plotH=Hh-AXB;
+ if(ST.cfg.scaleAuto!==false||!ST.yr){ST.cfg.scaleAuto=false;ST.yr=[yMinP,yMaxP];buildCfg('V','cfgV')}
+ const d=dy*(yMax-yMin)/plotH;let a=uP(tP(ST.yr[0])+d),b=uP(tP(ST.yr[1])+d);
+ if(ST.cfg.logScale&&a<=0)a=1e-9;if(b<=a)b=a+1e-9;ST.yr=[a,b]}
 cv.addEventListener('pointerdown',e=>{const pp=pt(e);
  if(D&&pp.x>W-AXR&&pp.y<Hh-AXB){try{cv.setPointerCapture(e.pointerId)}catch(_){}
   if(ST.cfg.scaleAuto!==false||!ST.yr){ST.cfg.scaleAuto=false;ST.yr=[yMinP,yMaxP];buildCfg('V','cfgV');save()}
   axDrag={y:e.clientY,lo:ST.yr[0],hi:ST.yr[1]};drag=null;xhLock=false;clearTimeout(lpTimer);return}
  if(D&&pp.y>Hh-AXB){drag=null;return}
- try{cv.setPointerCapture(e.pointerId)}catch(_){}moved=false;xhLock=false;drag={x:e.clientX,y:e.clientY,s:view.start};clearTimeout(lpTimer);
+ try{cv.setPointerCapture(e.pointerId)}catch(_){}moved=false;xhLock=false;drag={x:e.clientX,y:e.clientY,s:view.start,ly:0,axis:null};clearTimeout(lpTimer);
  if(e.pointerType!='mouse'&&xhOn()){const p=pt(e);lpTimer=setTimeout(()=>{if(drag&&!moved&&tool=='cur'){xhLock=true;hv={x:p.x,y:p.y,in:true};draw()}},350)}});
 cv.addEventListener('pointermove',e=>{
  const p=pt(e);
  if(axDrag){const f=Math.exp((e.clientY-axDrag.y)*0.004),mid=(axDrag.lo+axDrag.hi)/2;ST.yr=[mid-(mid-axDrag.lo)*f,mid+(axDrag.hi-mid)*f];draw();return}
- if(drag){const dx=e.clientX-drag.x;
-  if(!moved&&(Math.abs(dx)>4||Math.abs(e.clientY-drag.y)>4)){moved=true;clearTimeout(lpTimer)}
+ if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!moved&&(Math.abs(dx)>4||Math.abs(dy)>4)){moved=true;clearTimeout(lpTimer);drag.axis=Math.abs(dx)>=Math.abs(dy)?'x':'y'}
   if(xhLock){hv={x:p.x,y:p.y,in:true};const i=Math.round((p.x-bw()/2)/bw()+view.start);if(i>=0&&i<D.c.length)showOHLC(i);drawSoon();return}
-  if(moved&&tool=='cur'){view.start=drag.s-dx/bw();clampView();draw()}
+  if(moved&&tool=='cur'){
+   if(drag.axis=='y'){vPan(dy-drag.ly);drag.ly=dy;draw()}
+   else{view.start=drag.s-dx/bw();clampView();draw()}}
   else if(moved&&tool!='cur'&&pend){hover=p;draw()}
   return}
  if(pend&&D){hover=p;draw()}
@@ -682,16 +700,29 @@ cv.addEventListener('pointermove',e=>{
  setHoverPos(p.x,p.y)});
 cv.addEventListener('pointerup',e=>{clearTimeout(lpTimer);if(axDrag){axDrag=null;save();return}const was=drag,locked=xhLock;xhLock=false;drag=null;
  if(locked){hv=null;draw();return}
+ if(was&&was.axis=='y'&&moved)save();
  if(was&&!moved){const p=pt(e);handleClick(p.x,p.y)}});
 cv.addEventListener('pointercancel',()=>{clearTimeout(lpTimer);xhLock=false;drag=null;axDrag=null});
 cv.addEventListener('dblclick',e=>{const p=pt(e);if(p.x>W-AXR&&p.y<Hh-AXB){ST.cfg.scaleAuto=true;ST.yr=null;save();buildCfg('V','cfgV');draw()}});
 cv.addEventListener('pointerleave',()=>{if(drag)return;const had=!!hv;hv=null;if(had&&xhOn())drawSoon()});
 function clampView(){if(!D)return;view.start=Math.max(-view.n/2,Math.min(D.c.length-view.n/3+ST.cfg.future,view.start))}
 function zoom(f,cx){const before=view.start+(cx==null?view.n:cx/bw());view.n=Math.max(15,Math.min(2000,view.n*f));view.start=cx==null?view.start+(0):before-(cx/bw());clampView();draw()}
-cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();const cx=e.clientX-r.left;const idx=view.start+cx/bw();view.n=Math.max(15,Math.min(2000,view.n*(e.deltaY>0?1.15:0.87)));view.start=idx-cx/bw();clampView();draw()},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();const cx=e.clientX-r.left;
+ if(D&&cx>W-AXR){const plotH=Hh-AXB,cy=e.clientY-r.top;
+  if(ST.cfg.scaleAuto!==false||!ST.yr){ST.cfg.scaleAuto=false;ST.yr=[yMinP,yMaxP];buildCfg('V','cfgV')}
+  const k=e.deltaY>0?1.15:0.87,frac=Math.max(0,Math.min(1,1-cy/plotH)),tM=yMin+frac*(yMax-yMin);
+  let a=uP(tM-(tM-tP(ST.yr[0]))*k),b=uP(tM+(tP(ST.yr[1])-tM)*k);
+  if(ST.cfg.logScale&&a<=0)a=1e-9;if(b<=a)b=a+1e-9;ST.yr=[a,b];save();draw();return}
+ const idx=view.start+cx/bw();view.n=Math.max(15,Math.min(2000,view.n*(e.deltaY>0?1.15:0.87)));view.start=idx-cx/bw();clampView();draw()},{passive:false});
 $('zi').onclick=()=>{const idx=view.start+view.n;view.n=Math.max(15,view.n*0.8);view.start=idx-view.n;clampView();draw()};
 $('zo').onclick=()=>{const idx=view.start+view.n;view.n=Math.min(2000,view.n*1.25);view.start=idx-view.n;clampView();draw()};
-$('rs').onclick=resetView;$('go').onclick=load;$('sym').onkeydown=e=>{if(e.key=='Enter')load()};$('tf').onchange=load;
+$('rs').onclick=resetView;$('sa').onclick=()=>{ST.cfg.scaleAuto=true;ST.yr=null;save();buildCfg('V','cfgV');draw()};$('go').onclick=load;
+function setPanels(on){document.body.classList.toggle('panels',on);ST.panelOpen=on;save();$('pn').classList.toggle('on',on)}
+$('pn').onclick=()=>setPanels(!document.body.classList.contains('panels'));
+$('pnx').onclick=()=>setPanels(false);
+if(ST.panelOpen)setPanels(true);
+$('fs').onclick=()=>{if(document.fullscreenElement){document.exitFullscreen()}else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen()};
+document.addEventListener('fullscreenchange',()=>{$('fs').classList.toggle('on',!!document.fullscreenElement);resize()});$('sym').onkeydown=e=>{if(e.key=='Enter')load()};$('tf').onchange=load;
 function tg(id,key){const b=$(id);b.classList.toggle('on',ST[key]);b.onclick=()=>{ST[key]=!ST[key];b.classList.toggle('on',ST[key]);save();recompute()}}
 tg('tSK','showSK');tg('tGN','showGN');
 $('d_xh').classList.toggle('on',xhOn());

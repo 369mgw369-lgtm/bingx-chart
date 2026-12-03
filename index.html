@@ -1437,7 +1437,8 @@ async function refresh(){
   if(!j.ok){box.innerHTML='<div class="note" style="color:#ff8a85">'+esc(errText(j))+'</div>';return}
   const L=(j.data||[]).filter(p=>Math.abs(+p.positionAmt)>0);
   if(!L.length){box.innerHTML='<div class="note">No open positions</div>';return}
-  box.innerHTML=L.map(p=>{const u=+p.unrealizedProfit;return '<div class="pr"><div><b>'+esc(p.symbol)+'</b> '+esc(p.positionSide)+' '+esc(p.positionAmt)+' @ '+esc(p.avgPrice)+'<br><span class="'+(u>=0?'up':'dn')+'">PnL '+u.toFixed(2)+'</span> | '+esc(p.leverage)+'x | liq '+esc(p.liquidationPrice)+'</div><button type="button" data-pid="'+esc(p.positionId)+'" data-s="'+esc(p.symbol)+'" data-sd="'+esc(p.positionSide)+'" data-q="'+esc(p.positionAmt)+'">Close</button></div>'}).join('');
+  box.innerHTML=L.map((p,pi)=>{const u=+p.unrealizedProfit;return '<div class="pr"><div><b>'+esc(p.symbol)+'</b> '+esc(p.positionSide)+' '+esc(p.positionAmt)+' @ '+esc(p.avgPrice)+'<br><span class="'+(u>=0?'up':'dn')+'">PnL '+u.toFixed(2)+'</span> | '+esc(p.leverage)+'x | liq '+esc(p.liquidationPrice)+'</div><div style="display:flex;flex-direction:column;gap:4px"><button type="button" data-ppi="'+pi+'" style="white-space:nowrap">SL/TP</button><button type="button" data-pid="'+esc(p.positionId)+'" data-s="'+esc(p.symbol)+'" data-sd="'+esc(p.positionSide)+'" data-q="'+esc(p.positionAmt)+'">Close</button></div></div>'}).join('');
+  box.querySelectorAll('button[data-ppi]').forEach(b=>b.onclick=()=>{const p=L[+b.dataset.ppi];if(p)openProt(p)});
   box.querySelectorAll('button[data-pid]').forEach(b=>b.onclick=()=>{
    modal([['Close position',b.dataset.s],['Side',b.dataset.sd],['Quantity',b.dataset.q],['Price','market']],'CLOSE '+(T.env==='live'?'LIVE':'DEMO'),'SELL',T.env,async()=>{
     try{const r=await api({action:'close',confirm:true,positionId:b.dataset.pid});
@@ -1575,14 +1576,25 @@ function buildLines(){const L=[];if(!D||R.on)return L;const sym=curSym();
   Q.tps.forEach((t,i)=>{if(+t.price>0)L.push({key:'q:t'+i,px:+t.price,label:'TP'+(i+1)+(+t.pct>0?' '+t.pct+'%':''),col:'#26a69a',drag:1,k:'qt',i})})}
  if(CS===sym&&CE===T.env){
   const mk=ldj(MK),pq=posQty();
-  CP.forEach(p=>{const u=+p.unrealizedProfit;L.push({key:'p:'+p.positionId,px:+p.avgPrice,label:posDir(p)+' '+Math.abs(+p.positionAmt)+'  PnL '+(isFinite(u)?u.toFixed(2):'?'),col:'#e0a100',drag:0,k:'pos'})});
+  CP.forEach(p=>{const u=+p.unrealizedProfit;L.push({key:'p:'+p.positionId,px:+p.avgPrice,label:posDir(p)+' '+Math.abs(+p.positionAmt)+'  PnL '+(isFinite(u)?u.toFixed(2):'?'),col:'#e0a100',drag:0,k:'pos',btn:'SL/TP',pos:p})});
   CO.forEach(o=>{const c=classify(o),id=String(o.orderId),px=oPx(o,c);if(!(px>0))return;
    if(c==='entry'){L.push({key:'o:'+id,px,label:o.side+' '+(o.type==='LIMIT'?'LIMIT':'STOP')+' '+o.origQty,col:o.side==='BUY'?'#4aa3ff':'#c77dff',drag:1,x:1,k:'oe',o});
     const m=mk[T.env+':'+id];if(m&&m.sl>0)L.push({key:'a:'+id+':sl',px:+m.sl,label:'SL (on order)',col:'#ef5350',drag:o.type==='LIMIT'?1:0,k:'as',o});if(m&&m.tp>0)L.push({key:'a:'+id+':tp',px:+m.tp,label:'TP (on order)',col:'#26a69a',drag:o.type==='LIMIT'?1:0,k:'at',o})}
-   else if(c==='sl'||c==='tp'){const q=+o.origQty,pc=pq>0?Math.round(q/pq*100):null;L.push({key:'o:'+id,px,label:(c==='sl'?'SL ':'TP ')+q+(c==='tp'&&pc?' ('+pc+'%)':''),col:c==='sl'?'#ef5350':'#26a69a',drag:1,x:1,k:'op',c,o})}
+   else if(c==='sl'||c==='tp'){const q=+o.origQty,pc=pq>0?Math.round(q/pq*100):null;
+   const pp0=CP.find(x=>(posDir(x)==='LONG')===(o.side==='SELL'));
+   const li={key:'o:'+id,px,label:'',col:c==='sl'?'#ef5350':'#26a69a',drag:1,x:1,k:'op',c,o};
+   li.pnl=v=>{let t=(c==='sl'?'SL ':'TP ')+q+(pc?' ('+pc+'%)':'');if(pp0)t+='  '+pnlTxt(pnlEst(v,q,pp0));return t};
+   li.label=li.pnl(px);L.push(li)}
    else L.push({key:'o:'+id,px,label:o.type+' '+o.side+' '+o.origQty,col:'#8a94a8',drag:0,x:1,k:'ox',o})});
   const pl=ldj(PK);Object.keys(pl).forEach(k=>{const p=pl[k];if(p.sym!==sym||p.env!==T.env)return;if(p.sl>0)L.push({key:'pl:'+k+'s',px:+p.sl,label:'SL (after fill)',col:'#ef5350',drag:0,k:'pl'});(p.tps||[]).forEach((t,i)=>L.push({key:'pl:'+k+'t'+i,px:+t.price,label:'TP'+(i+1)+' '+t.pct+'% (after fill)',col:'#26a69a',drag:0,k:'pl'}))})}
+ if(PP&&PP.sym===sym&&PP.env===T.env){const ppos=PP.pos,ptot=pQty();
+  const sameAsEx=(o,px,pct)=>o&&Math.abs(oPx(o,classify(o))-px)<1e-9&&Math.round(+o.origQty/ptot*100)===Math.round(pct);
+  if(+PP.sl>0&&!(PP.exS.length===1&&sameAsEx(PP.exS[0],+PP.sl,+PP.slPct||100))){const li={key:'pp:s',px:+PP.sl,label:'',col:'#ef5350',drag:1,k:'pps'};
+   li.pnl=v=>'SL '+(PP.slPct||'100')+'%  '+pnlTxt(pnlEst(v,ptot*(+PP.slPct||100)/100,ppos));li.label=li.pnl(li.px);L.push(li)}
+  PP.tps.forEach((t,i)=>{if(+t.price>0&&!sameAsEx(PP.exT[i],+t.price,+t.pct||0)){const li={key:'pp:t'+i,px:+t.price,label:'',col:'#26a69a',drag:1,k:'ppt',i};
+   li.pnl=v=>'TP'+(i+1)+' '+(t.pct||'0')+'%  '+pnlTxt(pnlEst(v,ptot*(+t.pct||0)/100,ppos));li.label=li.pnl(li.px);L.push(li)}})}
  if(dragV)L.forEach(l=>{if(l.key===dragV.key)l.px=dragV.price});
+ L.forEach(l=>{if(l.pnl)l.label=l.pnl(l.px)});
  return L}
 CT.draw=function(plotW,plotH){hits=[];plusR=null;if(!D||R.on)return;
  ctx.save();ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';
@@ -1591,13 +1603,14 @@ CT.draw=function(plotW,plotH){hits=[];plusR=null;if(!D||R.on)return;
   const tw=ctx.measureText(l.label).width+10+(l.x?18:0),tx=Math.max(2,plotW-36-tw),r={x:tx,y:y-9,w:tw,h:18};
   ctx.fillStyle=l.col;ctx.fillRect(r.x,r.y,r.w,r.h);ctx.fillStyle='#fff';ctx.fillText(l.label,r.x+5,y+.5);
   let xb=null;if(l.x){xb={x:r.x+r.w-18,y:r.y,w:18,h:18};ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(xb.x,xb.y,xb.w,xb.h);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText('x',xb.x+9,y+.5);ctx.textAlign='left'}
+  let bb=null;if(l.btn){const bw2=ctx.measureText(l.btn).width+12;bb={x:r.x-8-bw2,y:r.y,w:bw2,h:18};ctx.fillStyle='#2b5fd9';ctx.fillRect(bb.x,bb.y,bb.w,bb.h);ctx.fillStyle='#fff';ctx.fillText(l.btn,bb.x+6,y+.5)}
   ctx.fillStyle=l.col;ctx.fillRect(plotW,y-8,AXR,16);ctx.fillStyle='#fff';ctx.fillText(fmt(l.px),plotW+4,y+.5);
-  hits.push({l,y,r,xb})}
+  hits.push({l,y,r,xb,bb})}
  if(hv&&hv.in&&tool==='cur'&&!S&&xhOn()!==undefined){const y=Math.max(11,Math.min(plotH-11,hv.y)),pr={x:plotW-26,y:y-11,w:22,h:22};plusR=pr;
   ctx.fillStyle='#2b5fd9';ctx.fillRect(pr.x,pr.y,pr.w,pr.h);ctx.fillStyle='#fff';ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.fillText('+',pr.x+11,y+1);plusR.cy=y}
  ctx.restore()};
 // ---- pointer hooks (called from the chart's own handlers) ----
-function nearHit(pp,touch){let best=null,bd=1e9;for(const h of hits){if(!h.l.drag&&!h.xb)continue;
+function nearHit(pp,touch){let best=null,bd=1e9;for(const h of hits){if(h.bb&&inR(pp,h.bb,touch?6:2))return{h,btn:1};if(!h.l.drag&&!h.xb)continue;
   if(h.xb&&inR(pp,h.xb,touch?6:2)){return{h,x:1}}
   if(!h.l.drag)continue;const d=Math.abs(pp.y-h.y);const ok=touch?(inR(pp,h.r,8)||d<=6):d<=6;if(ok&&d<bd){bd=d;best=h}}
  return best?{h:best}:null}
@@ -1606,15 +1619,17 @@ CT.down=function(e,pp){if(R.on||!D||!(tool==='cur'))return false;if(pp.x>W-AXR||
  if(plusR&&inR(pp,plusR,touch?6:0)){try{cv.setPointerCapture(e.pointerId)}catch(_){}S={k:'plus',y:plusR.cy,sy:pp.y,moved:false};return true}
  const n=nearHit(pp,touch);if(!n)return false;
  try{cv.setPointerCapture(e.pointerId)}catch(_){}
- S=n.x?{k:'x',h:n.h,sy:pp.y,moved:false}:{k:'drag',h:n.h,sy:pp.y,moved:false};return true};
+ S=n.x?{k:'x',h:n.h,sy:pp.y,moved:false}:n.btn?{k:'btn',h:n.h,sy:pp.y,moved:false}:{k:'drag',h:n.h,sy:pp.y,moved:false};return true};
 CT.move=function(e,p){if(!S)return false;
  if(Math.abs(p.y-S.sy)>4)S.moved=true;
  if(S.k==='drag'&&S.moved){const price=rnd(pOfY(Math.max(2,Math.min(Hh-AXB-2,p.y)))),l=S.h.l;
   if(l.k==='qe'){Q.price=String(price);qSync()}else if(l.k==='qs'){Q.sl=String(price);qSync()}else if(l.k==='qt'){Q.tps[l.i].price=String(price);qRows();qSync()}
+  else if(l.k==='pps'){PP.sl=String(price);pSync()}else if(l.k==='ppt'){PP.tps[l.i].price=String(price);pRows();pSync()}
   else dragV={key:l.key,price};S.price=price;drawSoon()}
  return true};
 CT.up=function(e){if(!S)return false;const s=S;S=null;try{cv.releasePointerCapture(e.pointerId)}catch(_){}
  if(s.k==='plus'&&!s.moved)openDraft(pOfY(s.y));
+ else if(s.k==='btn'&&!s.moved&&s.h.l.pos)openProt(s.h.l.pos);
  else if(s.k==='x'&&!s.moved)cancelFromChart(s.h.l.o);
  else if(s.k==='drag'&&s.moved&&s.price>0)commitDrag(s.h.l,s.price);
  drawSoon();return true};
@@ -1624,7 +1639,7 @@ CT.tap=function(x,y){if(!armed||R.on||!D)return false;if(x>W-AXR||y>Hh-AXB)retur
 function sideOK(l,price){const cur=curPx();if(!(cur>0))return true;
  if(l.k==='op'){const long=l.o.side==='SELL';return l.c==='sl'?(long?price<cur:price>cur):(long?price>cur:price<cur)}return true}
 function commitDrag(l,price){
- if(l.k==='qe'||l.k==='qs'||l.k==='qt')return;
+ if(l.k==='qe'||l.k==='qs'||l.k==='qt'||l.k==='pps'||l.k==='ppt')return;
  if(l.k==='op'){const o=l.o,long=o.side==='SELL',old=oPx(o,l.c);
   if(!sideOK(l,price)){toast((l.c==='sl'?'Stop loss':'Take profit')+' is on the wrong side of the price',1);dragV=null;draw();return}
   ask([['Move '+(l.c==='sl'?'STOP LOSS':'TAKE PROFIT'),o.symbol],['Position',long?'LONG':'SHORT'],['Quantity',o.origQty],['From',old],['To',price],['Order id',o.orderId],['Method','cancel + replace (BingX cannot edit a trigger)']],'MOVE '+(l.c==='sl'?'SL ':'TP ')+envTxt(),'BUY',async()=>{
@@ -1651,7 +1666,7 @@ async function cpoll(){if(R.on||!T.pw||!wbase()||!curSym()||document.hidden||cbu
  try{const [o,p]=await Promise.all([api({action:'openOrders',symbol:sym}),api({action:'positions'})]);
   if(sym!==curSym()||env!==T.env)return;
   if(o.ok&&p.ok){const L=Array.isArray(o.data)?o.data:(o.data&&o.data.orders)||[];CO=L.filter(x=>x.symbol===sym);CP=(p.data||[]).filter(x=>x.symbol===sym&&Math.abs(+x.positionAmt)>0);CS=sym;CE=env;planWatch(L)}
- }catch(e){}finally{cbusy=false;draw()}}
+ }catch(e){}finally{cbusy=false;if(PP)pSync();draw()}}
 function planWatch(all){const pl=ldj(PK),ids=new Set(all.map(o=>T.env+':'+String(o.orderId)));let ch=false,shown=false;
  Object.keys(pl).forEach(k=>{const p=pl[k];if(p.env!==T.env||p.sym!==curSym())return;
   if(ids.has(k)){gone[k]=0;return}
@@ -1667,18 +1682,137 @@ function placePlan(k,p){if(R.on){toast('Replay mode is on: trading is disabled',
  ask(r,'PLACE SL/TP '+envTxt(),'BUY',async()=>{
   try{const j=await api({action:'protect',confirm:true,symbol:p.sym,direction:p.dir,sl:p.sl||undefined,tps:p.tps.length?p.tps:undefined});
    if(j.ok){const pl=ldj(PK);delete pl[k];svj(PK,pl);ban.classList.remove('on');toast('SL/TP placed')}else{msg(errText2(j),1);toast('Some SL/TP failed: '+errText2(j),1)}}catch(e){msg(e.message,1);toast(e.message,1)}setTimeout(cpoll,700)})}
+// ---- SL/TP on an existing position (panel + chart preview lines) ----
+let PP=null;
+const panP=document.createElement('div');panP.id='tpp';
+panP.innerHTML='<div class="qh"><b id="tppT">SL/TP</b> <span id="tppE"></span><button type="button" id="tppMin" title="Shrink / expand" style="margin-left:auto">_</button><button type="button" id="tppX" title="Close (Esc)" style="margin-left:0">x</button></div>'+
+ '<div class="note" id="tppInfo"></div><div class="note" id="tppEx"></div>'+
+ '<div class="qg"><div><label>Stop loss (price)</label><input id="tppSL" type="number" step="any" inputmode="decimal" placeholder="optional"></div>'+
+ '<div><label>SL covers % of size</label><input id="tppSLP" type="number" step="any" inputmode="decimal" value="100"></div></div>'+
+ '<div class="qtp"><label>Take profit levels (price and % of the size)</label><div id="tppTP"></div><button type="button" id="tppAdd">+ TP level</button> <span id="tppSum" class="note"></span></div>'+
+ '<div class="note" id="tppV"></div><button type="button" id="tppGo">Review protection</button>'+
+ '<button type="button" id="tppDel" style="width:100%;margin-top:4px;padding:6px;font-weight:700;border-radius:6px;border:1px solid #d6453d;background:#3a1a1a;color:#ff8a85;cursor:pointer">Remove all protection</button>'+
+ '<div class="note" id="tppM"></div>';
+document.getElementById('wrap').appendChild(panP);
+const stP=document.createElement('style');stP.textContent='#tpp{display:none;position:absolute;left:8px;top:8px;z-index:8;width:236px;max-height:calc(100% - 16px);overflow:auto;background:#10141dee;border:1px solid #38425a;border-radius:8px;padding:8px;font-size:12px}'+
+ '#tpp.on{display:block}#tpp label{display:block;color:#9aa5b8;font-size:11px}#tpp input,#tpp select{width:100%;background:#222a38;color:#e6e9ef;border:1px solid #38425a;border-radius:6px;padding:5px;font-size:13px}'+
+ '#tpp .qh{display:flex;align-items:center;gap:6px;font-size:14px;margin-bottom:4px}#tpp.min>:not(.qh){display:none}#tpp .qh button{background:#222a38;color:#e6e9ef;border:1px solid #38425a;border-radius:6px;padding:2px 9px;cursor:pointer}'+
+ '#tpp .qg{display:grid;grid-template-columns:1fr 1fr;gap:4px}#tpp .qtp{margin-top:6px}#tpp .tr2{display:grid;grid-template-columns:1fr 62px 24px;gap:4px;margin:3px 0;align-items:center}'+
+ '#tpp .tr2 button,#tppAdd{background:#222a38;color:#e6e9ef;border:1px solid #38425a;border-radius:6px;padding:3px 7px;cursor:pointer;font-size:12px}'+
+ '#tppGo{width:100%;margin-top:6px;padding:8px;font-weight:700;border-radius:6px;border:1px solid #2b5fd9;background:#2b5fd9;color:#fff;cursor:pointer}#tppE{font-weight:700;padding:0 6px;border-radius:4px;font-size:11px}'+
+ '@media (max-width:640px){#tpp{left:0;right:0;top:auto;bottom:0;width:auto;max-height:52%;border-radius:10px 10px 0 0}}';
+document.head.appendChild(stP);
+function pnlEst(px,q,pos){const a=+pos.avgPrice,lev=+pos.leverage||1,long=posDir(pos)==='LONG';
+ const u=(px-a)*q*(long?1:-1);const m=a>0?q*a/lev:NaN;return{usdt:u,pct:m>0?u/m*100:NaN}}
+function pnlTxt(e){return (e.usdt>=0?'+':'')+e.usdt.toFixed(2)+' USDT ('+(isFinite(e.pct)?(e.pct>=0?'+':'')+e.pct.toFixed(1)+'%':'?')+')'}
+function pQty(){return PP?Math.abs(+PP.pos.positionAmt):0}
+function pRefreshPos(){if(PP&&CS===PP.sym&&CE===PP.env){const f=CP.find(p=>posDir(p)===PP.dir||p.positionSide==='BOTH');if(f)PP.pos=f}}
+async function openProt(pos){
+ if(R.on){toast('Replay mode is on: trading is disabled',1);return}
+ if(!pos||!(Math.abs(+pos.positionAmt)>0)){toast('No open position',1);return}
+ if(!T.pw){toast('Type the trade password and press Connect first',1);return}
+ const dir=posDir(pos),total=Math.abs(+pos.positionAmt);
+ let ords=pos.symbol===CS&&CE===T.env?CO:null;
+ if(!ords){try{const j=await api({action:'openOrders',symbol:pos.symbol});if(j.ok)ords=(Array.isArray(j.data)?j.data:(j.data&&j.data.orders)||[]).filter(x=>x.symbol===pos.symbol)}catch(e){ords=[]}}
+ ords=ords||[];
+ const closing=o=>{const c=classify(o);return (c==='sl'||c==='tp')&&((o.side==='SELL')===(dir==='LONG'))};
+ const ex=ords.filter(closing),exS=ex.filter(o=>classify(o)==='sl'),exT=ex.filter(o=>classify(o)==='tp');
+ PP={sym:pos.symbol,env:T.env,dir,pos,exS,exT,
+  sl:exS.length?String(oPx(exS[0],'sl')):'',
+  slPct:exS.length?String(Math.round(+exS[0].origQty/total*100)):'100',
+  tps:exT.map(o=>({price:String(oPx(o,'tp')),pct:String(Math.round(+o.origQty/total*100))}))};
+ panP.classList.add('on');panP.classList.remove('min');pRows();pSync();E('tppM').textContent='';setPanelsNone();draw()}
+function pClose(){PP=null;panP.classList.remove('on');draw()}
+function pSync(){if(!PP)return;pRefreshPos();const pos=PP.pos,total=pQty();
+ E('tppT').textContent=PP.dir==='LONG'?'LONG '+PP.sym:'SHORT '+PP.sym;
+ const eb=E('tppE');eb.textContent=envTxt();eb.style.background=T.env==='live'?'#d6453d':'#e0a100';eb.style.color=T.env==='live'?'#fff':'#111';
+ const u=+pos.unrealizedProfit;
+ E('tppInfo').innerHTML='Size <b>'+esc(total)+'</b> @ '+esc(pos.avgPrice)+' | '+esc(pos.leverage)+'x | PnL <b style="color:'+(u>=0?'#35c27d':'#ef5350')+'">'+(isFinite(u)?u.toFixed(2):'?')+' USDT</b>';
+ E('tppEx').innerHTML=(PP.exS.length||PP.exT.length)?('Existing: '+PP.exS.map(o=>'SL @ '+esc(oPx(o,'sl'))+' ('+esc(o.origQty)+')').concat(PP.exT.map(o=>'TP @ '+esc(oPx(o,'tp'))+' ('+esc(o.origQty)+')')).join(', ')+' - submitting replaces what changed'):'No SL/TP on this position yet';
+ const set=(id,v)=>{if(document.activeElement!==E(id))E(id).value=v};
+ set('tppSL',PP.sl);set('tppSLP',PP.slPct);
+ const sum=PP.tps.reduce((a,t)=>a+(+t.pct||0),0);E('tppSum').textContent=PP.tps.length?('total '+sum+'%'+(sum>100?' (too much)':sum<100?' (rest stays open)':'')):'';
+ E('tppSum').style.color=sum>100?'#ff8a85':'#9aa5b8';
+ const cur=curPx();let v='';
+ if(+PP.sl>0&&total>0){const e=pnlEst(+PP.sl,total*(+PP.slPct||100)/100,pos);v+='SL: '+pnlTxt(e)+(cur>0&&((PP.dir==='LONG')!==(+PP.sl<cur))?' - WRONG SIDE of the price':'')}
+ PP.tps.forEach((t,i)=>{if(+t.price>0&&+t.pct>0){const e=pnlEst(+t.price,total*(+t.pct)/100,pos);v+=(v?'\n':'')+'TP'+(i+1)+': '+pnlTxt(e)+(cur>0&&((PP.dir==='LONG')!==(+t.price>cur))?' - WRONG SIDE of the price':'')}});
+ E('tppV').textContent=v;E('tppV').style.whiteSpace='pre-line';
+ E('tppV').style.color=/WRONG SIDE/.test(v)?'#ff8a85':'#9aa5b8'}
+function pRows(){const box=E('tppTP');box.innerHTML=PP.tps.map((t,i)=>'<div class="tr2"><input data-i="'+i+'" data-f="price" type="number" step="any" inputmode="decimal" placeholder="TP'+(i+1)+' price" value="'+esc(t.price)+'"><input data-i="'+i+'" data-f="pct" type="number" step="any" inputmode="decimal" placeholder="%" value="'+esc(t.pct)+'"><button type="button" data-rm="'+i+'">x</button></div>').join('');
+ box.querySelectorAll('input').forEach(inp=>inp.oninput=()=>{PP.tps[+inp.dataset.i][inp.dataset.f]=inp.value;pSync();draw()});
+ box.querySelectorAll('button[data-rm]').forEach(b=>b.onclick=()=>{PP.tps.splice(+b.dataset.rm,1);pRows();pSync();draw()})}
+E('tppX').onclick=pClose;E('tppMin').onclick=()=>panP.classList.toggle('min');
+[['tppSL','sl'],['tppSLP','slPct']].forEach(([id,k])=>E(id).addEventListener('input',()=>{PP[k]=E(id).value;pSync();draw()}));
+E('tppAdd').onclick=()=>{if(!PP)return;if(PP.tps.length>=5)return;const long=PP.dir==='LONG',ent=+PP.pos.avgPrice,sl=+PP.sl,r=(sl>0&&sl!==ent)?Math.abs(ent-sl):ent*0.01;
+ const sum=PP.tps.reduce((a,t)=>a+(+t.pct||0),0);let pct;
+ if(!PP.tps.length)pct=100;else if(sum>=100){const l=PP.tps[PP.tps.length-1];const h=Math.floor((+l.pct||0)/2);if(h<1)return;l.pct=String((+l.pct)-h);pct=h}else pct=100-sum;
+ PP.tps.push({price:String(rnd(long?ent+r*(PP.tps.length+1):ent-r*(PP.tps.length+1))),pct:String(pct)});pRows();pSync();draw()};
+async function pSubmit(body,stepsDesc,rows){
+ ask(rows,stepsDesc+' '+envTxt(),'BUY',async()=>{
+  try{
+   for(const c of body.cancels){const r=await api({action:'cancel',confirm:true,symbol:PP.sym,orderId:String(c)});
+    if(!r.ok){msg('Cancel of order '+c+' failed: '+errText(r),1);toast('Cancel failed',1);setTimeout(cpoll,700);return}}
+   if(body.modify){const r=await api({action:'modifyProtect',confirm:true,symbol:PP.sym,orderId:String(body.modify.orderId),stopPrice:body.modify.stopPrice});
+    if(!r.ok){msg(errText(r),1);toast('Move failed',1);setTimeout(cpoll,700);return}}
+   if(body.protect){const j=await api(Object.assign({action:'protect',confirm:true,symbol:PP.sym,direction:PP.dir},body.protect));
+    if(!j.ok){msg(errText2(j),1);toast('Some SL/TP failed: '+errText2(j),1);setTimeout(cpoll,700);return}}
+   toast('Protection updated');msg('Protection updated');pClose();
+  }catch(e){msg(e.message,1);toast(e.message,1)}setTimeout(cpoll,700);setTimeout(refresh,900)})}
+function pReview(){
+ const m=t=>{E('tppM').textContent=t;E('tppM').style.color='#ff8a85'};E('tppM').style.color='#9aa5b8';
+ if(R.on){m('Replay mode is on: trading is disabled. Exit replay first.');return}
+ if(!PP)return;pRefreshPos();const pos=PP.pos,total=pQty(),long=PP.dir==='LONG';
+ if(!(total>0)){m('Position is gone (closed?)');return}
+ const sl=PP.sl===''?null:+PP.sl,slPct=PP.slPct===''?100:+PP.slPct;
+ if(sl!==null&&!(sl>0)){m('Stop loss must be a price');return}
+ if(!(slPct>0&&slPct<=100)){m('SL % must be between 0 and 100');return}
+ const cur=PP.sym===CS?curPx():NaN,ref=cur>0?cur:+pos.avgPrice;
+ if(sl!==null&&ref>0&&(long?sl>=ref:sl<=ref)){m('Stop loss must be '+(long?'below':'above')+' the current price');return}
+ const rows0=PP.tps.filter(t=>t.price!==''||t.pct!=='');let sum=0;const tps=[];
+ for(const t of rows0){const p=+t.price;let pc=t.pct===''?(rows0.length===1?100:NaN):+t.pct;
+  if(!(p>0)||!(pc>0)||pc>100){m('Each TP needs a price and a % between 0 and 100');return}
+  if(ref>0&&(long?p<=ref:p>=ref)){m('Take profit '+p+' must be '+(long?'above':'below')+' the current price');return}
+  sum+=pc;tps.push({price:p,pct:pc})}
+ if(sum>100.0001){m('TP percents add up to '+sum+'%, more than 100');return}
+ if(sl===null&&!tps.length){m('Nothing to place. Use Remove all protection to cancel existing orders.');return}
+ const exS=PP.exS||[],exT=PP.exT||[];
+ const sameSL=sl!==null&&exS.length===1&&Math.abs(oPx(exS[0],'sl')-sl)<1e-12&&Math.round(+exS[0].origQty/total*100)===Math.round(slPct);
+ const sameTP=exT.length===tps.length&&exT.every((o,i)=>tps[i]&&Math.abs(oPx(o,'tp')-tps[i].price)<1e-12&&Math.round(+o.origQty/total*100)===Math.round(tps[i].pct));
+ const body={cancels:[],modify:null,protect:null};const steps=[];
+ if(sl!==null){
+  if(sameSL){}
+  else if(exS.length===1&&Math.round(+exS[0].origQty/total*100)===Math.round(slPct)){body.modify={orderId:exS[0].orderId,stopPrice:sl};steps.push('Move SL order '+exS[0].orderId+' to '+sl)}
+  else{body.cancels.push(...exS.map(o=>o.orderId));body.protect=body.protect||{};body.protect.sl=sl;body.protect.slPct=slPct;steps.push((exS.length?'Cancel '+exS.length+' old SL order(s), then place':'Place')+' new SL @ '+sl+' for '+slPct+'% of the size')}}
+ else if(exS.length){body.cancels.push(...exS.map(o=>o.orderId));steps.push('Cancel the old SL order (SL left empty)')}
+ if(!sameTP){body.cancels.push(...exT.map(o=>o.orderId));if(tps.length){body.protect=body.protect||{};body.protect.tps=tps;steps.push((exT.length?'Cancel '+exT.length+' old TP order(s), then place':'Place')+' '+tps.length+' TP order(s)')}else if(exT.length)steps.push('Cancel the old TP orders (no TP set)')}
+ if(!steps.length){m('Nothing changed');return}
+ body.cancels=body.cancels.filter(id=>!(body.modify&&String(id)===String(body.modify.orderId)));
+ const r=[['Protect position',PP.sym],['Direction',long?'LONG':'SHORT'],['Position size',total+' @ '+pos.avgPrice],['Leverage',pos.leverage+'x']];
+ if(sl!==null)r.push(['Stop loss',sl+'  -  '+slPct+'% = ~'+(total*slPct/100).toPrecision(6)+' qty  ('+pnlTxt(pnlEst(sl,total*slPct/100,pos))+')']);else r.push(['Stop loss','none']);
+ if(!tps.length)r.push(['Take profit','none']);tps.forEach((t,i)=>r.push(['TP'+(i+1),t.price+'  -  '+t.pct+'% = ~'+(total*t.pct/100).toPrecision(6)+' qty  ('+pnlTxt(pnlEst(t.price,total*t.pct/100,pos))+')']));
+ if(tps.length&&sum<100)r.push(['Left open',(100-sum)+'% (no TP)']);
+ r.push(['Steps',steps.join(' | ')]);
+ pSubmit(body,'PLACE SL/TP',r)}
+E('tppGo').onclick=pReview;
+E('tppDel').onclick=()=>{if(!PP)return;const all=(PP.exS||[]).concat(PP.exT||[]);
+ if(!all.length){E('tppM').textContent='No SL/TP orders on this position';E('tppM').style.color='#ff8a85';return}
+ const rows=[['Remove ALL protection',PP.sym],['Direction',PP.dir],['Orders to cancel',all.map(o=>(classify(o)==='sl'?'SL':'TP')+' @ '+oPx(o,classify(o))+' (id '+o.orderId+')').join(' | ')],['Warning','The position will have NO stop loss and NO take profit']];
+ ask(rows,'REMOVE SL/TP '+envTxt(),'SELL',async()=>{try{
+  for(const o of all){const r=await api({action:'cancel',confirm:true,symbol:PP.sym,orderId:String(o.orderId)});
+   if(!r.ok){msg('Cancel failed for '+o.orderId+': '+errText(r),1);toast('Cancel failed',1);setTimeout(cpoll,700);return}}
+  toast('Protection removed');msg('Protection removed');PP.exS=[];PP.exT=[];PP.sl='';PP.tps=[];pRows();pSync()}catch(e){msg(e.message,1);toast(e.message,1)}setTimeout(cpoll,700)})};
 // ---- "+ Order" button (works on touch: tap it, then tap a level) ----
 const ab=document.createElement('button');ab.id='d_ord';ab.type='button';ab.textContent='+ Order';ab.title='Tap, then tap a price level on the chart to start an order there. With a mouse you can also click the + at the right edge of the chart.';
 E('d_alert').parentNode.insertBefore(ab,E('d_alert').nextSibling);
 function armBtn(){ab.classList.toggle('on',armed);if(armed)E('dhint').textContent='Tap a price level on the chart to start an order there.'}
 ab.onclick=()=>{if(R.on){toast('Replay mode is on: trading is disabled',1);return}armed=!armed;if(armed)setTool('cur');armBtn();if(!armed)E('dhint').textContent=HINTS.cur};
 E('bar2').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id!=='d_ord'&&armed){armed=false;armBtn()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(Q||armed)&&!(document.getElementById('tcov')&&document.getElementById('tcov').classList.contains('on'))){if(!typingIn(e)||pan.contains(e.target)){qClose()}}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(Q||armed||PP)&&!(document.getElementById('tcov')&&document.getElementById('tcov').classList.contains('on'))){if(PP&&(!typingIn(e)||panP.contains(e.target)))pClose();else if((Q||armed)&&(!typingIn(e)||pan.contains(e.target)))qClose()}},true);
 // hide everything when replay starts
-setInterval(()=>{if(R.on&&(Q||armed)){qClose()}if(!R.on)cpoll()},8000);
+setInterval(()=>{if(R.on&&(Q||armed||PP)){qClose();pClose()}if(!R.on)cpoll()},8000);
 CT.poll=cpoll;
 // refresh chart data when symbol or mode changes
-let cs0=null,ce0=null;setInterval(()=>{if(curSym()!==cs0||T.env!==ce0){cs0=curSym();ce0=T.env;CO=[];CP=[];CS=null;CE=null;if(Q&&Q.sym&&Q.sym!==cs0)qClose();setTimeout(cpoll,200)}},1000);
+let cs0=null,ce0=null;setInterval(()=>{if(curSym()!==cs0||T.env!==ce0){const eCh=ce0!==null&&T.env!==ce0;cs0=curSym();ce0=T.env;CO=[];CP=[];CS=null;CE=null;if(Q&&Q.sym&&Q.sym!==cs0)qClose();if(PP&&eCh)pClose();setTimeout(cpoll,200)}},1000);
 })();
 
 // ===== candle replay =====

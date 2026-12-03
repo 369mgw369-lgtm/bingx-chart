@@ -46,6 +46,18 @@ table.t{border-collapse:collapse;margin:4px 0}table.t td,table.t th{border:1px s
 .tr button:disabled{opacity:.4;cursor:default}
 .tr.on{background:#1d2740;border-radius:4px}
 .tr .dim{color:#6b7688}
+.lvrow{display:flex;gap:5px;align-items:center;margin:2px 0}
+.lvrow input[type=checkbox]{width:16px;height:16px}
+.lvrow input[type=color]{width:28px;height:24px;padding:0}
+.lvrow input,.lvrow button{padding:3px 6px;font-size:12px}
+#tplList .tr input{font-family:inherit}
+#abox{display:none;position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:8;max-width:min(560px,94%);background:#3a2a05;border:1px solid #ffb300;border-radius:8px;padding:8px 12px;align-items:center;gap:12px;box-shadow:0 6px 22px rgba(0,0,0,.5);color:#ffe6b0}
+#abox .abt{font-weight:600;color:#ffd166;font-size:13px}#abox .abs{font-size:12px;color:#e8d9b5}
+#abox button{background:#ffb300;color:#1a1200;border:none;border-radius:6px;padding:5px 11px;cursor:pointer;font-weight:600;white-space:nowrap}
+#amenu{display:none;position:absolute;z-index:9;background:#1c2333;border:1px solid #38425a;border-radius:6px;padding:4px;box-shadow:0 6px 18px rgba(0,0,0,.55);min-width:180px}
+#amenu button{display:block;width:100%;text-align:left;background:none;border:none;color:#e6e9ef;padding:6px 8px;border-radius:4px;cursor:pointer;font-size:12px}
+#amenu button:hover{background:#2b5fd9}
+#alList .tr b{flex:1;white-space:nowrap}
 </style></head><body>
 <div id="bar">
  <span id="symw"><input id="sym" value="GOLD" autocomplete="off" placeholder="search symbol..."><div id="sres"></div></span>
@@ -56,13 +68,22 @@ table.t{border-collapse:collapse;margin:4px 0}table.t td,table.t th{border:1px s
  <span id="px" class="note"></span>
 </div>
 <div id="bar2">
- <button id="d_cur" class="on" title="Select / move view">Cursor</button><button id="d_trend">Trend line</button><button id="d_hline">Horizontal</button><button id="d_fib">Fib</button><button id="d_rect">Box</button><button id="d_xh" class="on" title="Crosshair lines on/off. On a phone: press and hold on the chart.">Crosshair</button>
+ <button id="d_cur" class="on" title="Select / move view">Cursor</button><button id="d_trend">Trend line</button><button id="d_hline">Horizontal</button><button id="d_alert" title="Tap the chart to put a price alert on that level">Alert</button><button id="d_fib">Fib</button><button id="d_rect">Box</button><button id="d_measure" title="Drag to measure: price change, %, bars and time">Measure</button><button id="d_mag" title="Magnet: drawing points snap to the nearest open/high/low/close">Magnet</button><button id="d_xh" class="on" title="Crosshair lines on/off. On a phone: press and hold on the chart.">Crosshair</button>
  <button id="d_del">Delete selected</button><button id="d_clr">Clear all</button><span class="hint" id="dhint"></span>
 </div>
-<div id="wrap"><canvas id="cv"></canvas></div>
+<div id="wrap"><canvas id="cv"></canvas><div id="abox"></div><div id="amenu"></div></div>
 <div id="status">loading...</div>
 <div id="drawer"><div class="dhead"><b>Panels</b><button id="pnx">Close</button></div>
 <details id="wlD" open><summary>Watchlist</summary><div class="ib"><button id="wlAdd">Add current symbol</button><button id="wlRef">Refresh prices</button><span class="note" id="wlMsg"></span></div><div id="wlList"></div></details>
+<details id="alD" open><summary>Price alerts</summary>
+<div class="ib"><label>Price <input id="alPx" type="number" step="any" style="width:92px" placeholder="price"></label>
+<select id="alDir" title="Which way the price has to cross the level"><option value="cross">Crossing either way</option><option value="above">Crossing up</option><option value="below">Crossing down</option></select>
+<select id="alMode" title="Fire once, or every time it crosses back"><option value="once">Once</option><option value="repeat">Repeat</option></select>
+<button id="alAdd">Add alert</button><button id="alPick" title="Close this panel and tap a level on the chart">Pick on chart</button></div>
+<div class="ib"><button id="alTest">Test sound and notification</button><span class="note" id="alMsg"></span></div>
+<div id="alList"></div>
+<div class="note" id="alPerm"></div>
+<div class="note">Sound, notification and the banner work while this tab is open. When the tab is in the background the page still checks the price about every 20 seconds (the browser may slow that to about a minute), so a background alert can arrive late. If the tab or the browser is closed nothing fires.</div></details>
 <details id="infoD" open><summary>Gann status and touch statistics</summary><div id="info"></div></details>
 <details id="indD"><summary>Indicators (add your own)</summary><div id="indUI"></div></details>
 <details><summary>Settings: general / data</summary><div class="cfg" id="cfgG"></div>
@@ -76,7 +97,11 @@ table.t{border-collapse:collapse;margin:4px 0}table.t td,table.t th{border:1px s
 <details><summary>Settings: drawings</summary>
 <div class="note">Selected drawing (Cursor tool, then tap it on the chart):</div><div id="dsel"></div>
 <h4 style="color:#8fb4ff;margin:12px 0 0">Defaults for new drawings</h4><div class="cfg" id="cfgD"></div>
-<p class="note">Drawings are saved per symbol. Fib levels: comma separated; 0 = swing start, 1 = swing end.</p></details>
+<p class="note">Drawings are saved per symbol. Default fib levels: comma separated; 0 = swing start, 1 = swing end. Each fib drawing has its own level list, edited under the selected drawing.</p></details>
+<details id="tplD"><summary>Drawing templates</summary>
+<div class="ib"><input id="tplName" type="text" placeholder="template name" style="width:150px"><button id="tplSave">Save selected drawing as template</button><span class="note" id="tplMsg"></span></div>
+<div id="tplList"></div>
+<div class="note">A template keeps the colour, thickness, style, fill and (for Fib) the whole level list. Apply it to the selected drawing, or press Default so new drawings of that type start with it.</div></details>
 </div>
 <script>
 // ===== SK System v5: bar-by-bar port of the Pine state machine =====
@@ -392,7 +417,7 @@ function runGann(D,S,keys){
 }
 // ===== settings schema =====
 const SCH={
-G:[['limit','Bars to load (max 1000)','n',1000],['proxy','Proxy prefix (empty = auto)','s',''],['future','Empty bars to the right','n',60],['xhColor','Crosshair colour','c','#9aa5b8'],['xhStyle','Crosshair line style','sel','Dashed',['Solid','Dashed','Dotted']],['autoOn','Auto-refresh','b',true],['autoSec','Full reload every (seconds, min 5)','n',60],['liveOn','Live price (poll last 2 candles)','b',true],['liveSec','Live poll every (seconds, 1-60)','n',2]],
+G:[['limit','Bars to load (max 1000)','n',1000],['proxy','Proxy prefix (empty = auto)','s',''],['future','Empty bars to the right','n',60],['xhColor','Crosshair colour','c','#9aa5b8'],['xhStyle','Crosshair line style','sel','Dashed',['Solid','Dashed','Dotted']],['autoOn','Auto-refresh','b',true],['autoSec','Full reload every (seconds, min 5)','n',60],['liveOn','Live price (poll last 2 candles)','b',true],['liveSec','Live poll every (seconds, 1-60)','n',2],['alertHidSec','Alert check while tab is hidden (seconds)','n',20]],
 V:[['scaleAuto','Price scale auto','b',true],['logScale','Logarithmic price scale','b',false],['showGrid','Grid','b',true],['upCol','Candle up colour','c','#26a69a'],['dnCol','Candle down colour','c','#ef5350'],['bgCol','Chart background','c','#0f1218']],
 S:[['pivLen','Pivot bars each side','n',5],['useClose','Break by candle close (off = wick)','b',true],['minB','Min B retrace','n',0.382],['zLo','Entry zone from','n',0.5],['zHi','Entry zone to','n',0.667],['cLo','C zone from (extension)','n',1.618],['cHi','C zone to (extension)','n',2.0],['stopRef','Stop beyond','sel','B',['B','0']],['v1Mode','Use v1 invalidation','b',false],['use559','Add 0.559 to entry levels','b',true],['clearMode','Invalidate only when 0 is clearly exceeded','b',true],['clearAtr','Clearly = beyond 0 by ATR x','n',0.25],['inv20','Invalidate if price exceeds 2.0 extension','b',true],['postC','After C: 0-to-C correction (v2)','b',false],['chainOn','v4: TP/WCL chain','b',true],['maxTP','v4: max TP boxes','n',5],['tpPrefix','v4: target box name','s','TP'],['wclPrefix','v4: pullback box name','s','WCL '],['tpRatLo','v4: next TP from','n',1.618],['tpRatHi','v4: next TP to','n',2.0],['wclEnds','v4: close beyond WCL ends sequence','b',true],['oppOn','v5: opposite sequence can start during active chain','b',true],['atrLen','ATR length','n',14],['atrMult','ATR buffer multiplier','n',0.25],['showBuy','Show buy sequences','b',true],['showSell','Show sell sequences','b',true],['showFibs','Show all fib lines','b',true]],
 N:[['gTable','','hidden',"AAPL,230.00,up\nXAUUSD,2650.00,up\nTSLA,240.00,down\nBTCUSDT,90000,down,0.01,0.001"],
@@ -414,8 +439,8 @@ D:[['dColor','Colour','c','#4aa3ff'],['dWidth','Thickness','n',1.5],['dStyle','L
 const $=id=>document.getElementById(id);
 const ST={sym:'GOLD',tf:'15m',showSK:true,showGN:true,xh:true,cfg:{}};
 for(const g in SCH)for(const f of SCH[g])if(f[0]!='#')ST.cfg[f[0]]=f[3];
-try{const s=JSON.parse(localStorage.getItem('bx_chart_v1')||'{}');if(s.cfg)Object.assign(ST.cfg,s.cfg);for(const k of['sym','tf','showSK','showGN','xh','inds','draws','wl','yr','panelOpen'])if(s[k]!=null)ST[k]=s[k]}catch(e){}
-if(!ST.inds)ST.inds=[];if(!ST.draws)ST.draws={};if(!ST.wl)ST.wl=[];
+try{const s=JSON.parse(localStorage.getItem('bx_chart_v1')||'{}');if(s.cfg)Object.assign(ST.cfg,s.cfg);for(const k of['sym','tf','showSK','showGN','xh','inds','draws','wl','yrs','alerts','dTpl','tplDef','yr','panelOpen'])if(s[k]!=null)ST[k]=s[k]}catch(e){}
+if(!ST.inds)ST.inds=[];if(!ST.draws)ST.draws={};if(!ST.wl)ST.wl=[];if(!ST.alerts)ST.alerts=[];if(!ST.yrs)ST.yrs={};
 function save(){localStorage.setItem('bx_chart_v1',JSON.stringify(ST))}
 function buildCfg(g,el){const h=$(el);h.innerHTML='';
  for(const f of SCH[g]){ if(f[0]=='#'){h.insertAdjacentHTML('beforeend','<h4>'+f[1]+'</h4>');continue} if(f[2]=='hidden')continue;
@@ -444,21 +469,27 @@ async function fetchK(bx,tf,lim){const target=BASE+'?symbol='+bx+'&interval='+tf
 let liveTimer=null,liveFails=0;
 function liveSecs(){return Math.min(60,Math.max(1,+ST.cfg.liveSec||2))}
 async function liveTick(){liveTimer=null;
- if(!ST.cfg.liveOn||document.hidden||!D){return liveSched()}
+ if(!D)return liveSched();
+ const hid=document.hidden,need=armedCount()>0;
+ if(hid&&!need)return;
+ if(!hid&&!ST.cfg.liveOn&&!need)return liveSched();
  if(!busy){const d0=D;try{const rows=await fetchK(d0.bx,d0.tf,2);
   if(D===d0&&!busy){let ch=false;for(const r of rows){const t=r.time,n=D.t.length;
    if(t===D.t[n-1]){const o=+r.open,h=+r.high,l=+r.low,c=+r.close;if(D.o[n-1]!==o||D.h[n-1]!==h||D.l[n-1]!==l||D.c[n-1]!==c){D.o[n-1]=o;D.h[n-1]=h;D.l[n-1]=l;D.c[n-1]=c;ch=true}}
    else if(t>D.t[n-1]){D.t.push(t);D.o.push(+r.open);D.h.push(+r.high);D.l.push(+r.low);D.c.push(+r.close);ch=true;if(view.start+view.n>=n-1)view.start+=1}
    else{const j=D.t.lastIndexOf(t);if(j>=0){D.o[j]=+r.open;D.h[j]=+r.high;D.l[j]=+r.low;D.c[j]=+r.close;ch=true}}}
    liveFails=0;
-   if(ch){recompute();const lc=D.c[D.c.length-1];$('status').textContent=D.label+' '+D.tf+' | '+D.c.length+' bars | last '+fmt(lc)+' | live '+new Date().toLocaleTimeString()}}
- }catch(e){liveFails++;$('status').textContent='Live update failed ('+e.message+'), retrying'}}
- liveSched()}
-function liveSched(){if(liveTimer)clearTimeout(liveTimer);
- let ms=liveSecs()*1000;if(liveFails>0)ms=Math.min(30000,ms*Math.pow(2,Math.min(liveFails,5)));
- liveTimer=setTimeout(liveTick,ms)}
-function applyLive(){if(liveTimer){clearTimeout(liveTimer);liveTimer=null}if(ST.cfg.liveOn)liveSched()}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ST.cfg.liveOn){if(liveTimer)clearTimeout(liveTimer);liveTimer=setTimeout(liveTick,50);if(D&&!busy)load(true)}});
+   const fired=checkAlerts(D.c[D.c.length-1]);
+   if(ch&&!hid&&!fired){recompute();const lc=D.c[D.c.length-1];$('status').textContent=D.label+' '+D.tf+' | '+D.c.length+' bars | last '+fmt(lc)+' | live '+new Date().toLocaleTimeString()}}
+ }catch(e){liveFails++;if(!hid)$('status').textContent='Live update failed ('+e.message+'), retrying'}}
+ liveSched(hid?hiddenSecs()*1000:null)}
+function hiddenSecs(){return Math.max(5,Math.min(300,+ST.cfg.alertHidSec||20))}
+function liveSched(ms){if(liveTimer)clearTimeout(liveTimer);
+ let d=ms==null?liveSecs()*1000:ms;if(liveFails>0)d=Math.min(30000,d*Math.pow(2,Math.min(liveFails,5)));
+ liveTimer=setTimeout(liveTick,d)}
+function applyLive(){if(liveTimer){clearTimeout(liveTimer);liveTimer=null}if(ST.cfg.liveOn||armedCount())liveSched()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){try{document.title=origTitle}catch(e){}
+  if(ST.cfg.liveOn||armedCount()){if(liveTimer)clearTimeout(liveTimer);liveTimer=setTimeout(liveTick,50);if(D&&!busy&&ST.cfg.liveOn)load(true)}}});
 let IR=[];let D=null,SKR=null,GNR=null,view={start:0,n:120};
 let busy=false;
 async function load(auto){if(busy)return;busy=true;try{await load2(auto===true)}finally{busy=false}}
@@ -473,7 +504,8 @@ async function load2(auto){const label=$('sym').value.trim()||'GOLD',tf=$('tf').
  if(!keep)selId=null;
  if(old&&old.bx!==D.bx){ST.yrs=ST.yrs||{};if(ST.cfg.scaleAuto===false&&ST.yr)ST.yrs[old.bx]=ST.yr;const sv=ST.yrs[D.bx];if(sv){ST.cfg.scaleAuto=false;ST.yr=sv}else{ST.cfg.scaleAuto=true;ST.yr=null}buildCfg('V','cfgV');save()}
  if(keep){const lt=old.t[old.t.length-1];let j=D.t.lastIndexOf(lt);if(j<0)j=old.t.length-1;view.start+=j-(old.t.length-1);recompute();draw()}else{recompute();resetView()}
- $('status').textContent=label.toUpperCase()+' '+tf+' | '+D.c.length+' bars | last '+fmt(lc)+' | updated '+new Date().toLocaleTimeString()+(ST.cfg.autoOn?' | auto '+autoSecs()+'s':'');renderWL();if(!keep){renderTree();renderDSel()}if(!wlBoot&&(ST.wl||[]).length){wlBoot=true;setTimeout(wlRefresh,800)}}
+ const lastC=D.c[D.c.length-1];if(old&&old.bx===D.bx)checkAlerts(lastC);else lastPx=lastC;
+ $('status').textContent=label.toUpperCase()+' '+tf+' | '+D.c.length+' bars | last '+fmt(lc)+' | updated '+new Date().toLocaleTimeString()+(ST.cfg.autoOn?' | auto '+autoSecs()+'s':'');renderWL();renderAlerts();if(!keep){renderTree();renderDSel()}if(!wlBoot&&(ST.wl||[]).length){wlBoot=true;setTimeout(wlRefresh,800)}}
 function recompute(){if(!D)return;const t0=performance.now();
  SKR=ST.showSK?runSK(D,ST.cfg):null;
  const keys=[D.label,D.bx.replace(/-USDT$/,''),D.label+'USDT',friendly(D.bx)];if(ALIAS[D.label]){keys.push('GOLD','XAUUSD','XAU')}
@@ -539,7 +571,7 @@ function draw(){if(!D||!W)return;ctx.clearRect(0,0,W,Hh);ctx.fillStyle=ST.cfg.bg
  // SK labels
  if(SKR){ctx.textAlign='center';ctx.textBaseline='middle';for(const l of SKR.labels){const x=xOf(l.x),y=yOf(l.y);if(x<-10||x>plotW+10)continue;ctx.font=(l.small?'9':'11')+'px system-ui';const tw=ctx.measureText(l.text).width+8,off=l.up?12:-12,yy=y+off;
   ctx.fillStyle=l.col;ctx.fillRect(x-tw/2,yy-8,tw,16);ctx.fillStyle=l.tc;ctx.fillText(l.text,x,yy+.5)}}
- drawInds(plotW);drawDraws(plotW,plotH);
+ drawInds(plotW);drawDraws(plotW,plotH);drawAlerts(plotW,plotH);drawMeasure(plotW,plotH);
  ctx.restore();
  // axes
  ctx.fillStyle='#171c26';ctx.fillRect(plotW,0,AXR,Hh);ctx.fillRect(0,plotH,W,AXB);ctx.fillStyle='#9aa5b8';ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';
@@ -558,34 +590,77 @@ function toHex(c){return /^#[0-9a-f]{6}$/i.test(c||'')?c:'#4aa3ff'}
 const dCol=d=>d.col||ST.cfg.dColor||'#4aa3ff';
 const dW=d=>Math.max(1,Math.min(8,+d.w||+ST.cfg.dWidth||1.5));
 const dDash=d=>DSTY[d.st||ST.cfg.dStyle]||null;
+function fibLv(d){if(!Array.isArray(d.lv))d.lv=fibLevels(d).map(v=>({v:v,on:true}));return d.lv}
 function fibLevels(d){const src=(d.flv!=null&&String(d.flv).trim()!=='')?d.flv:ST.cfg.dFibLevels;const out=[];for(const s of String(src||'').split(',')){const v=parseFloat(s.trim());if(!isNaN(v))out.push(v)}return out.length?out:[0,0.236,0.382,0.5,0.618,0.786,1]}
 function drawOne(d,plotW,col,w,dash,fillA,handles){
  if(!d.p||!d.p.length)return;
  if(d.type=='hline'){const y=yOf(d.p[0].p);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotW,y);ctx.stroke();ctx.setLineDash([]);
-  if(ST.cfg.dLabels!==false){ctx.fillStyle=col;ctx.font='10px system-ui';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText(fmt(d.p[0].p),4,y-2)}
+  if(ST.cfg.dLabels!==false){ctx.fillStyle=col;ctx.font='10px system-ui';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText((d.nm?d.nm+'  ':'')+fmt(d.p[0].p),4,y-2)}
   if(handles){ctx.fillStyle=col;ctx.fillRect(0,y-3,6,6)}
   return}
  if(d.p.length<2)return;
  const X=d.p.map(q=>xOf(xOfTime(q.t))),Y=d.p.map(q=>yOf(q.p));
  ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);
  if(d.type=='trend'){const k=ST.cfg.dExtend!==false?50:1;ctx.beginPath();ctx.moveTo(X[0],Y[0]);ctx.lineTo(X[1]+(X[1]-X[0])*k,Y[1]+(Y[1]-Y[0])*k);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=col;
-  for(const q of [[X[0],Y[0]],[X[1],Y[1]]]){ctx.beginPath();ctx.arc(q[0],q[1],handles?4:3,0,7);ctx.fill()}}
+  for(const q of [[X[0],Y[0]],[X[1],Y[1]]]){ctx.beginPath();ctx.arc(q[0],q[1],handles?4:3,0,7);ctx.fill()}
+  if(d.nm){ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText(d.nm,X[0]+7,Y[0]-7)}}
  else if(d.type=='rect'){const l=Math.min(X[0],X[1]),t=Math.min(Y[0],Y[1]),ww=Math.abs(X[1]-X[0]),hh=Math.abs(Y[1]-Y[0]);
   ctx.fillStyle=hexA(col,(fillA!=null?fillA:Math.max(0,Math.min(60,+ST.cfg.dFill||12)))/100);ctx.fillRect(l,t,ww,hh);ctx.strokeRect(l,t,ww,hh);ctx.setLineDash([]);
+  if(d.nm){ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(d.nm,l+4,t+3)}
   if(handles){ctx.fillStyle=col;for(const q of [[X[0],Y[0]],[X[1],Y[1]]])ctx.fillRect(q[0]-3,q[1]-3,6,6)}}
  else if(d.type=='fib'){const l=Math.min(X[0],X[1]),p0=d.p[0].p,p1=d.p[1].p;
   ctx.beginPath();ctx.moveTo(X[0],Y[0]);ctx.lineTo(X[1],Y[1]);ctx.stroke();ctx.setLineDash([]);
-  for(const f of fibLevels(d)){const p=p0+(p1-p0)*f,y=yOf(p);const key=(f==0.5||f==0.618||f==0.786);
-   ctx.strokeStyle=key?col:hexA(col,.55);ctx.lineWidth=key?Math.max(1,w):1;ctx.setLineDash(key?[]:[3,3]);
+  for(const L of fibLv(d)){if(L.on===false)continue;const f=+L.v;if(!isFinite(f))continue;
+   const p=p0+(p1-p0)*f,y=yOf(p);if(y<-40||y>Hh-AXB+40)continue;const key=(f==0.5||f==0.618||f==0.786);
+   const c2=L.col?L.col:(key?col:hexA(col,.55));
+   ctx.strokeStyle=c2;ctx.lineWidth=key?Math.max(1,w):1;ctx.setLineDash(key?[]:[3,3]);
    ctx.beginPath();ctx.moveTo(l,y);ctx.lineTo(plotW,y);ctx.stroke();ctx.setLineDash([]);
-   if(ST.cfg.dFibLabels!==false){ctx.fillStyle=key?col:hexA(col,.85);ctx.font='10px system-ui';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText(f+'  '+fmt(p),l+4,y-2)}}
+   if(ST.cfg.dFibLabels!==false){ctx.fillStyle=L.col?c2:(key?col:hexA(col,.85));ctx.font='10px system-ui';ctx.textAlign='left';ctx.textBaseline='bottom';
+    ctx.fillText(((L.lab!=null&&L.lab!=='')?L.lab:String(f))+'  '+fmt(p),l+4,y-2)}}
+  if(d.nm){ctx.fillStyle=col;ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText(d.nm,l+4,Math.min(Y[0],Y[1])-15)}
   if(handles){ctx.fillStyle=col;for(const q of [[X[0],Y[0]],[X[1],Y[1]]])ctx.fillRect(q[0]-3,q[1]-3,6,6)}}
 }
 function drawDraws(plotW,plotH){if(!D)return;const list=myDraws().filter(d=>!d.hid).slice();
- const cur=(pend&&hover)?{id:'tmp',type:tool,p:[...pend,{t:tOfX(hover.x),p:pOfY(hover.y)}]}:null;if(cur&&cur.p.length>=1&&cur.type!='hline')list.push(cur);
+ const cur=(pend&&hover)?{id:'tmp',type:tool,p:[...pend,mkQ(hover.x,hover.y)]}:null;if(cur&&cur.p.length>=1&&cur.type!='hline')list.push(cur);
  for(const d of list){const sel=d.id===selId;
   if(sel)drawOne(d,plotW,'rgba(255,255,255,.55)',dW(d)+3,null,0,false);
-  drawOne(d,plotW,dCol(d),dW(d),dDash(d),null,sel)}}
+  drawOne(d,plotW,dCol(d),dW(d),dDash(d),d.fill!=null?d.fill:null,sel)}}
+// ===== measure + magnet =====
+let meas=null;
+function span(ms){const m=Math.round(ms/60000);if(m<60)return m+'m';const h=Math.floor(m/60),mm=m%60;if(h<24)return h+'h'+(mm?' '+mm+'m':'');const dd=Math.floor(h/24);return dd+'d'+(h%24?' '+(h%24)+'h':'')}
+function magnetOn(){return ST.magnet===true}
+function snapQ(x,y){const i=Math.round((x-bw()/2)/bw()+view.start);
+ if(!D||i<0||i>=D.c.length)return{t:Math.round(tOfX(x)),p:pOfY(y)};
+ const c=[D.o[i],D.h[i],D.l[i],D.c[i]];let best=c[0],bd=Infinity;
+ for(const v of c){const d=Math.abs(yOf(v)-y);if(d<bd){bd=d;best=v}}
+ return {t:D.t[i],p:best}}
+function mkQ(x,y){return magnetOn()?snapQ(x,y):{t:Math.round(tOfX(x)),p:pOfY(y)}}
+function drawMeasure(plotW,plotH){
+ if(!meas||!D)return;
+ const x1=xOf(xOfTime(meas.a.t)),x2=xOf(xOfTime(meas.b.t)),y1=yOf(meas.a.p),y2=yOf(meas.b.p);
+ const dp=meas.b.p-meas.a.p,pct=meas.a.p?dp/meas.a.p*100:0;
+ const col=dp>=0?'#26a69a':'#ef5350';
+ ctx.save();
+ ctx.fillStyle=hexA(col,.13);ctx.fillRect(Math.min(x1,x2),Math.min(y1,y2),Math.max(1,Math.abs(x2-x1)),Math.max(1,Math.abs(y2-y1)));
+ ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash([4,3]);ctx.strokeRect(Math.min(x1,x2),Math.min(y1,y2),Math.max(1,Math.abs(x2-x1)),Math.max(1,Math.abs(y2-y1)));ctx.setLineDash([]);
+ ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+ ctx.fillStyle=col;for(const q of [[x1,y1],[x2,y2]]){ctx.beginPath();ctx.arc(q[0],q[1],3,0,7);ctx.fill()}
+ const bars=Math.round((meas.b.t-meas.a.t)/D.ivMs),dec=Math.abs(meas.a.p)>=100?2:4;
+ const pd2=v=>String(v).padStart(2,'0');
+ const tfx=d=>D.ivMs<86400000?pd2(d.getHours())+':'+pd2(d.getMinutes()):pd2(d.getDate())+'/'+pd2(d.getMonth()+1);
+ const lines=[(dp>=0?'+':'')+fmt(dp,dec)+'   '+(pct>=0?'+':'')+pct.toFixed(2)+'%',
+  Math.abs(bars)+' bars   '+span(Math.abs(meas.b.t-meas.a.t)),
+  fmt(meas.a.p)+' -> '+fmt(meas.b.p),
+  tfx(new Date(meas.a.t))+' -> '+tfx(new Date(meas.b.t))];
+ ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';
+ let tw=0;for(const l of lines)tw=Math.max(tw,ctx.measureText(l).width);
+ const bw2=tw+12,bh=lines.length*14+8;
+ const bx=Math.max(2,Math.min(plotW-bw2-2,Math.max(x1,x2)+10));
+ const by=Math.max(2,Math.min(plotH-bh-2,Math.min(y1,y2)-4));
+ ctx.fillStyle='rgba(16,20,29,.93)';ctx.strokeStyle=col;ctx.lineWidth=1;
+ ctx.fillRect(bx,by,bw2,bh);ctx.strokeRect(bx+.5,by+.5,bw2,bh);
+ lines.forEach((l,i)=>{ctx.fillStyle=i?'#d6dbe4':col;ctx.fillText(l,bx+6,by+11+i*14)});
+ ctx.restore()}
 // ===== indicators =====
 const IND_TYPES={sma:'SMA',ema:'EMA',wma:'WMA',bb:'Bollinger Bands',don:'Donchian Channel',vwap:'Session VWAP (needs volume, not available)',js:'Custom formula (JavaScript)'};
 function smaA(a,p){const r=new Array(a.length).fill(NaN);let s=0;for(let i=0;i<a.length;i++){s+=a[i];if(i>=p)s-=a[i-p];if(i>=p-1)r[i]=s/p}return r}
@@ -653,9 +728,9 @@ function tOfX(x){const idx=(x-bw()/2)/bw()+view.start,n=D.t.length;
  if(idx>=n-1)return D.t[n-1]+(idx-(n-1))*D.ivMs;if(idx<=0)return D.t[0]+idx*D.ivMs;const lo=Math.floor(idx);return D.t[lo]+(idx-lo)*(D.t[lo+1]-D.t[lo])}
 const pt=(e)=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
 const needs={trend:2,fib:2,rect:2,hline:1};
-const HINTS={cur:'Drag left/right to pan, up/down to move the price scale. Tap a drawing to select it.',trend:'Tap start point, then end point.',hline:'Tap a price level.',fib:'Tap swing start, then swing end.',rect:'Tap one corner, then the opposite corner.'};
-function setTool(t){tool=t;pend=null;hover=null;for(const k of['cur','trend','hline','fib','rect'])$('d_'+k).classList.toggle('on',k==t);$('dhint').textContent=HINTS[t];draw()}
-for(const k of['cur','trend','hline','fib','rect'])$('d_'+k).onclick=()=>setTool(k);
+const HINTS={cur:'Drag left/right to pan, up/down to move the price scale. Tap a drawing to select it.',trend:'Tap start point, then end point.',hline:'Tap a price level.',alert:'Tap a price level to put an alert there (saved for this symbol).',measure:'Drag from one point to another: price change, %, bars and time span.',fib:'Tap swing start, then swing end.',rect:'Tap one corner, then the opposite corner.'};
+function setTool(t){tool=t;pend=null;hover=null;if(t!='measure')meas=null;for(const k of['cur','trend','hline','alert','fib','rect','measure'])$('d_'+k).classList.toggle('on',k==t);$('dhint').textContent=HINTS[t];draw()}
+for(const k of['cur','trend','hline','alert','fib','rect','measure'])$('d_'+k).onclick=()=>setTool(k);
 $('d_del').onclick=()=>{const a=myDraws(),i=a.findIndex(d=>d.id==selId);if(i>=0){a.splice(i,1);selId=null;save();renderDSel();renderTree();draw()}else $('dhint').textContent='Select a drawing first (Cursor, then tap it).'};
 $('d_clr').onclick=()=>{if(myDraws().length&&confirm('Delete all drawings on this symbol?')){ST.draws[symKey()]=[];selId=null;save();renderDSel();renderTree();draw()}};
 document.addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.target.tagName=='TEXTAREA')return;if(e.key=='Delete'||e.key=='Backspace')$('d_del').click();if(e.key=='Escape')setTool('cur')});
@@ -669,10 +744,11 @@ function hitTest(x,y){const a=myDraws();for(let i=a.length-1;i>=0;i--){const d=a
   else if(d.type=='fib'){const l=Math.min(X[0],X[1]);if(x>=l-4)for(const f of fibLevels(d)){const py=yOf(d.p[0].p+(d.p[1].p-d.p[0].p)*f);if(Math.abs(y-py)<6)return d.id}}}
  return null}
 function handleClick(x,y){if(!D)return;
+ if(tool=='alert'){addAlert(pOfY(y),$('alDir').value,$('alMode').value);setTool('cur');return}
  if(tool=='cur'){selId=hitTest(x,y);renderDSel();renderTree();draw();return}
- const q={t:Math.round(tOfX(x)),p:pOfY(y)};
+ const q=mkQ(x,y);
  if(!pend)pend=[];pend.push(q);
- if(pend.length>=needs[tool]){const d={id:Date.now()+Math.random(),type:tool,p:pend.slice()};myDraws().push(d);pend=null;hover=null;selId=d.id;save();setTool('cur');renderDSel();renderTree()}else draw()}
+ if(pend.length>=needs[tool]){const d={id:Date.now()+Math.random(),type:tool,p:pend.slice()};applyDefaultTpl(d);myDraws().push(d);pend=null;hover=null;selId=d.id;save();setTool('cur');renderDSel();renderTree()}else draw()}
 function vPan(dy){if(!D||!dy)return;const plotH=Hh-AXB;
  if(ST.cfg.scaleAuto!==false||!ST.yr){ST.cfg.scaleAuto=false;ST.yr=[yMinP,yMaxP];buildCfg('V','cfgV')}
  const d=dy*(yMax-yMin)/plotH;let a=uP(tP(ST.yr[0])+d),b=uP(tP(ST.yr[1])+d);
@@ -683,11 +759,13 @@ cv.addEventListener('pointerdown',e=>{const pp=pt(e);
   axDrag={y:e.clientY,lo:ST.yr[0],hi:ST.yr[1]};drag=null;xhLock=false;clearTimeout(lpTimer);return}
  if(D&&pp.y>Hh-AXB){drag=null;return}
  try{cv.setPointerCapture(e.pointerId)}catch(_){}moved=false;xhLock=false;drag={x:e.clientX,y:e.clientY,s:view.start,ly:0,axis:null};clearTimeout(lpTimer);
+ if(tool=='measure'){meas={a:mkQ(pp.x,pp.y),b:mkQ(pp.x,pp.y)};draw();return}
  if(e.pointerType!='mouse'&&xhOn()){const p=pt(e);lpTimer=setTimeout(()=>{if(drag&&!moved&&tool=='cur'){xhLock=true;hv={x:p.x,y:p.y,in:true};draw()}},350)}});
 cv.addEventListener('pointermove',e=>{
  const p=pt(e);
  if(axDrag){const f=Math.exp((e.clientY-axDrag.y)*0.004),mid=(axDrag.lo+axDrag.hi)/2;ST.yr=[mid-(mid-axDrag.lo)*f,mid+(axDrag.hi-mid)*f];draw();return}
  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(tool=='measure'){if(meas){meas.b=mkQ(p.x,p.y);draw()}return}
   if(!moved&&(Math.abs(dx)>4||Math.abs(dy)>4)){moved=true;clearTimeout(lpTimer);drag.axis=Math.abs(dx)>=Math.abs(dy)?'x':'y'}
   if(xhLock){hv={x:p.x,y:p.y,in:true};const i=Math.round((p.x-bw()/2)/bw()+view.start);if(i>=0&&i<D.c.length)showOHLC(i);drawSoon();return}
   if(moved&&tool=='cur'){
@@ -699,6 +777,7 @@ cv.addEventListener('pointermove',e=>{
  cv.style.cursor=(p.x>W-AXR&&p.y<Hh-AXB)?'ns-resize':'crosshair';
  setHoverPos(p.x,p.y)});
 cv.addEventListener('pointerup',e=>{clearTimeout(lpTimer);if(axDrag){axDrag=null;save();return}const was=drag,locked=xhLock;xhLock=false;drag=null;
+ if(tool=='measure'){const q=pt(e);if(meas){meas.b=mkQ(q.x,q.y);draw()}return}
  if(locked){hv=null;draw();return}
  if(was&&was.axis=='y'&&moved)save();
  if(was&&!moved){const p=pt(e);handleClick(p.x,p.y)}});
@@ -725,6 +804,9 @@ $('fs').onclick=()=>{if(document.fullscreenElement){document.exitFullscreen()}el
 document.addEventListener('fullscreenchange',()=>{$('fs').classList.toggle('on',!!document.fullscreenElement);resize()});$('sym').onkeydown=e=>{if(e.key=='Enter')load()};$('tf').onchange=load;
 function tg(id,key){const b=$(id);b.classList.toggle('on',ST[key]);b.onclick=()=>{ST[key]=!ST[key];b.classList.toggle('on',ST[key]);save();recompute()}}
 tg('tSK','showSK');tg('tGN','showGN');
+$('d_mag').classList.toggle('on',magnetOn());
+$('d_mag').onclick=()=>{ST.magnet=!magnetOn();save();$('d_mag').classList.toggle('on',magnetOn());
+ $('dhint').textContent=magnetOn()?'Magnet on: drawing points snap to the nearest open, high, low or close.':'Magnet off.'};
 $('d_xh').classList.toggle('on',xhOn());
 $('d_xh').onclick=()=>{ST.xh=!xhOn();save();$('d_xh').classList.toggle('on',xhOn());if(!xhOn())hv=null;draw()};
 function autoSecs(){return Math.max(5,ST.cfg.autoSec||30)}
@@ -743,12 +825,18 @@ function renderTree(){const el=$('tree');if(!el)return;
  const ds=myDraws();
  if(!ds.length)h+='<div class="note">None yet. Pick a tool above, then tap the chart.</div>';
  const cnt={};
- for(const d of ds){cnt[d.type]=(cnt[d.type]||0)+1;const nm=DNAME[d.type]+' '+cnt[d.type];
+ for(const d of ds){cnt[d.type]=(cnt[d.type]||0)+1;const nm=d.nm?d.nm:DNAME[d.type]+' '+cnt[d.type];
   h+='<div class="tr'+(d.id===selId?' on':'')+'"><b'+(d.hid?' class="dim"':'')+'>'+nm+'</b>'+
    '<button data-a="vis" data-id="'+d.id+'">'+(d.hid?'Show':'Hide')+'</button>'+
    '<button data-a="lock" data-id="'+d.id+'">'+(d.lock?'Unlock':'Lock')+'</button>'+
    '<button data-a="sel" data-id="'+d.id+'">Select</button>'+
    '<button data-a="del" data-id="'+d.id+'"'+(d.lock?' disabled title="Unlock it first"':'')+'>Delete</button></div>'}
+ h+='<div class="note" style="margin-top:10px">Price alerts on this symbol</div>';
+ const alr=alertsCur();
+ if(!alr.length)h+='<div class="note">None. Press Alert in the toolbar, then tap a level.</div>';
+ for(const a of alr)h+='<div class="tr"><b'+(a.on&&!a.trig?'':' class="dim"')+'>Alert '+fmt(+a.price)+' '+(a.dir=='above'?'up':a.dir=='below'?'down':'either')+(a.trig?' (hit)':'')+'</b>'+
+  '<button data-a="alon" data-id="'+a.id+'">'+(a.trig?'Reset':a.on?'Off':'On')+'</button>'+
+  '<button data-a="aldel" data-id="'+a.id+'">Delete</button></div>';
  h+='<div class="note" style="margin-top:10px">Indicators</div>';
  if(!ST.inds.length)h+='<div class="note">None. Add one under Indicators.</div>';
  for(const ind of ST.inds)h+='<div class="tr"><b'+(ind.off?' class="dim"':'')+'>'+IND_TYPES[ind.type]+(ind.type!='js'?' ('+ind.period+')':'')+'</b>'+
@@ -759,26 +847,92 @@ function renderTree(){const el=$('tree');if(!el)return;
   const a=b.dataset.a,id=b.dataset.id;
   if(a=='ivis'){const ind=ST.inds.find(x=>String(x.id)==id);if(ind){ind.off=!ind.off;save();renderIndList();recompute()}}
   else if(a=='idel'){ST.inds=ST.inds.filter(x=>String(x.id)!=id);save();renderIndList();recompute()}
+  else if(a=='alon'){const al=(ST.alerts||[]).find(x=>String(x.id)==id);if(!al)return;if(al.trig){al.trig=0;al.on=true}else{al.on=!al.on};save();renderAlerts();draw();renderTree()}
+  else if(a=='aldel'){ST.alerts=(ST.alerts||[]).filter(x=>String(x.id)!=id);save();renderAlerts();draw();renderTree()}
   else{const d=myDraws().find(x=>String(x.id)==id);if(!d)return;
    if(a=='vis'){d.hid=!d.hid;if(d.hid&&selId==d.id)selId=null}
    else if(a=='lock'){d.lock=!d.lock;if(d.lock&&selId==d.id)selId=null}
    else if(a=='del'){if(d.lock)return;const arr=myDraws(),i=arr.indexOf(d);if(i>=0)arr.splice(i,1);if(selId==d.id)selId=null}
    else if(a=='sel'){if(d.hid||d.lock)return;selId=d.id;setTool('cur')}
    save();renderDSel();renderTree();draw()}}})}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 function renderDSel(){const el=$('dsel');if(!el)return;const d=myDraws().find(x=>x.id==selId);
  if(!d){el.innerHTML='<div class="note">Nothing selected. Use the Cursor tool and tap a drawing, or press Select in the list above.</div>';return}
  el.innerHTML='<div class="ib"><b style="min-width:86px">'+DNAME[d.type]+'</b>'+
+  '<label>Name <input type="text" id="dsNm" style="width:120px" placeholder="name (optional)" value="'+esc(d.nm)+'"></label>'+
   '<label>Colour <input type="color" id="dsCol" value="'+toHex(dCol(d))+'"></label>'+
   '<label>Thickness <input type="number" id="dsW" min="1" max="8" step="0.5" value="'+dW(d)+'" style="width:64px"></label>'+
   '<label>Style <select id="dsSt">'+['Solid','Dashed','Dotted'].map(s=>'<option'+(s===(d.st||ST.cfg.dStyle)?' selected':'')+'>'+s+'</option>').join('')+'</select></label>'+
-  (d.type=='fib'?'<label>Fib levels <input type="text" id="dsFl" style="width:210px" value="'+(d.flv!=null?d.flv:ST.cfg.dFibLevels)+'"></label>':'')+
-  '<button id="dsDef">Reset to defaults</button><button id="dsDel">Delete</button></div>';
+  (d.type=='rect'?'<label>Fill % <input type="number" id="dsFill" min="0" max="60" step="1" value="'+(d.fill!=null?d.fill:(ST.cfg.dFill||12))+'" style="width:58px"></label>':'')+
+  '<button id="dsTpl">Save as template</button><button id="dsDef">Reset to defaults</button><button id="dsDel">Delete</button></div>'+
+  (d.type=='fib'?'<div class="note" style="margin-top:8px">Fib levels for this drawing: tick to show, set the value (above 1 and below 0 are extensions), pick a colour, or type your own label.</div><div id="dsLv"></div>'+
+   '<div class="ib"><input id="dsLvNew" type="number" step="any" placeholder="level" style="width:78px"><button id="dsLvAdd">Add level</button>'+
+   [0.75,1,1.272,1.618,2,3,4,-0.272].map(v=>'<button data-q="'+v+'">'+v+'</button>').join('')+'</div>':'');
+ $('dsNm').onchange=()=>{const v=$('dsNm').value.trim();if(v)d.nm=v;else delete d.nm;save();renderTree();draw()};
  $('dsCol').oninput=()=>{d.col=$('dsCol').value;save();draw()};
  $('dsW').oninput=()=>{const v=parseFloat($('dsW').value);if(v>0){d.w=v;save();draw()}};
  $('dsSt').onchange=()=>{d.st=$('dsSt').value;save();draw()};
- if($('dsFl'))$('dsFl').oninput=()=>{d.flv=$('dsFl').value;save();draw()};
- $('dsDef').onclick=()=>{delete d.col;delete d.w;delete d.st;delete d.flv;save();renderDSel();draw()};
- $('dsDel').onclick=()=>{const arr=myDraws(),i=arr.indexOf(d);if(i>=0)arr.splice(i,1);selId=null;save();renderDSel();renderTree();draw()}}
+ if($('dsFill'))$('dsFill').oninput=()=>{const v=parseFloat($('dsFill').value);if(isFinite(v)){d.fill=v;save();draw()}};
+ if($('dsLvAdd')){$('dsLvAdd').onclick=()=>{const v=parseFloat($('dsLvNew').value);if(!isFinite(v))return;addLv(d,v);$('dsLvNew').value=''};
+  el.querySelectorAll('button[data-q]').forEach(b=>b.onclick=()=>addLv(d,parseFloat(b.dataset.q)))}
+ $('dsTpl').onclick=()=>{const t=tplFromDrawing(d,'');ST.dTpl=ST.dTpl||[];ST.dTpl.push(t);save();renderTpl();const m=$('tplMsg');if(m)m.textContent='Saved template: '+t.name};
+ $('dsDef').onclick=()=>{delete d.col;delete d.w;delete d.st;delete d.flv;delete d.lv;delete d.fill;delete d.nm;save();renderDSel();renderTree();draw()};
+ $('dsDel').onclick=()=>{const arr=myDraws(),i=arr.indexOf(d);if(i>=0)arr.splice(i,1);selId=null;save();renderDSel();renderTree();draw()};
+ renderLvEditor(d)}
+function addLv(d,v){if(!isFinite(v))return;const lv=fibLv(d);if(lv.some(L=>Math.abs(+L.v-v)<1e-9))return;
+ lv.push({v:v,on:true});lv.sort((a,b)=>(+a.v)-(+b.v));save();renderLvEditor(d);draw()}
+function renderLvEditor(d){const box=$('dsLv');if(!box||!d||d.type!='fib')return;
+ const lv=fibLv(d);box.innerHTML='';
+ lv.forEach((L,i)=>{
+  const row=document.createElement('div');row.className='ib lvrow';
+  row.innerHTML='<input type="checkbox" title="Show this level" '+(L.on!==false?'checked':'')+'>'+
+   '<input type="number" step="any" value="'+L.v+'" style="width:76px" title="level">'+
+   '<input type="color" value="'+toHex(L.col||dCol(d))+'" title="colour">'+
+   '<input type="text" placeholder="label" value="'+esc(L.lab)+'" style="width:74px" title="label">'+
+   '<button title="Delete this level">x</button>';
+  const [chk,num,col,lab,del]=row.children;
+  chk.onchange=()=>{L.on=chk.checked;save();draw()};
+  num.onchange=()=>{const v=parseFloat(num.value);if(isFinite(v)){L.v=v;save();draw()}};
+  col.oninput=()=>{L.col=col.value;save();draw()};
+  lab.oninput=()=>{L.lab=lab.value;save();draw()};
+  del.onclick=()=>{const a=fibLv(d),j=a.indexOf(L);if(j>=0)a.splice(j,1);save();renderLvEditor(d);draw()};
+  box.appendChild(row)})}
+function tplFromDrawing(d,name){
+ const t={id:'t'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),
+  name:name||((DNAME[d.type]||d.type)+' '+(ST.dTpl||[]).length+1),type:d.type,
+  col:d.col||ST.cfg.dColor,w:+d.w||+ST.cfg.dWidth||1.5,st:d.st||ST.cfg.dStyle,fill:(d.type=='rect'?(d.fill!=null?d.fill:(ST.cfg.dFill||12)):null)};
+ if(d.type=='fib')t.lv=JSON.parse(JSON.stringify(fibLv(d)));
+ return t}
+function applyTpl(d,t){if(!d||!t)return false;
+ if(t.col)d.col=t.col;if(t.w!=null)d.w=t.w;if(t.st)d.st=t.st;if(t.fill!=null&&d.type=='rect')d.fill=t.fill;
+ let lvOk=false;if(d.type=='fib'&&Array.isArray(t.lv)){d.lv=JSON.parse(JSON.stringify(t.lv));lvOk=true}
+ save();return lvOk}
+function applyDefaultTpl(d){const id=(ST.tplDef||{})[d.type];if(!id)return;const t=(ST.dTpl||[]).find(x=>x.id==id);if(t)applyTpl(d,t)}
+function renderTpl(){const el=$('tplList');if(!el)return;
+ ST.dTpl=ST.dTpl||[];
+ if(!ST.dTpl.length){el.innerHTML='<div class="note">No templates yet. Select a drawing (Cursor, then tap it), set its style and levels, then press "Save as template".</div>';return}
+ let h='';
+ for(const t of ST.dTpl){const isDef=(ST.tplDef||{})[t.type]==t.id;
+  h+='<div class="tr"><input type="text" data-a="nm" data-id="'+t.id+'" value="'+esc(t.name)+'" style="flex:1;min-width:70px;background:#222a38;color:#e6e9ef;border:1px solid #38425a;border-radius:5px;padding:3px 5px;font-size:12px">'+
+   '<span class="note" style="width:40px">'+t.type+'</span>'+
+   '<button data-a="apply" data-id="'+t.id+'">Apply</button>'+
+   '<button data-a="def" data-id="'+t.id+'">'+(isDef?'Default *':'Default')+'</button>'+
+   '<button data-a="del" data-id="'+t.id+'">Delete</button></div>'}
+ el.innerHTML=h;
+ el.querySelectorAll('button').forEach(b=>{b.onclick=()=>{
+  const t=(ST.dTpl||[]).find(x=>String(x.id)==b.dataset.id);if(!t)return;
+  const m=$('tplMsg');
+  if(b.dataset.a=='del'){ST.dTpl=ST.dTpl.filter(x=>x!==t);ST.tplDef=ST.tplDef||{};for(const k in ST.tplDef)if(ST.tplDef[k]==t.id)delete ST.tplDef[k]}
+  else if(b.dataset.a=='def'){ST.tplDef=ST.tplDef||{};if(ST.tplDef[t.type]==t.id)delete ST.tplDef[t.type];else ST.tplDef[t.type]=t.id;
+   if(m)m.textContent=ST.tplDef[t.type]?'New '+t.type+' drawings use "'+t.name+'"':'Default cleared for '+t.type}
+  else if(b.dataset.a=='apply'){const d=myDraws().find(x=>x.id==selId);
+   if(!d){if(m)m.textContent='Select a drawing first';return}
+   const ok=applyTpl(d,t);renderDSel();renderTree();draw();
+   if(m)m.textContent='Applied "'+t.name+'"'+(d.type=='fib'&&!ok?' (style only)':'');return}
+  save();renderTpl()}});
+ el.querySelectorAll('input[data-a="nm"]').forEach(inp=>{inp.onchange=()=>{
+  const t=(ST.dTpl||[]).find(x=>String(x.id)==inp.dataset.id);if(!t)return;
+  const v=inp.value.trim();if(v)t.name=v;save();renderTpl()}})}
 // ===== watchlist =====
 let WQ={},wlBusy=false,wlBoot=false;
 function renderWL(){const el=$('wlList');if(!el)return;const wl=ST.wl||[];
@@ -807,6 +961,133 @@ function wlAdd(){const label=D?D.label:($('sym').value||'').trim().toUpperCase()
  ST.wl.push({label:label,bx:bx});save();renderWL();if(msg)msg.textContent='added '+label;wlRefresh()}
 $('wlAdd').onclick=wlAdd;$('wlRef').onclick=()=>wlRefresh();
 $('wlD').addEventListener('toggle',()=>{if($('wlD').open)wlRefresh()});
+$('tplSave').onclick=()=>{const d=myDraws().find(x=>x.id==selId),m=$('tplMsg');
+ if(!d){if(m)m.textContent='Select a drawing first';return}
+ const t=tplFromDrawing(d,$('tplName').value.trim());ST.dTpl=ST.dTpl||[];ST.dTpl.push(t);save();$('tplName').value='';
+ renderTpl();if(m)m.textContent='Saved template: '+t.name};
+// ===== price alerts =====
+let lastPx=null,origTitle=document.title,abTimer=null,AC=null;
+function armedCount(){if(!D)return 0;return (ST.alerts||[]).filter(a=>a.on&&!a.trig&&a.sym===D.bx).length}
+function alertsCur(){return D?(ST.alerts||[]).filter(a=>a.sym===D.bx):[]}
+function alMsg(t){const e=$('alMsg');if(e)e.textContent=t||''}
+function askNotify(){if(!('Notification' in window))return;
+ try{if(Notification.permission=='default')Notification.requestPermission().then(()=>renderAlerts(),()=>renderAlerts())}catch(e){}}
+function notify(title,body){try{
+ if(!('Notification' in window)||Notification.permission!='granted')return;
+ const nn=new Notification(title,{body:body,tag:'bx-alert',renotify:true});
+ nn.onclick=()=>{try{window.focus();nn.close()}catch(e){}};
+ setTimeout(()=>{try{nn.close()}catch(e){}},60000)}catch(e){}}
+function warmAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+ if(AC.state=='suspended')AC.resume()}catch(e){}}
+function beep(){try{
+ warmAudio();
+ if(AC.state=='suspended')AC.resume();
+ const t0=AC.currentTime+0.01;
+ [[0,880],[0.17,880],[0.34,1174]].forEach(p=>{const o=AC.createOscillator(),g=AC.createGain();
+  o.type='sine';o.frequency.value=p[1];
+  g.gain.setValueAtTime(0.0001,t0+p[0]);
+  g.gain.exponentialRampToValueAtTime(0.3,t0+p[0]+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+p[0]+0.14);
+  o.connect(g);g.connect(AC.destination);o.start(t0+p[0]);o.stop(t0+p[0]+0.16)})}catch(e){}}
+function showBanner(fired,cur){
+ const el=$('abox');if(!el)return;
+ const a=fired[0]||{label:D?D.label:'',price:cur,dir:'cross'};
+ const dt=a.dir=='above'?'crossed above':a.dir=='below'?'crossed below':'reached';
+ el.innerHTML='<div><div class="abt">'+a.label+' alert: '+dt+' '+fmt(+a.price)+'</div>'+
+  '<div class="abs">last '+fmt(cur)+(fired.length>1?'  (+'+(fired.length-1)+' more)':'')+'</div></div><button id="abx">Dismiss</button>';
+ el.style.display='flex';
+ const b=$('abx');if(b)b.onclick=()=>{el.style.display='none'};
+ clearTimeout(abTimer);abTimer=setTimeout(()=>{el.style.display='none'},120000)}
+function fireNotice(fired,cur){const a=fired[0];
+ beep();notify('Price alert: '+a.label,a.label+' '+fmt(+a.price)+' - last '+fmt(cur));
+ showBanner(fired,cur);
+ $('status').textContent='ALERT '+a.label+' '+fmt(+a.price)+' | last '+fmt(cur)+' | '+new Date().toLocaleTimeString();
+ try{document.title='ALERT '+a.label+' '+fmt(+a.price)}catch(e){}}
+function checkAlerts(cur){
+ if(!D||!isFinite(cur))return 0;
+ const sym=D.bx,prev=lastPx;lastPx=cur;
+ if(prev==null||prev===cur)return 0;
+ const fired=[];
+ for(const a of ST.alerts){if(!a.on||a.trig||a.sym!==sym)continue;
+  const lv=+a.price;if(!isFinite(lv))continue;
+  const up=prev<lv&&cur>=lv,dn=prev>lv&&cur<=lv;
+  const hit=a.dir=='above'?up:a.dir=='below'?dn:(up||dn);
+  if(!hit)continue;
+  a.fires=(a.fires||0)+1;a.lastAt=Date.now();a.lastPx=cur;
+  if(a.mode=='repeat'){a.trig=0}else{a.trig=1;a.on=false;a.trigAt=Date.now()}
+  fired.push(a)}
+ if(!fired.length)return 0;
+ save();renderAlerts();renderTree();draw();fireNotice(fired,cur);return fired.length}
+function addAlert(price,dir,mode){
+ if(!D){alMsg('Load a symbol first');return null}
+ const p=+price;
+ if(!isFinite(p)||p<=0){alMsg('Enter a price above 0');return null}
+ const a={id:'al'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),sym:D.bx,label:D.label,price:p,
+  dir:dir||'cross',mode:mode||'once',on:true,trig:0,ts:Date.now(),fires:0};
+ ST.alerts.push(a);save();warmAudio();askNotify();renderAlerts();renderTree();draw();
+ alMsg('Alert set at '+fmt(p)+' on '+D.label);
+ return a}
+function drawAlerts(plotW,plotH){
+ const list=alertsCur();if(!list.length)return;
+ ctx.save();
+ for(const a of list){
+  const y=yOf(+a.price);if(!isFinite(y))continue;
+  const col=a.trig?'#6b7688':(a.on?'#ffb300':'#7a8494');
+  ctx.strokeStyle=col;ctx.lineWidth=a.trig?1:1.5;ctx.setLineDash(a.trig?[2,4]:[7,4]);
+  if(y>-2&&y<plotH+2){ctx.beginPath();ctx.moveTo(0,Math.round(y)+.5);ctx.lineTo(plotW,Math.round(y)+.5);ctx.stroke()}
+  ctx.setLineDash([]);
+  const mk=a.dir=='above'?'up':a.dir=='below'?'down':'x';
+  const txt=(a.trig?'ALERT hit ':'ALERT ')+mk+' '+fmt(+a.price);
+  ctx.font='10px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';
+  const tw=ctx.measureText(txt).width+8,yy=Math.max(9,Math.min(plotH-9,y));
+  ctx.fillStyle=col;ctx.fillRect(2,yy-7,tw,14);
+  ctx.fillStyle='#10141d';ctx.fillText(txt,6,yy+.5)}
+ ctx.restore()}
+function renderAlerts(){
+ const el=$('alList');
+ if(el){
+  const list=ST.alerts||[],cur=D?D.bx:null;
+  if(!list.length)el.innerHTML='<div class="note">No alerts yet. Type a price above and press Add alert, or press "Pick on chart" then tap a level.</div>';
+  else{
+   let h='';
+   const sorted=list.slice().sort((x,y)=>String(x.sym).localeCompare(String(y.sym))||x.price-y.price);
+   for(const a of sorted){const st=a.trig?'triggered':(a.on?'armed':'off');
+    const ccol=a.trig?'#ffb300':(a.on?'#26a69a':'#6b7688');
+    h+='<div class="tr'+(a.sym===cur?' on':'')+'"><b'+(a.on&&!a.trig?'':' class="dim"')+' data-a="alopen" data-id="'+a.id+'" style="cursor:pointer" title="Open '+a.label+'">'+a.label+' '+fmt(+a.price)+'</b>'+
+     '<span class="note" style="width:64px">'+(a.dir=='above'?'up':a.dir=='below'?'down':'either')+', '+(a.mode=='repeat'?'repeat':'once')+'</span>'+
+     '<span class="note" style="width:58px;color:'+ccol+'">'+st+'</span>'+
+     '<button data-a="alon" data-id="'+a.id+'">'+(a.trig?'Reset':a.on?'Off':'On')+'</button>'+
+     '<button data-a="aldel" data-id="'+a.id+'">Delete</button></div>'}
+   el.innerHTML=h;
+   el.querySelectorAll('button,[data-a="alopen"]').forEach(b=>{b.onclick=()=>{
+    const id=b.dataset.id,a=(ST.alerts||[]).find(x=>String(x.id)==id);if(!a)return;
+    if(b.dataset.a=='aldel'){ST.alerts=ST.alerts.filter(x=>x!==a)}
+    else if(b.dataset.a=='alon'){if(a.trig){a.trig=0;a.on=true}else{a.on=!a.on}}
+    else if(b.dataset.a=='alopen'){setPanels(false);if(D&&D.bx==a.sym)return;$('sym').value=a.label;load();return}
+    save();renderAlerts();renderTree();draw()}})}}
+ const p=$('alPerm');
+ if(p)p.textContent=('Notification' in window)?('notifications: '+Notification.permission):'notifications: not supported in this browser';
+ const cnt=armedCount(),bt=$('d_alert');if(bt)bt.textContent=cnt?'Alert ('+cnt+')':'Alert';
+ const px=$('alPx');if(px&&!px.value&&D)px.placeholder=fmt(D.c[D.c.length-1])}
+$('alAdd').onclick=()=>{const v=parseFloat($('alPx').value);if(addAlert(v,$('alDir').value,$('alMode').value))$('alPx').value=''};
+$('alPick').onclick=()=>{setPanels(false);setTool('alert');alMsg('Tap a level on the chart')};
+$('alTest').onclick=()=>{askNotify();beep();const c=D?D.c[D.c.length-1]:0;
+ showBanner([{label:D?D.label:'TEST',price:c,dir:'cross'}],c);notify('Test alert','Sound and notification are working.')};
+function alertNearY(y){const l=alertsCur();for(let i=l.length-1;i>=0;i--){if(Math.abs(yOf(+l[i].price)-y)<9)return l[i]}return null}
+function ctxMenu(x,y,items){const m=$('amenu');if(!m)return;m.innerHTML='';
+ for(const it of items){const b=document.createElement('button');b.textContent=it.t;
+  b.onclick=()=>{m.style.display='none';it.f()};m.appendChild(b)}
+ m.style.left=Math.max(0,Math.min(x,W-190))+'px';m.style.top=y+'px';m.style.display='block'}
+cv.addEventListener('contextmenu',e=>{e.preventDefault();if(!D)return;
+ const p=pt(e);if(p.x>W-AXR||p.y>Hh-AXB)return;
+ const pr=pOfY(p.y),near=alertNearY(p.y),items=[];
+ if(near){
+  items.push({t:'Delete alert '+fmt(+near.price),f:()=>{ST.alerts=ST.alerts.filter(x=>x!==near);save();renderAlerts();renderTree();draw()}});
+  items.push({t:(near.on&&!near.trig?'Turn off':'Turn on')+' alert '+fmt(+near.price),f:()=>{if(near.trig){near.trig=0;near.on=true}else{near.on=!near.on}save();renderAlerts();renderTree();draw()}})}
+ items.push({t:'Add alert at '+fmt(pr),f:()=>addAlert(pr,$('alDir').value,$('alMode').value)});
+ ctxMenu(p.x,p.y,items)});
+document.addEventListener('pointerdown',e=>{const m=$('amenu');
+ if(m&&m.style.display=='block'&&!e.target.closest('#amenu'))m.style.display='none'},true);
 // ===== symbol search =====
 let SYMS=[];
 const FB=['GOLD','BTC-USDT','ETH-USDT','SOL-USDT','NCSKTSLA2USD-USDT','NCSKNVDA2USD-USDT','NCSKAAPL2USD-USDT'];
@@ -828,5 +1109,5 @@ $('sym').addEventListener('blur',()=>setTimeout(()=>$('sres').style.display='non
 $('sym').addEventListener('keydown',e=>{if(e.key=='Enter'){const f=$('sres').firstChild;if($('sres').style.display=='block'&&f&&f.onmousedown&&!SYMS.includes($('sym').value.trim().toUpperCase())){f.onmousedown({preventDefault(){}});e.stopImmediatePropagation()}}},true);
 loadSyms();
 $('dhint').textContent=HINTS.cur;
-resize();renderTree();renderDSel();renderWL();load();
+resize();renderTree();renderDSel();renderWL();renderAlerts();renderTpl();load();
 </script></body></html>

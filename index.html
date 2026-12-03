@@ -58,22 +58,72 @@ table.t{border-collapse:collapse;margin:4px 0}table.t td,table.t th{border:1px s
 #amenu button{display:block;width:100%;text-align:left;background:none;border:none;color:#e6e9ef;padding:6px 8px;border-radius:4px;cursor:pointer;font-size:12px}
 #amenu button:hover{background:#2b5fd9}
 #alList .tr b{flex:1;white-space:nowrap}
+#dtList .dtg{margin:9px 0 3px;color:#8fb4ff;font-size:12px;font-weight:600}
+#dtList .dtgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#dtList button{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#222a38;color:#e6e9ef;border:1px solid #38425a;border-radius:6px;padding:7px 9px;font-size:13px;cursor:pointer;text-align:left}
+#dtList button.on{background:#2b5fd9;border-color:#2b5fd9}
+#dtList button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dtList kbd{flex:none;font-size:11px;padding:0 5px;border-color:#3d4a63;background:#1a2130;color:#c9d3e4}
+#dtList button.on kbd{background:#1b47a8;border-color:#4f7ef0;color:#eaf0ff}
+#toast{position:fixed;left:50%;bottom:46px;transform:translateX(-50%) translateY(8px);background:#1c2333;border:1px solid #46536e;color:#e6e9ef;padding:7px 14px;border-radius:8px;font-size:13px;z-index:70;opacity:0;pointer-events:none;transition:opacity .15s ease,transform .15s ease;box-shadow:0 6px 18px rgba(0,0,0,.5);max-width:80vw}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.bad{border-color:#ef5350;color:#ffd3d0}
+#keysov{display:none;position:fixed;inset:0;z-index:60;background:rgba(5,8,13,.66);align-items:center;justify-content:center;padding:16px}
+#keysov.on{display:flex}
+#keysov .kk{background:#10141d;border:1px solid #38425a;border-radius:10px;width:100%;max-width:560px;max-height:88vh;overflow:auto;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+#keysov .khead{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid #263047;position:sticky;top:0;background:#10141d}
+#keysov .khead b{color:#8fb4ff;font-size:14px}
+#keysov .khead button{background:#222a38;color:#e6e9ef;border:1px solid #38425a;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:13px}
+#keysov table{width:100%;border-collapse:collapse}
+#keysov td{padding:4px 14px;border-bottom:1px solid #1c2333;vertical-align:middle;font-size:13px}
+#keysov td:first-child{width:132px;white-space:nowrap}
+#keysov .kfoot{padding:7px 14px 10px;color:#9aa5b8;font-size:12px}
+kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bottom-width:2px;border-radius:5px;padding:0 6px;font:12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e6e9ef;min-width:20px;text-align:center}
+#keysov kbd+span{color:#6b7688;margin:0 3px}
+@media (max-width:640px){#keysov td{padding:5px 10px;font-size:12px}#keysov td:first-child{width:104px}}
 </style></head><body>
 <div id="bar">
  <span id="symw"><input id="sym" value="GOLD" autocomplete="off" placeholder="search symbol..."><div id="sres"></div></span>
  <select id="tf"><option>1m</option><option>5m</option><option selected>15m</option><option>30m</option><option>1h</option><option>4h</option><option>1d</option></select>
  <button id="go">Refresh</button><button id="tAU" class="on" title="Auto-refresh on/off. Interval is in Settings: general / data">Auto 30s</button>
  <button id="tSK" class="on">SK v5</button><button id="tGN" class="on">Gann SQ9</button>
- <button id="zi">+</button><button id="zo">-</button><button id="rs">Reset view</button><button id="sa" title="Price scale back to auto fit (same as double-click on the price axis)">Auto scale</button><button id="fs" title="Full screen on/off">Full screen</button><button id="pn" title="Watchlist, objects, indicators and settings">Panels</button>
+ <button id="zi" title="Zoom in (+)">+</button><button id="zo" title="Zoom out (-)">-</button><button id="rs" title="Reset view (0)">Reset view</button><button id="sa" title="Price scale back to auto fit (same as double-click on the price axis)">Auto scale</button><button id="fs" title="Full screen on/off">Full screen</button><button id="pn" title="Watchlist, objects, indicators and settings (P)">Panels</button>
  <span id="px" class="note"></span>
 </div>
 <div id="bar2">
- <button id="d_cur" class="on" title="Select / move view">Cursor</button><button id="d_trend">Trend line</button><button id="d_hline">Horizontal</button><button id="d_alert" title="Tap the chart to put a price alert on that level">Alert</button><button id="d_fib">Fib</button><button id="d_rect">Box</button><button id="d_measure" title="Drag to measure: price change, %, bars and time">Measure</button><button id="d_mag" title="Magnet: drawing points snap to the nearest open/high/low/close">Magnet</button><button id="d_xh" class="on" title="Crosshair lines on/off. On a phone: press and hold on the chart.">Crosshair</button>
- <button id="d_del">Delete selected</button><button id="d_clr">Clear all</button><span class="hint" id="dhint"></span>
+ <button id="d_cur" class="on" title="Cursor / select: pick drawings and move the view (V, or Esc from any tool)">Cursor</button><button id="d_trend" title="Trend line (T)">Trend line</button><button id="d_chan" title="Parallel channel: click the line start, the line end, then a point that sets the width (C)">Channel</button><button id="d_hline" title="Horizontal line (H)">Horizontal</button><button id="d_alert" title="Price alert: tap the chart to put an alert on that level (A)">Alert</button><button id="d_fib" title="Fib retracement (F)">Fib</button><button id="d_rect" title="Box (B)">Box</button><button id="d_measure" title="Drag to measure: price change, %, bars and time (M)">Measure</button><button id="d_mag" title="Magnet: drawing points snap to the nearest open/high/low/close (Shift+M)">Magnet</button><button id="d_xh" class="on" title="Crosshair lines on/off (X). On a phone: press and hold on the chart.">Crosshair</button>
+ <button id="d_del" title="Delete the selected drawing (Delete)">Delete selected</button><button id="d_clr" title="Delete every drawing on this symbol">Clear all</button><button id="d_tools" title="All drawing tools in one panel">Tools</button><button id="d_keys" title="Keyboard shortcuts (?)">Keys</button><span class="hint" id="dhint"></span>
 </div>
 <div id="wrap"><canvas id="cv"></canvas><div id="abox"></div><div id="amenu"></div></div>
 <div id="status">loading...</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="keysov" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+ <div class="kk">
+  <div class="khead"><b>Keyboard shortcuts</b><button id="keysx" type="button">Close</button></div>
+  <table>
+   <tr><td><kbd>V</kbd></td><td>Cursor / select: pick drawings and move the view (the default mode)</td></tr>
+   <tr><td><kbd>T</kbd></td><td>Trend line</td></tr>
+   <tr><td><kbd>H</kbd></td><td>Horizontal line</td></tr>
+   <tr><td><kbd>F</kbd></td><td>Fib</td></tr>
+   <tr><td><kbd>B</kbd></td><td>Box</td></tr>
+   <tr><td><kbd>C</kbd></td><td>Parallel channel (3 clicks: line start, line end, width)</td></tr>
+   <tr><td><kbd>A</kbd></td><td>Alert (tap a level on the chart)</td></tr>
+   <tr><td><kbd>M</kbd></td><td>Measure (drag from one point to another)</td></tr>
+   <tr><td><kbd>Shift</kbd><span>+</span><kbd>M</kbd></td><td>Magnet on / off</td></tr>
+   <tr><td><kbd>X</kbd></td><td>Crosshair on / off</td></tr>
+   <tr><td><kbd>Delete</kbd></td><td>Delete the selected drawing</td></tr>
+   <tr><td><kbd>Esc</kbd></td><td>Cancel the current tool and go back to the cursor, or close this list</td></tr>
+   <tr><td><kbd>?</kbd></td><td>Show or hide this list</td></tr>
+   <tr><td><kbd>P</kbd></td><td>Panels drawer</td></tr>
+   <tr><td><kbd>+</kbd><span>/</span><kbd>-</kbd></td><td>Zoom in / out</td></tr>
+   <tr><td><kbd>0</kbd></td><td>Reset view</td></tr>
+  </table>
+  <div class="kfoot">Keys do nothing while you type in a text box. On a phone the buttons do the same job.<br>Right-click the chart: copy the price, or add or manage an alert.</div>
+ </div>
+</div>
 <div id="drawer"><div class="dhead"><b>Panels</b><button id="pnx">Close</button></div>
+<details id="dtD" open><summary>Drawing tools</summary><div id="dtList"></div>
+<div class="note">Tap a tool, then tap the chart. The key next to each tool does the same on a keyboard.</div></details>
 <details id="wlD" open><summary>Watchlist</summary><div class="ib"><button id="wlAdd">Add current symbol</button><button id="wlRef">Refresh prices</button><span class="note" id="wlMsg"></span></div><div id="wlList"></div></details>
 <details id="alD" open><summary>Price alerts</summary>
 <div class="ib"><label>Price <input id="alPx" type="number" step="any" style="width:92px" placeholder="price"></label>
@@ -584,7 +634,7 @@ function draw(){if(!D||!W)return;ctx.clearRect(0,0,W,Hh);ctx.fillStyle=ST.cfg.bg
 
 // ===== drawings =====
 const DSTY={Solid:null,Dashed:[6,4],Dotted:[2,3]};
-const DNAME={trend:'Trend line',hline:'Horizontal line',rect:'Box',fib:'Fib'};
+const DNAME={trend:'Trend line',hline:'Horizontal line',rect:'Box',fib:'Fib',chan:'Parallel channel'};
 function hexA(c,a){if(!c)return 'rgba(74,163,255,'+a+')';if(c.charAt(0)=='#'){let h=c.slice(1);if(h.length==3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];const n=parseInt(h,16);if(!isNaN(n))return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')'}return c}
 function toHex(c){return /^#[0-9a-f]{6}$/i.test(c||'')?c:'#4aa3ff'}
 const dCol=d=>d.col||ST.cfg.dColor||'#4aa3ff';
@@ -619,6 +669,19 @@ function drawOne(d,plotW,col,w,dash,fillA,handles){
     ctx.fillText(((L.lab!=null&&L.lab!=='')?L.lab:String(f))+'  '+fmt(p),l+4,y-2)}}
   if(d.nm){ctx.fillStyle=col;ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText(d.nm,l+4,Math.min(Y[0],Y[1])-15)}
   if(handles){ctx.fillStyle=col;for(const q of [[X[0],Y[0]],[X[1],Y[1]]])ctx.fillRect(q[0]-3,q[1]-3,6,6)}}
+ else if(d.type=='chan'){
+  const x0=X[0],y0=Y[0],x1=X[1],y1=Y[1],dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
+  const off=(X.length>2)?((X[2]-x0)*nx+(Y[2]-y0)*ny):0;
+  const ax=x0+nx*off,ay=y0+ny*off,bx=x1+nx*off,by=y1+ny*off;
+  const fa=(fillA!=null?fillA:Math.max(0,Math.min(60,+ST.cfg.dFill||12)))/100;
+  if(fa>0){ctx.fillStyle=hexA(col,Math.min(.55,fa));ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.lineTo(bx,by);ctx.lineTo(ax,ay);ctx.closePath();ctx.fill()}
+  ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+  if(d.med){ctx.save();ctx.globalAlpha=.7;ctx.setLineDash([2,4]);ctx.beginPath();
+   ctx.moveTo(x0+nx*off/2,y0+ny*off/2);ctx.lineTo(x1+nx*off/2,y1+ny*off/2);ctx.stroke();ctx.restore()}
+  ctx.setLineDash([]);
+  if(d.nm){ctx.fillStyle=col;ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText(d.nm,Math.min(x0,ax)+6,Math.min(y0,ay)-6)}
+  if(handles){ctx.fillStyle=col;for(const q of [[x0,y0],[x1,y1],[ax,ay]])ctx.fillRect(q[0]-3,q[1]-3,6,6)}}
 }
 function drawDraws(plotW,plotH){if(!D)return;const list=myDraws().filter(d=>!d.hid).slice();
  const cur=(pend&&hover)?{id:'tmp',type:tool,p:[...pend,mkQ(hover.x,hover.y)]}:null;if(cur&&cur.p.length>=1&&cur.type!='hline')list.push(cur);
@@ -727,13 +790,45 @@ function pOfY(y){return uP(yMin+(1-y/(Hh-AXB))*(yMax-yMin))}
 function tOfX(x){const idx=(x-bw()/2)/bw()+view.start,n=D.t.length;
  if(idx>=n-1)return D.t[n-1]+(idx-(n-1))*D.ivMs;if(idx<=0)return D.t[0]+idx*D.ivMs;const lo=Math.floor(idx);return D.t[lo]+(idx-lo)*(D.t[lo+1]-D.t[lo])}
 const pt=(e)=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
-const needs={trend:2,fib:2,rect:2,hline:1};
-const HINTS={cur:'Drag left/right to pan, up/down to move the price scale. Tap a drawing to select it.',trend:'Tap start point, then end point.',hline:'Tap a price level.',alert:'Tap a price level to put an alert there (saved for this symbol).',measure:'Drag from one point to another: price change, %, bars and time span.',fib:'Tap swing start, then swing end.',rect:'Tap one corner, then the opposite corner.'};
-function setTool(t){tool=t;pend=null;hover=null;if(t!='measure')meas=null;for(const k of['cur','trend','hline','alert','fib','rect','measure'])$('d_'+k).classList.toggle('on',k==t);$('dhint').textContent=HINTS[t];draw()}
-for(const k of['cur','trend','hline','alert','fib','rect','measure'])$('d_'+k).onclick=()=>setTool(k);
+const needs={trend:2,fib:2,rect:2,hline:1,chan:3};
+const HINTS={cur:'Drag left/right to pan, up/down to move the price scale. Tap a drawing to select it.',trend:'Tap start point, then end point.',hline:'Tap a price level.',alert:'Tap a price level to put an alert there (saved for this symbol).',measure:'Drag from one point to another: price change, %, bars and time span.',fib:'Tap swing start, then swing end.',rect:'Tap one corner, then the opposite corner.',chan:'Tap the start of the channel line, then its end, then a point that sets the width.'};
+function setTool(t){tool=t;pend=null;hover=null;if(t!='measure')meas=null;for(const k of['cur','trend','chan','hline','alert','fib','rect','measure'])$('d_'+k).classList.toggle('on',k==t);$('dhint').textContent=HINTS[t];syncDrawTools();draw()}
+for(const k of['cur','trend','chan','hline','alert','fib','rect','measure'])$('d_'+k).onclick=()=>setTool(k);
 $('d_del').onclick=()=>{const a=myDraws(),i=a.findIndex(d=>d.id==selId);if(i>=0){a.splice(i,1);selId=null;save();renderDSel();renderTree();draw()}else $('dhint').textContent='Select a drawing first (Cursor, then tap it).'};
 $('d_clr').onclick=()=>{if(myDraws().length&&confirm('Delete all drawings on this symbol?')){ST.draws[symKey()]=[];selId=null;save();renderDSel();renderTree();draw()}};
-document.addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.target.tagName=='TEXTAREA')return;if(e.key=='Delete'||e.key=='Backspace')$('d_del').click();if(e.key=='Escape')setTool('cur')});
+// ===== keyboard shortcuts =====
+function typingIn(e){const t=e.target;if(!t||t===document||t===document.body||t===window)return false;
+ const tag=(t.tagName||'').toUpperCase();
+ if(tag=='INPUT'||tag=='TEXTAREA'||tag=='SELECT')return true;
+ if(t.isContentEditable===true)return true;
+ return !!(t.closest&&t.closest('[contenteditable="true"]'))}
+function keysOpen(){return $('keysov').classList.contains('on')}
+function showKeys(on){$('keysov').classList.toggle('on',!!on);
+ if(on)setTimeout(()=>{try{$('keysx').focus()}catch(e){}},0);else{try{if(document.activeElement===$('keysx'))document.activeElement.blur()}catch(e){}}}
+$('keysx').onclick=()=>showKeys(false);
+$('d_keys').onclick=()=>showKeys(!keysOpen());
+$('keysov').addEventListener('pointerdown',e=>{if(e.target===$('keysov'))showKeys(false)});
+const TOOLKEYS={v:'cur',c:'chan',t:'trend',h:'hline',f:'fib',b:'rect',a:'alert',m:'measure'};
+document.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(typingIn(e))return;
+ const k=e.key;
+ if(k=='Escape'){e.preventDefault();
+  if(keysOpen()){showKeys(false);return}
+  const m=$('amenu');if(m&&m.style.display=='block'){m.style.display='none';return}
+  setTool('cur');return}
+ if(k=='?'||(k=='/'&&e.shiftKey)){e.preventDefault();showKeys(!keysOpen());return}
+ if(keysOpen())showKeys(false);
+ if(k=='Delete'||k=='Backspace'){e.preventDefault();$('d_del').click();return}
+ if(k=='+'||k=='='){e.preventDefault();$('zi').click();return}
+ if(k=='-'||k=='_'){e.preventDefault();$('zo').click();return}
+ if(k=='0'){e.preventDefault();$('rs').click();return}
+ if(e.shiftKey){if(k.toLowerCase()=='m'){e.preventDefault();toggleMagnet()}return}
+ const key=k.toLowerCase();
+ if(key=='x'){e.preventDefault();toggleXH();return}
+ if(key=='p'){e.preventDefault();$('pn').click();return}
+ if(TOOLKEYS[key]){e.preventDefault();setTool(TOOLKEYS[key])}
+});
 function segDist(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy))}
 const FIBS=[0,0.236,0.382,0.5,0.618,0.786,1];
 function hitTest(x,y){const a=myDraws();for(let i=a.length-1;i>=0;i--){const d=a[i];if(!d.p||d.hid||d.lock)continue;
@@ -741,7 +836,12 @@ function hitTest(x,y){const a=myDraws();for(let i=a.length-1;i>=0;i--){const d=a
   if(d.type=='hline'){if(Math.abs(y-Y[0])<7)return d.id}
   else if(d.type=='trend'){if(segDist(x,y,X[0],Y[0],X[1]+(X[1]-X[0])*50,Y[1]+(Y[1]-Y[0])*50)<7&&(X[1]==X[0]||(x-X[0])*(X[1]-X[0])>=-7))return d.id}
   else if(d.type=='rect'){const l=Math.min(X[0],X[1]),r=Math.max(X[0],X[1]),t=Math.min(Y[0],Y[1]),b=Math.max(Y[0],Y[1]);if(x>=l-4&&x<=r+4&&y>=t-4&&y<=b+4)return d.id}
-  else if(d.type=='fib'){const l=Math.min(X[0],X[1]);if(x>=l-4)for(const f of fibLevels(d)){const py=yOf(d.p[0].p+(d.p[1].p-d.p[0].p)*f);if(Math.abs(y-py)<6)return d.id}}}
+  else if(d.type=='fib'){const l=Math.min(X[0],X[1]);if(x>=l-4)for(const f of fibLevels(d)){const py=yOf(d.p[0].p+(d.p[1].p-d.p[0].p)*f);if(Math.abs(y-py)<6)return d.id}}
+  else if(d.type=='chan'&&X.length>2){const dx=X[1]-X[0],dy=Y[1]-Y[0],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
+   const off=(X[2]-X[0])*nx+(Y[2]-Y[0])*ny;
+   if(segDist(x,y,X[0],Y[0],X[1],Y[1])<7)return d.id;
+   if(segDist(x,y,X[0]+nx*off,Y[0]+ny*off,X[1]+nx*off,Y[1]+ny*off)<7)return d.id;
+   if(d.med&&segDist(x,y,X[0]+nx*off/2,Y[0]+ny*off/2,X[1]+nx*off/2,Y[1]+ny*off/2)<7)return d.id}}
  return null}
 function handleClick(x,y){if(!D)return;
  if(tool=='alert'){addAlert(pOfY(y),$('alDir').value,$('alMode').value);setTool('cur');return}
@@ -805,10 +905,12 @@ document.addEventListener('fullscreenchange',()=>{$('fs').classList.toggle('on',
 function tg(id,key){const b=$(id);b.classList.toggle('on',ST[key]);b.onclick=()=>{ST[key]=!ST[key];b.classList.toggle('on',ST[key]);save();recompute()}}
 tg('tSK','showSK');tg('tGN','showGN');
 $('d_mag').classList.toggle('on',magnetOn());
-$('d_mag').onclick=()=>{ST.magnet=!magnetOn();save();$('d_mag').classList.toggle('on',magnetOn());
- $('dhint').textContent=magnetOn()?'Magnet on: drawing points snap to the nearest open, high, low or close.':'Magnet off.'};
+function toggleMagnet(){ST.magnet=!magnetOn();save();$('d_mag').classList.toggle('on',magnetOn());
+ $('dhint').textContent=magnetOn()?'Magnet on: drawing points snap to the nearest open, high, low or close.':'Magnet off.';syncDrawTools()}
+$('d_mag').onclick=toggleMagnet;
 $('d_xh').classList.toggle('on',xhOn());
-$('d_xh').onclick=()=>{ST.xh=!xhOn();save();$('d_xh').classList.toggle('on',xhOn());if(!xhOn())hv=null;draw()};
+function toggleXH(){ST.xh=!xhOn();save();$('d_xh').classList.toggle('on',xhOn());if(!xhOn())hv=null;syncDrawTools();draw()}
+$('d_xh').onclick=toggleXH;
 function autoSecs(){return Math.max(5,ST.cfg.autoSec||30)}
 let autoTimer=null;
 function applyAuto(){applyLive();if(autoTimer){clearInterval(autoTimer);autoTimer=null}
@@ -819,6 +921,34 @@ for(const el of $('cfgG').querySelectorAll('input')){const o=el.onchange;el.onch
 applyAuto();
 $('sym').value=ST.sym;$('tf').value=ST.tf;
 buildIndUI();
+// ===== drawing tools panel (all tools in one place) =====
+const DT_GROUPS=[
+ {h:'Lines',items:[{t:'trend',n:'Trend line',k:'T'},{t:'hline',n:'Horizontal line',k:'H'},{t:'chan',n:'Parallel channel',k:'C'}]},
+ {h:'Fibonacci',items:[{t:'fib',n:'Fib',k:'F'}]},
+ {h:'Shapes',items:[{t:'rect',n:'Box',k:'B'}]},
+ {h:'Measure',items:[{t:'measure',n:'Measure',k:'M'}]},
+ {h:'Modes',items:[{act:'magnet',n:'Magnet',k:'Shift M'},{act:'xh',n:'Crosshair',k:'X'},{t:'alert',n:'Alert',k:'A'},{t:'cur',n:'Cursor',k:'V'}]},
+ {h:'Actions',items:[{act:'del',n:'Delete selected',k:'Del'},{act:'clr',n:'Clear all',k:''}]}];
+function isNarrow(){return !!(window.matchMedia&&window.matchMedia('(max-width:640px)').matches)}
+function buildDrawTools(){const el=$('dtList');if(!el)return;let h='';
+ for(const g of DT_GROUPS){h+='<div class="dtg">'+g.h+'</div><div class="dtgrid">';
+  for(const it of g.items)h+='<button type="button" data-t="'+(it.t||'')+'" data-act="'+(it.act||'')+'"><span>'+it.n+'</span>'+(it.k?'<kbd>'+it.k+'</kbd>':'')+'</button>';
+  h+='</div>'}
+ el.innerHTML=h;
+ el.querySelectorAll('button').forEach(b=>{b.onclick=()=>{
+  const t=b.dataset.t,act=b.dataset.act;
+  if(act=='magnet')toggleMagnet();else if(act=='xh')toggleXH();
+  else if(act=='del')$('d_del').click();else if(act=='clr')$('d_clr').click();
+  else if(t)setTool(t);
+  syncDrawTools();
+  if(t&&isNarrow())setPanels(false)}});
+ syncDrawTools()}
+function syncDrawTools(){const el=$('dtList');if(!el)return;
+ el.querySelectorAll('button').forEach(b=>{const t=b.dataset.t,act=b.dataset.act;
+  const on=t?(t==tool):act=='magnet'?magnetOn():act=='xh'?xhOn():false;
+  b.classList.toggle('on',!!on)})}
+buildDrawTools();
+$('d_tools').onclick=()=>{setPanels(true);const d=$('dtD');if(d)d.open=true;const dr=$('drawer');if(dr)dr.scrollTop=0;};
 // ===== objects on chart (drawings + indicators) =====
 function renderTree(){const el=$('tree');if(!el)return;
  let h='<div class="note">Drawings on '+(D?D.label:ST.sym)+'</div>';
@@ -863,7 +993,8 @@ function renderDSel(){const el=$('dsel');if(!el)return;const d=myDraws().find(x=
   '<label>Colour <input type="color" id="dsCol" value="'+toHex(dCol(d))+'"></label>'+
   '<label>Thickness <input type="number" id="dsW" min="1" max="8" step="0.5" value="'+dW(d)+'" style="width:64px"></label>'+
   '<label>Style <select id="dsSt">'+['Solid','Dashed','Dotted'].map(s=>'<option'+(s===(d.st||ST.cfg.dStyle)?' selected':'')+'>'+s+'</option>').join('')+'</select></label>'+
-  (d.type=='rect'?'<label>Fill % <input type="number" id="dsFill" min="0" max="60" step="1" value="'+(d.fill!=null?d.fill:(ST.cfg.dFill||12))+'" style="width:58px"></label>':'')+
+  ((d.type=='rect'||d.type=='chan')?'<label>Fill % <input type="number" id="dsFill" min="0" max="60" step="1" value="'+(d.fill!=null?d.fill:(ST.cfg.dFill||12))+'" style="width:58px"></label>':'')+
+  (d.type=='chan'?'<label title="Draw a line down the middle of the channel"><input type="checkbox" id="dsMed" '+(d.med?'checked':'')+'> Median</label>':'')+
   '<button id="dsTpl">Save as template</button><button id="dsDef">Reset to defaults</button><button id="dsDel">Delete</button></div>'+
   (d.type=='fib'?'<div class="note" style="margin-top:8px">Fib levels for this drawing: tick to show, set the value (above 1 and below 0 are extensions), pick a colour, or type your own label.</div><div id="dsLv"></div>'+
    '<div class="ib"><input id="dsLvNew" type="number" step="any" placeholder="level" style="width:78px"><button id="dsLvAdd">Add level</button>'+
@@ -873,10 +1004,11 @@ function renderDSel(){const el=$('dsel');if(!el)return;const d=myDraws().find(x=
  $('dsW').oninput=()=>{const v=parseFloat($('dsW').value);if(v>0){d.w=v;save();draw()}};
  $('dsSt').onchange=()=>{d.st=$('dsSt').value;save();draw()};
  if($('dsFill'))$('dsFill').oninput=()=>{const v=parseFloat($('dsFill').value);if(isFinite(v)){d.fill=v;save();draw()}};
+ if($('dsMed'))$('dsMed').onchange=()=>{d.med=$('dsMed').checked;save();draw()};
  if($('dsLvAdd')){$('dsLvAdd').onclick=()=>{const v=parseFloat($('dsLvNew').value);if(!isFinite(v))return;addLv(d,v);$('dsLvNew').value=''};
   el.querySelectorAll('button[data-q]').forEach(b=>b.onclick=()=>addLv(d,parseFloat(b.dataset.q)))}
  $('dsTpl').onclick=()=>{const t=tplFromDrawing(d,'');ST.dTpl=ST.dTpl||[];ST.dTpl.push(t);save();renderTpl();const m=$('tplMsg');if(m)m.textContent='Saved template: '+t.name};
- $('dsDef').onclick=()=>{delete d.col;delete d.w;delete d.st;delete d.flv;delete d.lv;delete d.fill;delete d.nm;save();renderDSel();renderTree();draw()};
+ $('dsDef').onclick=()=>{delete d.col;delete d.w;delete d.st;delete d.flv;delete d.lv;delete d.fill;delete d.med;delete d.nm;save();renderDSel();renderTree();draw()};
  $('dsDel').onclick=()=>{const arr=myDraws(),i=arr.indexOf(d);if(i>=0)arr.splice(i,1);selId=null;save();renderDSel();renderTree();draw()};
  renderLvEditor(d)}
 function addLv(d,v){if(!isFinite(v))return;const lv=fibLv(d);if(lv.some(L=>Math.abs(+L.v-v)<1e-9))return;
@@ -900,11 +1032,13 @@ function renderLvEditor(d){const box=$('dsLv');if(!box||!d||d.type!='fib')return
 function tplFromDrawing(d,name){
  const t={id:'t'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),
   name:name||((DNAME[d.type]||d.type)+' '+(ST.dTpl||[]).length+1),type:d.type,
-  col:d.col||ST.cfg.dColor,w:+d.w||+ST.cfg.dWidth||1.5,st:d.st||ST.cfg.dStyle,fill:(d.type=='rect'?(d.fill!=null?d.fill:(ST.cfg.dFill||12)):null)};
+  col:d.col||ST.cfg.dColor,w:+d.w||+ST.cfg.dWidth||1.5,st:d.st||ST.cfg.dStyle,fill:((d.type=='rect'||d.type=='chan')?(d.fill!=null?d.fill:(ST.cfg.dFill||12)):null)};
  if(d.type=='fib')t.lv=JSON.parse(JSON.stringify(fibLv(d)));
+ if(d.type=='chan')t.med=!!d.med;
  return t}
 function applyTpl(d,t){if(!d||!t)return false;
- if(t.col)d.col=t.col;if(t.w!=null)d.w=t.w;if(t.st)d.st=t.st;if(t.fill!=null&&d.type=='rect')d.fill=t.fill;
+ if(t.col)d.col=t.col;if(t.w!=null)d.w=t.w;if(t.st)d.st=t.st;if(t.fill!=null&&(d.type=='rect'||d.type=='chan'))d.fill=t.fill;
+ if(d.type=='chan'&&t.med!=null)d.med=!!t.med;
  let lvOk=false;if(d.type=='fib'&&Array.isArray(t.lv)){d.lv=JSON.parse(JSON.stringify(t.lv));lvOk=true}
  save();return lvOk}
 function applyDefaultTpl(d){const id=(ST.tplDef||{})[d.type];if(!id)return;const t=(ST.dTpl||[]).find(x=>x.id==id);if(t)applyTpl(d,t)}
@@ -1074,6 +1208,24 @@ $('alPick').onclick=()=>{setPanels(false);setTool('alert');alMsg('Tap a level on
 $('alTest').onclick=()=>{askNotify();beep();const c=D?D.c[D.c.length-1]:0;
  showBanner([{label:D?D.label:'TEST',price:c,dir:'cross'}],c);notify('Test alert','Sound and notification are working.')};
 function alertNearY(y){const l=alertsCur();for(let i=l.length-1;i>=0;i--){if(Math.abs(yOf(+l[i].price)-y)<9)return l[i]}return null}
+// ===== copy price (right-click) =====
+function copyText(t){
+ return new Promise(res=>{
+  let settled=false;const done=v=>{if(!settled){settled=true;res(v)}};
+  const fallback=()=>{let ok=false;
+   try{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');
+    ta.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(ta);
+    ta.select();try{ta.setSelectionRange(0,t.length)}catch(e){}ok=document.execCommand('copy');
+    document.body.removeChild(ta)}catch(e){ok=false}
+   done(ok)};
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){
+   navigator.clipboard.writeText(t).then(()=>done(true),()=>fallback());return}}catch(e){}
+  fallback()})}
+function toast(msg,bad){const el=$('toast');if(!el)return;el.textContent=msg;el.classList.toggle('bad',!!bad);
+ el.classList.add('on');clearTimeout(toast.tm);toast.tm=setTimeout(()=>el.classList.remove('on'),1700)}
+function copyPrice(price,what){const txt=fmt(+price);
+ copyText(txt).then(ok=>toast(ok?((what||'Copied')+' '+txt):'Could not copy: the browser blocked the clipboard',!ok));
+ return txt}
 function ctxMenu(x,y,items){const m=$('amenu');if(!m)return;m.innerHTML='';
  for(const it of items){const b=document.createElement('button');b.textContent=it.t;
   b.onclick=()=>{m.style.display='none';it.f()};m.appendChild(b)}
@@ -1081,7 +1233,9 @@ function ctxMenu(x,y,items){const m=$('amenu');if(!m)return;m.innerHTML='';
 cv.addEventListener('contextmenu',e=>{e.preventDefault();if(!D)return;
  const p=pt(e);if(p.x>W-AXR||p.y>Hh-AXB)return;
  const pr=pOfY(p.y),near=alertNearY(p.y),items=[];
+ items.push({t:'Copy price '+fmt(pr),f:()=>copyPrice(pr)});
  if(near){
+  items.push({t:'Copy alert price '+fmt(+near.price),f:()=>copyPrice(near.price,'Copied alert')});
   items.push({t:'Delete alert '+fmt(+near.price),f:()=>{ST.alerts=ST.alerts.filter(x=>x!==near);save();renderAlerts();renderTree();draw()}});
   items.push({t:(near.on&&!near.trig?'Turn off':'Turn on')+' alert '+fmt(+near.price),f:()=>{if(near.trig){near.trig=0;near.on=true}else{near.on=!near.on}save();renderAlerts();renderTree();draw()}})}
  items.push({t:'Add alert at '+fmt(pr),f:()=>addAlert(pr,$('alDir').value,$('alMode').value)});

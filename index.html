@@ -350,7 +350,7 @@ function runGann(D,S,keys){
 }
 // ===== settings schema =====
 const SCH={
-G:[['limit','Bars to load (max 1000)','n',1000],['proxy','Proxy prefix (empty = auto)','s',''],['future','Empty bars to the right','n',60],['showGrid','Grid','b',true],['autoOn','Auto-refresh','b',true],['autoSec','Auto-refresh every (seconds, min 5)','n',30]],
+G:[['limit','Bars to load (max 1000)','n',1000],['proxy','Proxy prefix (empty = auto)','s',''],['future','Empty bars to the right','n',60],['showGrid','Grid','b',true],['autoOn','Auto-refresh','b',true],['autoSec','Full reload every (seconds, min 5)','n',60],['liveOn','Live price (poll last 2 candles)','b',true],['liveSec','Live poll every (seconds, 1-60)','n',2]],
 S:[['pivLen','Pivot bars each side','n',5],['useClose','Break by candle close (off = wick)','b',true],['minB','Min B retrace','n',0.382],['zLo','Entry zone from','n',0.5],['zHi','Entry zone to','n',0.667],['cLo','C zone from (extension)','n',1.618],['cHi','C zone to (extension)','n',2.0],['stopRef','Stop beyond','sel','B',['B','0']],['v1Mode','Use v1 invalidation','b',false],['use559','Add 0.559 to entry levels','b',true],['clearMode','Invalidate only when 0 is clearly exceeded','b',true],['clearAtr','Clearly = beyond 0 by ATR x','n',0.25],['inv20','Invalidate if price exceeds 2.0 extension','b',true],['postC','After C: 0-to-C correction (v2)','b',false],['chainOn','v4: TP/WCL chain','b',true],['maxTP','v4: max TP boxes','n',5],['tpPrefix','v4: target box name','s','TP'],['wclPrefix','v4: pullback box name','s','WCL '],['tpRatLo','v4: next TP from','n',1.618],['tpRatHi','v4: next TP to','n',2.0],['wclEnds','v4: close beyond WCL ends sequence','b',true],['oppOn','v5: opposite sequence can start during active chain','b',true],['atrLen','ATR length','n',14],['atrMult','ATR buffer multiplier','n',0.25],['showBuy','Show buy sequences','b',true],['showSell','Show sell sequences','b',true],['showFibs','Show all fib lines','b',true]],
 N:[['gTable','','hidden',"AAPL,230.00,up\nXAUUSD,2650.00,up\nTSLA,240.00,down\nBTCUSDT,90000,down,0.01,0.001"],
  ['#','2) Angles'],['useCardinal','Cardinal (90/180/270/360)','b',true],['useDiagonal','Diagonal (45/135/225/315)','b',true],['useMinor','Minor (22.5/67.5/...)','b',false],
@@ -388,11 +388,29 @@ const ALIAS={GOLD:'NCCOGOLD2USD-USDT',XAUUSD:'NCCOGOLD2USD-USDT',XAU:'NCCOGOLD2U
 function candidates(label){const u=label.trim().toUpperCase();if(ALIAS[u])return[ALIAS[u]];if(u.includes('-'))return[u];
  const b=u.replace(/USDT$/,'');return[b+'-USDT','NCSK'+b+'2USD-USDT']}
 function proxyPrefix(){let p=(ST.cfg.proxy||'').trim();if(!p&&location.protocol.startsWith('http')&&/^(localhost|127\.|192\.168\.|10\.|172\.)/.test(location.hostname))p='/api?url=';return p}
-async function fetchK(bx,tf){const target=BASE+'?symbol='+bx+'&interval='+tf+'&limit='+Math.min(1000,Math.max(50,ST.cfg.limit|0));
+async function fetchK(bx,tf,lim){const target=BASE+'?symbol='+bx+'&interval='+tf+'&limit='+(lim||Math.min(1000,Math.max(50,ST.cfg.limit|0)));
  const p=proxyPrefix();const url=p?p+encodeURIComponent(target):target;let r;
  try{r=await fetch(url)}catch(e){throw new Error(p?'proxy unreachable':'No proxy set. Open Settings > general / data and put your Cloudflare Worker address in Proxy prefix (https://NAME.workers.dev/?url=), or run serve.py and open http://localhost:8765')}
  if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();const rows=(d.data||[]).slice().sort((a,b)=>a.time-b.time);
  if(!rows.length)throw new Error('no data for '+bx);return rows}
+let liveTimer=null,liveFails=0;
+function liveSecs(){return Math.min(60,Math.max(1,+ST.cfg.liveSec||2))}
+async function liveTick(){liveTimer=null;
+ if(!ST.cfg.liveOn||document.hidden||!D){return liveSched()}
+ if(!busy){const d0=D;try{const rows=await fetchK(d0.bx,d0.tf,2);
+  if(D===d0&&!busy){let ch=false;for(const r of rows){const t=r.time,n=D.t.length;
+   if(t===D.t[n-1]){const o=+r.open,h=+r.high,l=+r.low,c=+r.close;if(D.o[n-1]!==o||D.h[n-1]!==h||D.l[n-1]!==l||D.c[n-1]!==c){D.o[n-1]=o;D.h[n-1]=h;D.l[n-1]=l;D.c[n-1]=c;ch=true}}
+   else if(t>D.t[n-1]){D.t.push(t);D.o.push(+r.open);D.h.push(+r.high);D.l.push(+r.low);D.c.push(+r.close);ch=true;if(view.start+view.n>=n-1)view.start+=1}
+   else{const j=D.t.lastIndexOf(t);if(j>=0){D.o[j]=+r.open;D.h[j]=+r.high;D.l[j]=+r.low;D.c[j]=+r.close;ch=true}}}
+   liveFails=0;
+   if(ch){recompute();const lc=D.c[D.c.length-1];$('status').textContent=D.label+' ('+D.bx+') '+D.tf+' | '+D.c.length+' bars | last '+fmt(lc)+' | live '+new Date().toLocaleTimeString()}}
+ }catch(e){liveFails++;$('status').textContent='Live update failed ('+e.message+'), retrying'}}
+ liveSched()}
+function liveSched(){if(liveTimer)clearTimeout(liveTimer);
+ let ms=liveSecs()*1000;if(liveFails>0)ms=Math.min(30000,ms*Math.pow(2,Math.min(liveFails,5)));
+ liveTimer=setTimeout(liveTick,ms)}
+function applyLive(){if(liveTimer){clearTimeout(liveTimer);liveTimer=null}if(ST.cfg.liveOn)liveSched()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ST.cfg.liveOn){if(liveTimer)clearTimeout(liveTimer);liveTimer=setTimeout(liveTick,50);if(D&&!busy)load(true)}});
 let D=null,SKR=null,GNR=null,view={start:0,n:120};
 let busy=false;
 async function load(auto){if(busy)return;busy=true;try{await load2(auto===true)}finally{busy=false}}
@@ -490,9 +508,9 @@ function tg(id,key){const b=$(id);b.classList.toggle('on',ST[key]);b.onclick=()=
 tg('tSK','showSK');tg('tGN','showGN');
 function autoSecs(){return Math.max(5,ST.cfg.autoSec||30)}
 let autoTimer=null;
-function applyAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null}
+function applyAuto(){applyLive();if(autoTimer){clearInterval(autoTimer);autoTimer=null}
  const b=$('tAU');b.classList.toggle('on',!!ST.cfg.autoOn);b.textContent=ST.cfg.autoOn?'Auto '+autoSecs()+'s':'Auto off';
- if(ST.cfg.autoOn)autoTimer=setInterval(()=>load(true),autoSecs()*1000)}
+ if(ST.cfg.autoOn)autoTimer=setInterval(()=>{if(!document.hidden)load(true)},autoSecs()*1000)}
 $('tAU').onclick=()=>{ST.cfg.autoOn=!ST.cfg.autoOn;save();buildCfg('G','cfgG');applyAuto()};
 for(const el of $('cfgG').querySelectorAll('input')){const o=el.onchange;el.onchange=()=>{o();applyAuto()}}
 applyAuto();

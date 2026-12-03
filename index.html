@@ -81,6 +81,29 @@ table.t{border-collapse:collapse;margin:4px 0}table.t td,table.t th{border:1px s
 kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bottom-width:2px;border-radius:5px;padding:0 6px;font:12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e6e9ef;min-width:20px;text-align:center}
 #keysov kbd+span{color:#6b7688;margin:0 3px}
 @media (max-width:640px){#keysov td{padding:5px 10px;font-size:12px}#keysov td:first-child{width:104px}}
+#trD .tg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+#trD input,#trD select{background:#222a38;color:#e6e9ef;border:1px solid #38425a;border-radius:6px;padding:7px;font-size:14px;width:100%}
+#trD label{display:block;font-size:11px;color:#9aa5b8}
+#trD button{cursor:pointer;border-radius:6px;border:1px solid #38425a;background:#222a38;color:#e6e9ef;padding:8px 10px;font-size:14px}
+#trD .sd{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+#trD .sd button{font-weight:700;padding:11px}
+#trD .sd button.buy.on{background:#1f9d62;border-color:#1f9d62;color:#fff}
+#trD .sd button.sell.on{background:#d6453d;border-color:#d6453d;color:#fff}
+#trGo{width:100%;margin-top:8px;font-weight:700;background:#2b5fd9!important;border-color:#2b5fd9!important;color:#fff!important}
+#trEnvB{font-weight:700;padding:2px 8px;border-radius:5px;font-size:12px}
+#trEnvB.demo{background:#e0a100;color:#111}#trEnvB.live{background:#d6453d;color:#fff}
+#trPos .pr{border:1px solid #263047;border-radius:8px;padding:6px 8px;margin:6px 0;display:flex;justify-content:space-between;gap:8px;align-items:center}
+#trPos .pr .up{color:#35c27d}#trPos .pr .dn{color:#ef5350}
+#trMsg{min-height:16px;margin-top:6px;font-size:12px}
+#tcov{display:none;position:fixed;inset:0;z-index:80;background:rgba(5,8,13,.75);align-items:center;justify-content:center;padding:16px}
+#tcov.on{display:flex}
+#tcov .tk{background:#10141d;border:2px solid #38425a;border-radius:10px;width:100%;max-width:380px;padding:14px}
+#tcov.live .tk{border-color:#d6453d}#tcov.demo .tk{border-color:#e0a100}
+#tcov table{width:100%;border-collapse:collapse;margin:8px 0}#tcov td{padding:4px 2px;border-bottom:1px solid #1c2333;font-size:14px}
+#tcov td:last-child{text-align:right;font-weight:600}
+#tcov .bt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#tcov .bt button{padding:11px;font-size:15px;border-radius:6px;border:1px solid #38425a;background:#222a38;color:#e6e9ef;cursor:pointer;font-weight:700}
+#tcov .bt button.go.BUY{background:#1f9d62;border-color:#1f9d62}#tcov .bt button.go.SELL{background:#d6453d;border-color:#d6453d}
 </style></head><body>
 <div id="bar">
  <span id="symw"><input id="sym" value="GOLD" autocomplete="off" placeholder="search symbol..."><div id="sres"></div></span>
@@ -122,6 +145,25 @@ kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bott
  </div>
 </div>
 <div id="drawer"><div class="dhead"><b>Panels</b><button id="pnx">Close</button></div>
+<details id="trD" open><summary>Trade <span id="trEnvB" class="demo">DEMO</span></summary>
+<div class="tg"><div><label>Mode</label><select id="trEnv"><option value="demo">DEMO (virtual money)</option><option value="live">LIVE (real money)</option></select></div>
+<div><label>Trade password</label><input id="trPw" type="password" autocomplete="off" placeholder="password"></div></div>
+<div class="note"><label style="display:inline"><input type="checkbox" id="trRem" style="width:auto"> remember password on this device</label> <button id="trLogin" type="button" style="padding:3px 8px;font-size:12px">Connect</button> <span id="trBal"></span></div>
+<div class="note">Symbol: <b id="trSym">-</b> &nbsp; Price: <b id="trLast">-</b></div>
+<div class="sd"><button class="buy on" id="trBuy" type="button">Buy / Long</button><button class="sell" id="trSell" type="button">Sell / Short</button></div>
+<div class="tg"><div><label>Type</label><select id="trType"><option value="MARKET">Market</option><option value="LIMIT">Limit</option></select></div>
+<div><label>Limit price</label><input id="trPrice" type="number" step="any" inputmode="decimal" placeholder="limit only"></div>
+<div><label>Quantity (contracts, in coin units)</label><input id="trQty" type="number" step="any" inputmode="decimal"></div>
+<div><label>Leverage (x)</label><input id="trLev" type="number" step="1" min="1" inputmode="numeric"></div>
+<div><label>Stop loss (price)</label><input id="trSL" type="number" step="any" inputmode="decimal" placeholder="optional"></div>
+<div><label>Take profit (price)</label><input id="trTP" type="number" step="any" inputmode="decimal" placeholder="optional"></div></div>
+<div class="note" id="trVal"></div>
+<button id="trGo" type="button">Review order</button>
+<div id="trMsg" class="note"></div>
+<h4 style="color:#8fb4ff;margin:12px 0 0">Open positions <button id="trRef" type="button" style="padding:2px 8px;font-size:12px">Refresh</button></h4>
+<div id="trPos"><div class="note">Not loaded</div></div>
+<div class="note">Orders go through your Cloudflare Worker, which holds the BingX key. Every order and every close asks you to confirm first. The first time you use LIVE, check the Worker has ALLOW_LIVE = yes.</div>
+</details>
 <details id="dtD" open><summary>Drawing tools</summary><div id="dtList"></div>
 <div class="note">Tap a tool, then tap the chart. The key next to each tool does the same on a keyboard.</div></details>
 <details id="wlD" open><summary>Watchlist</summary><div class="ib"><button id="wlAdd">Add current symbol</button><button id="wlRef">Refresh prices</button><span class="note" id="wlMsg"></span></div><div id="wlList"></div></details>
@@ -1264,4 +1306,95 @@ $('sym').addEventListener('keydown',e=>{if(e.key=='Enter'){const f=$('sres').fir
 loadSyms();
 $('dhint').textContent=HINTS.cur;
 resize();renderTree();renderDSel();renderWL();renderAlerts();renderTpl();load();
+// ===== trading =====
+(function(){
+const TK='bx_trade_v1';
+let T={env:'demo',rem:true,pw:'',side:'BUY',type:'MARKET',per:{}};
+try{Object.assign(T,JSON.parse(localStorage.getItem(TK)||'{}'))}catch(e){}
+if(!T.rem){try{T.pw=sessionStorage.getItem('bx_trade_pw')||''}catch(e){}}
+function tsave(){const o=Object.assign({},T);if(!T.rem)o.pw='';try{localStorage.setItem(TK,JSON.stringify(o));if(!T.rem)sessionStorage.setItem('bx_trade_pw',T.pw)}catch(e){}}
+const E=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function wbase(){const p=proxyPrefix();if(!p||p.charAt(0)==='/')return null;return p.replace(/\?url=?$/,'')}
+function msg(t,bad){const m=E('trMsg');m.textContent=t||'';m.style.color=bad?'#ff8a85':'#9aa5b8'}
+function curSym(){return (typeof D!=='undefined'&&D&&D.bx)?D.bx:null}
+function fp(x){return x>0?String(+(+x).toPrecision(8)):'-'}
+function curPx(){const v=(typeof D!=='undefined'&&D&&D.c&&D.c.length)?D.c[D.c.length-1]:null;return (typeof lastPx==='number'&&isFinite(lastPx))?lastPx:v}
+async function api(body){
+ const b=wbase();if(!b)throw new Error('Set your Cloudflare Worker address first: Settings > general / data > Proxy prefix');
+ if(!T.pw)throw new Error('Type the trade password and press Connect');
+ let r;try{r=await fetch(b,{method:'POST',headers:{'Content-Type':'application/json','X-Trade-Password':T.pw},body:JSON.stringify(Object.assign({env:T.env},body))})}catch(e){throw new Error('Cannot reach the Worker')}
+ let j;try{j=await r.json()}catch(e){throw new Error('Bad answer from Worker (HTTP '+r.status+')')}
+ return j}
+function errText(j){if(!j)return'unknown error';let s=j.error||'';if(j.bingx)s+=(s?' | ':'')+'BingX: '+(j.bingx.msg||'')+' (code '+j.bingx.code+')';return s||'failed'}
+function paintEnv(){const b=E('trEnvB');b.textContent=T.env==='live'?'LIVE':'DEMO';b.className=T.env;E('trEnv').value=T.env;
+ const tb=E('trTop');if(tb){tb.textContent=T.env==='live'?'Trade LIVE':'Trade DEMO';tb.style.background=T.env==='live'?'#d6453d':'#e0a100';tb.style.color=T.env==='live'?'#fff':'#111';tb.style.borderColor='transparent'}}
+function paintSide(){E('trBuy').classList.toggle('on',T.side==='BUY');E('trSell').classList.toggle('on',T.side==='SELL');E('trType').value=T.type;E('trPrice').disabled=T.type!=='LIMIT'}
+function loadPer(){const s=curSym();E('trSym').textContent=s||'-';const p=(s&&T.per[s])||{};E('trQty').value=p.qty||'';E('trLev').value=p.lev||'';paintVal()}
+function savePer(){const s=curSym();if(!s)return;T.per[s]={qty:E('trQty').value,lev:E('trLev').value};tsave()}
+function paintVal(){const q=+E('trQty').value,l=+E('trLev').value,px=T.type==='LIMIT'?+E('trPrice').value:curPx();
+ E('trLast').textContent=fp(curPx());
+ E('trVal').textContent=(q>0&&px>0)?('Value ~ '+(q*px).toFixed(2)+' USDT'+(l>0?(' | margin ~ '+(q*px/l).toFixed(2)+' USDT'):'')):''}
+function modal(rows,btnTxt,cls,env,onOk){
+ let o=E('tcov');if(!o){o=document.createElement('div');o.id='tcov';document.body.appendChild(o)}
+ o.className='on '+env;
+ o.innerHTML='<div class="tk"><div style="font-size:16px;font-weight:700">'+(env==='live'?'<span style="background:#d6453d;color:#fff;padding:1px 8px;border-radius:5px">LIVE - REAL MONEY</span>':'<span style="background:#e0a100;color:#111;padding:1px 8px;border-radius:5px">DEMO</span>')+'</div><table>'+rows.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join('')+'</table><div class="bt"><button id="tcNo" type="button">Cancel</button><button id="tcYes" type="button" class="go '+cls+'">'+esc(btnTxt)+'</button></div></div>';
+ E('tcNo').onclick=()=>{o.className=''};
+ E('tcYes').onclick=async()=>{E('tcYes').disabled=true;E('tcNo').disabled=true;try{await onOk()}finally{o.className=''}}}
+let busy=false;
+function review(){
+ if(busy)return;const sym=curSym();if(!sym){msg('No symbol loaded',1);return}
+ const qty=+E('trQty').value,lev=Math.round(+E('trLev').value),price=+E('trPrice').value,sl=E('trSL').value.trim(),tp=E('trTP').value.trim();
+ if(!(qty>0)){msg('Enter a quantity',1);return}
+ if(!(lev>=1)){msg('Enter leverage',1);return}
+ if(T.type==='LIMIT'&&!(price>0)){msg('Enter the limit price',1);return}
+ if(sl&&!(+sl>0)||tp&&!(+tp>0)){msg('SL / TP must be a price',1);return}
+ const ref=T.type==='LIMIT'?price:curPx();
+ if(ref>0){const buy=T.side==='BUY';
+  if(sl&&(buy?+sl>=ref:+sl<=ref)){msg('Stop loss is on the wrong side of the price',1);return}
+  if(tp&&(buy?+tp<=ref:+tp>=ref)){msg('Take profit is on the wrong side of the price',1);return}}
+ savePer();msg('');
+ const rows=[['Symbol',sym],['Direction',T.side==='BUY'?'BUY (long)':'SELL (short)'],['Type',T.type==='LIMIT'?'LIMIT':'MARKET'],['Quantity',qty],['Price',T.type==='LIMIT'?price:('market (~'+fp(curPx())+')')],['Leverage',lev+'x']];
+ if(ref>0)rows.push(['Value','~'+(qty*ref).toFixed(2)+' USDT']);
+ rows.push(['Stop loss',sl||'none'],['Take profit',tp||'none']);
+ modal(rows,(T.side==='BUY'?'BUY ':'SELL ')+(T.env==='live'?'LIVE':'DEMO'),T.side,T.env,async()=>{
+  busy=true;msg('Sending...');
+  try{const j=await api({action:'order',confirm:true,symbol:sym,side:T.side,type:T.type,quantity:qty,price:T.type==='LIMIT'?price:undefined,leverage:lev,sl:sl||undefined,tp:tp||undefined});
+   if(j.ok){msg('Order sent ('+T.env.toUpperCase()+')');toast('Order sent');setTimeout(refresh,800)}
+   else{msg(errText(j),1);toast('Order failed',1)}
+  }catch(e){msg(e.message,1)}finally{busy=false}})}
+async function refresh(){
+ const box=E('trPos');
+ try{
+  const [j,s]=await Promise.all([api({action:'positions'}),api({action:'status'})]);
+  if(s.ok&&s.balance){const bb=Array.isArray(s.balance)?s.balance.find(x=>x.asset==='USDT')||s.balance[0]:(s.balance.balance||s.balance);if(bb)E('trBal').textContent='Balance '+Number(bb.balance||bb.equity||0).toFixed(2)+' USDT'}
+  if(!j.ok){box.innerHTML='<div class="note" style="color:#ff8a85">'+esc(errText(j))+'</div>';return}
+  const L=(j.data||[]).filter(p=>Math.abs(+p.positionAmt)>0);
+  if(!L.length){box.innerHTML='<div class="note">No open positions</div>';return}
+  box.innerHTML=L.map(p=>{const u=+p.unrealizedProfit;return '<div class="pr"><div><b>'+esc(p.symbol)+'</b> '+esc(p.positionSide)+' '+esc(p.positionAmt)+' @ '+esc(p.avgPrice)+'<br><span class="'+(u>=0?'up':'dn')+'">PnL '+u.toFixed(2)+'</span> | '+esc(p.leverage)+'x | liq '+esc(p.liquidationPrice)+'</div><button type="button" data-pid="'+esc(p.positionId)+'" data-s="'+esc(p.symbol)+'" data-sd="'+esc(p.positionSide)+'" data-q="'+esc(p.positionAmt)+'">Close</button></div>'}).join('');
+  box.querySelectorAll('button[data-pid]').forEach(b=>b.onclick=()=>{
+   modal([['Close position',b.dataset.s],['Side',b.dataset.sd],['Quantity',b.dataset.q],['Price','market']],'CLOSE '+(T.env==='live'?'LIVE':'DEMO'),'SELL',T.env,async()=>{
+    try{const r=await api({action:'close',confirm:true,positionId:b.dataset.pid});
+     if(r.ok){toast('Position closed');msg('Closed')}else{msg(errText(r),1);toast('Close failed',1)}
+    }catch(e){msg(e.message,1)}setTimeout(refresh,800)})});
+ }catch(e){box.innerHTML='<div class="note" style="color:#ff8a85">'+esc(e.message)+'</div>'}}
+// wire up
+E('trPw').value=T.pw;E('trRem').checked=!!T.rem;paintEnv();paintSide();
+E('trEnv').onchange=()=>{T.env=E('trEnv').value;tsave();paintEnv();E('trPos').innerHTML='<div class="note">Not loaded</div>';E('trBal').textContent='';if(T.pw)refresh()};
+E('trPw').onchange=()=>{T.pw=E('trPw').value;tsave()};
+E('trRem').onchange=()=>{T.rem=E('trRem').checked;tsave();if(T.rem)try{sessionStorage.removeItem('bx_trade_pw')}catch(e){}};
+E('trLogin').onclick=()=>{T.pw=E('trPw').value;tsave();msg('');refresh()};
+E('trBuy').onclick=()=>{T.side='BUY';tsave();paintSide()};
+E('trSell').onclick=()=>{T.side='SELL';tsave();paintSide()};
+E('trType').onchange=()=>{T.type=E('trType').value;tsave();paintSide();paintVal()};
+['trQty','trLev','trPrice'].forEach(i=>E(i).addEventListener('input',()=>{paintVal();if(i!=='trPrice')savePer()}));
+E('trGo').onclick=review;E('trRef').onclick=refresh;
+// top bar button
+const tb=document.createElement('button');tb.id='trTop';tb.type='button';tb.textContent='Trade';
+tb.onclick=()=>{setPanels(true);loadPer();paintEnv();const d=E('trD');d.open=true;d.scrollIntoView();if(T.pw)refresh()};
+E('go').parentNode.insertBefore(tb,E('go'));paintEnv();
+// keep symbol/price fresh while the drawer is open
+let lastS=null;setInterval(()=>{if(!document.body.classList.contains('panels'))return;if(curSym()!==lastS){lastS=curSym();loadPer()}else{E('trLast').textContent=fp(curPx());paintVal()}},1500);
+setInterval(()=>{if(document.body.classList.contains('panels')&&T.pw&&E('trD').open&&!busy&&!document.hidden)refresh()},15000);
+})();
 </script></body></html>

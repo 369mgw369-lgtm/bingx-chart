@@ -44,6 +44,7 @@ table.t{border-collapse:collapse;margin:4px 0}table.t td,table.t th{border:1px s
 .ib{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.ib input[type=number]{width:70px}.ib input[type=color]{padding:0;width:34px;height:28px}
 .ib textarea{width:100%;height:70px;font-family:monospace;cursor:text}
 .indrow{display:flex;gap:8px;align-items:center;margin:3px 0}.indrow i{display:inline-block;width:14px;height:4px}
+.inded{margin:2px 0 8px 22px;padding:6px 8px;background:#141a26;border-radius:8px}
 .cfg input[type=color]{width:56px;height:24px;padding:0}
 .ib label{display:flex;gap:5px;align-items:center;color:#9aa5b8;font-size:12px}
 .tr{display:flex;gap:6px;align-items:center;padding:3px 0;border-bottom:1px solid #1f2634;font-size:12px}
@@ -263,6 +264,7 @@ kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bott
    <tr><td><kbd>Esc</kbd></td><td>Cancel the current tool and go back to the cursor, or close this list</td></tr>
    <tr><td><kbd>?</kbd></td><td>Show or hide this list</td></tr>
    <tr><td><kbd>P</kbd></td><td>Panels drawer</td></tr>
+   <tr><td><kbd>U</kbd></td><td>Hide / show the top toolbar</td></tr>
    <tr><td><kbd>+</kbd><span>/</span><kbd>-</kbd></td><td>Zoom in / out</td></tr>
    <tr><td><kbd>0</kbd></td><td>Reset view</td></tr>
    <tr><td><kbd>R</kbd></td><td>Candle Replay: start (then click a candle or pick a date) / exit</td></tr>
@@ -662,7 +664,7 @@ function runGann(D,S,keys){
 }
 // ===== settings schema =====
 const SCH={
-G:[['limit','Bars to load (max 1000)','n',1000],['proxy','Proxy prefix (empty = auto)','s',''],['future','Empty bars to the right','n',60],['xhColor','Crosshair colour','c','#9aa5b8'],['xhStyle','Crosshair line style','sel','Dashed',['Solid','Dashed','Dotted']],['autoOn','Auto-refresh','b',true],['autoSec','Full reload every (seconds, min 5)','n',60],['liveOn','Live price (poll last 2 candles)','b',true],['liveSec','Live poll every (seconds, 1-60)','n',2],['alertHidSec','Alert check while tab is hidden (seconds)','n',20]],
+G:[['limit','Bars to load (max 1000)','n',1000],['proxy','Proxy prefix (empty = auto)','s',''],['future','Empty bars to the right','n',60],['xhColor','Crosshair colour','c','#9aa5b8'],['lastLine','Current price line (follows the last price)','b',true],['xhSnap','Crosshair snaps to candle (off = exactly under the mouse)','b',false],['xhStyle','Crosshair line style','sel','Dashed',['Solid','Dashed','Dotted']],['autoOn','Auto-refresh','b',true],['autoSec','Full reload every (seconds, min 5)','n',60],['liveOn','Live price (poll last 2 candles)','b',true],['liveSec','Live poll every (seconds, 1-60)','n',2],['alertHidSec','Alert check while tab is hidden (seconds)','n',20]],
 V:[['scaleAuto','Price scale auto','b',true],['logScale','Logarithmic price scale','b',false],['showGrid','Grid','b',true],['upCol','Candle up colour','c','#26a69a'],['dnCol','Candle down colour','c','#ef5350'],['bgCol','Chart background','c','#0f1218']],
 S:[['pivLen','Pivot bars each side','n',5],['useClose','Break by candle close (off = wick)','b',true],['minB','Min B retrace','n',0.382],['zLo','Entry zone from','n',0.5],['zHi','Entry zone to','n',0.667],['cLo','C zone from (extension)','n',1.618],['cHi','C zone to (extension)','n',2.0],['stopRef','Stop beyond','sel','B',['B','0']],['v1Mode','Use v1 invalidation','b',false],['use559','Add 0.559 to entry levels','b',true],['clearMode','Invalidate only when 0 is clearly exceeded','b',true],['clearAtr','Clearly = beyond 0 by ATR x','n',0.25],['inv20','Invalidate if price exceeds 2.0 extension','b',true],['postC','After C: 0-to-C correction (v2)','b',false],['chainOn','v4: TP/WCL chain','b',true],['maxTP','v4: max TP boxes','n',5],['tpPrefix','v4: target box name','s','TP'],['wclPrefix','v4: pullback box name','s','WCL '],['tpRatLo','v4: next TP from','n',1.618],['tpRatHi','v4: next TP to','n',2.0],['wclEnds','v4: close beyond WCL ends sequence','b',true],['oppOn','v5: opposite sequence can start during active chain','b',true],['atrLen','ATR length','n',14],['atrMult','ATR buffer multiplier','n',0.25],['showBuy','Show buy sequences','b',true],['showSell','Show sell sequences','b',true],['showFibs','Show all fib lines','b',true]],
 N:[['gTable','','hidden',"AAPL,230.00,up\nXAUUSD,2650.00,up\nTSLA,240.00,down\nBTCUSDT,90000,down,0.01,0.001"],
@@ -721,9 +723,9 @@ async function liveTick(){liveTimer=null;
  if(!hid&&!ST.cfg.liveOn&&!need)return liveSched();
  if(!busy){const d0=D;try{const rows=await fetchK(d0.bx,d0.tf,2);
   if(D===d0&&!busy){let ch=false;for(const r of rows){const t=r.time,n=D.t.length;
-   if(t===D.t[n-1]){const o=+r.open,h=+r.high,l=+r.low,c=+r.close;if(D.o[n-1]!==o||D.h[n-1]!==h||D.l[n-1]!==l||D.c[n-1]!==c){D.o[n-1]=o;D.h[n-1]=h;D.l[n-1]=l;D.c[n-1]=c;ch=true}}
-   else if(t>D.t[n-1]){D.t.push(t);D.o.push(+r.open);D.h.push(+r.high);D.l.push(+r.low);D.c.push(+r.close);ch=true;if(view.start+view.n>=n-1)view.start+=1}
-   else{const j=D.t.lastIndexOf(t);if(j>=0){D.o[j]=+r.open;D.h[j]=+r.high;D.l[j]=+r.low;D.c[j]=+r.close;ch=true}}}
+   if(t===D.t[n-1]){const o=+r.open,h=+r.high,l=+r.low,c=+r.close,vl=+(r.volume||r.vol||0);if(D.o[n-1]!==o||D.h[n-1]!==h||D.l[n-1]!==l||D.c[n-1]!==c||D.v&&D.v[n-1]!==vl){D.o[n-1]=o;D.h[n-1]=h;D.l[n-1]=l;D.c[n-1]=c;if(D.v)D.v[n-1]=vl;ch=true}}
+   else if(t>D.t[n-1]){D.t.push(t);D.o.push(+r.open);D.h.push(+r.high);D.l.push(+r.low);D.c.push(+r.close);if(D.v)D.v.push(+(r.volume||r.vol||0));ch=true;if(view.start+view.n>=n-1)view.start+=1}
+   else{const j=D.t.lastIndexOf(t);if(j>=0){D.o[j]=+r.open;D.h[j]=+r.high;D.l[j]=+r.low;D.c[j]=+r.close;if(D.v)D.v[j]=+(r.volume||r.vol||0);ch=true}}}
    liveFails=0;
    const fired=checkAlerts(D.c[D.c.length-1]);
    if(ch&&!hid&&!fired){recompute();const lc=D.c[D.c.length-1];$('status').textContent=D.label+' '+D.tf+' | '+D.c.length+' bars | last '+fmt(lc)+' | live '+new Date().toLocaleTimeString()}}
@@ -745,7 +747,7 @@ async function load2(auto){const label=$('sym').value.trim()||'GOLD',tf=$('tf').
  if(!auto)$('status').textContent='loading '+label+' '+tf+' ...';let err=null,rows=null,used=null;
  for(const bx of candidates(label)){try{rows=await fetchK(bx,tf);used=bx;break}catch(e){err=e}}
  if(!rows){$('status').textContent=(auto?'Auto-refresh failed (keeping last data): ':'Error: ')+err.message;if(!D){fatalMsg=err.message;draw()}return}
- D={t:rows.map(r=>r.time),o:rows.map(r=>+r.open),h:rows.map(r=>+r.high),l:rows.map(r=>+r.low),c:rows.map(r=>+r.close),ivMs:IV[tf],tf:tf,bx:used,label:label.toUpperCase(),mintick:0};fatalMsg=null;
+ D={t:rows.map(r=>r.time),o:rows.map(r=>+r.open),h:rows.map(r=>+r.high),l:rows.map(r=>+r.low),c:rows.map(r=>+r.close),v:rows.map(r=>+(r.volume||r.vol||0)),ivMs:IV[tf],tf:tf,bx:used,label:label.toUpperCase(),mintick:0};fatalMsg=null;
  const lc=D.c[D.c.length-1];D.mintick=Math.pow(10,Math.floor(Math.log10(lc))-5);
  if(!keep)selId=null;
  if(old&&old.bx!==D.bx){ST.yrs=ST.yrs||{};if(ST.cfg.scaleAuto===false&&ST.yr)ST.yrs[old.bx]=ST.yr;const sv=ST.yrs[D.bx];if(sv){ST.cfg.scaleAuto=false;ST.yr=sv}else{ST.cfg.scaleAuto=true;ST.yr=null}buildCfg('V','cfgV');save()}
@@ -779,7 +781,7 @@ function drawFatal(msg){if(!W)return;ctx.clearRect(0,0,W,Hh);ctx.fillStyle=ST.cf
  for(const w of words){if(cur&&(cur+' '+w).length>46){lines.push(cur);cur=w}else cur=cur?cur+' '+w:w}
  if(cur)lines.push(cur);const y0=Hh/2-(lines.length-1)*9;
  lines.forEach((l,i)=>ctx.fillText(l,(W-AXR)/2,y0+i*18));ctx.textAlign='left';ctx.textBaseline='alphabetic'}
-function resize(){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);W=r.width;Hh=r.height;draw()}
+function resize(){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));ctx.setTransform(cv.width/r.width,0,0,cv.height/r.height,0,0);W=r.width;Hh=r.height;draw()}
 addEventListener('resize',resize);
 function resetView(){if(!D)return;view.n=Math.min(120,D.c.length);view.start=D.c.length-view.n+Math.round(ST.cfg.future/3);draw()}
 const bw=()=>(W-AXR)/view.n;
@@ -847,7 +849,7 @@ function draw(){if(!W)return;if(!D){drawFatal(fatalMsg);return}const DV=dispSeri
  const st=niceStep(yMaxP-yMinP);for(let p=Math.ceil(yMinP/st)*st;p<yMaxP;p+=st){const yy=yOf(p);if(yy<0||yy>plotH)continue;ctx.fillText(fmt(p),plotW+4,yy)}
  ctx.textAlign='center';const step=Math.max(1,Math.round(90/bw()));for(let i=Math.ceil(view.start/step)*step;i<view.start+view.n;i+=step){if(i<0||i>=n)continue;const d=new Date(D.t[i]),pd=x=>String(x).padStart(2,'0');
   ctx.fillText(D.ivMs<86400000?pd(d.getDate())+'/'+pd(d.getMonth()+1)+' '+pd(d.getHours())+':'+pd(d.getMinutes()):pd(d.getDate())+'/'+pd(d.getMonth()+1),xOf(i),plotH+11)}
- const lc=D.c[n-1],yl=yOf(lc);if(yl>0&&yl<plotH){ctx.fillStyle=D.c[n-1]>=D.o[n-1]?(ST.cfg.upCol||'#26a69a'):(ST.cfg.dnCol||'#ef5350');ctx.fillRect(plotW,yl-8,AXR,16);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(fmt(lc),plotW+4,yl);const cd=cdText();if(cd){ctx.fillStyle='rgba(20,26,38,.92)';ctx.fillRect(plotW,yl+8,AXR,14);ctx.strokeStyle=ctx.fillStyle=D.c[n-1]>=D.o[n-1]?(ST.cfg.upCol||'#26a69a'):(ST.cfg.dnCol||'#ef5350');ctx.strokeRect(plotW+.5,yl+8.5,AXR-1,13);ctx.font='10px system-ui';ctx.textBaseline='middle';ctx.fillText(cd,plotW+4,yl+15.5)}}
+ const lc=D.c[n-1],yl=yOf(lc);if(yl>0&&yl<plotH){if(ST.cfg.lastLine!==false){ctx.save();ctx.strokeStyle=D.c[n-1]>=D.o[n-1]?(ST.cfg.upCol||'#26a69a'):(ST.cfg.dnCol||'#ef5350');ctx.globalAlpha=.8;ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(0,Math.round(yl)+.5);ctx.lineTo(plotW,Math.round(yl)+.5);ctx.stroke();ctx.restore()}ctx.fillStyle=D.c[n-1]>=D.o[n-1]?(ST.cfg.upCol||'#26a69a'):(ST.cfg.dnCol||'#ef5350');ctx.fillRect(plotW,yl-8,AXR,16);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(fmt(lc),plotW+4,yl);const cd=cdText();if(cd){ctx.fillStyle='rgba(20,26,38,.92)';ctx.fillRect(plotW,yl+8,AXR,14);ctx.strokeStyle=ctx.fillStyle=D.c[n-1]>=D.o[n-1]?(ST.cfg.upCol||'#26a69a'):(ST.cfg.dnCol||'#ef5350');ctx.strokeRect(plotW+.5,yl+8.5,AXR-1,13);ctx.font='10px system-ui';ctx.textBaseline='middle';ctx.fillText(cd,plotW+4,yl+15.5)}}
  if(CT0==='ha'){ctx.fillStyle='#e0a100';ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText('Heikin Ashi (display only). Last price, alerts and orders use the REAL price (dotted line).',6,4)}
  drawCrosshair(plotW,plotH);
  if(window.TC)TC.draw(plotW,plotH);
@@ -966,20 +968,74 @@ function drawMeasure(plotW,plotH){
  lines.forEach((l,i)=>{ctx.fillStyle=i?'#d6dbe4':col;ctx.fillText(l,bx+6,by+11+i*14)});
  ctx.restore()}
 // ===== indicators =====
-const IND_TYPES={sma:'SMA',ema:'EMA',wma:'WMA',bb:'Bollinger Bands',don:'Donchian Channel',vwap:'Session VWAP (needs volume, not available)',js:'Custom formula (JavaScript)'};
+const IND_TYPES={sma:'SMA',ema:'EMA',wma:'WMA',hma:'HMA',bb:'Bollinger Bands',don:'Donchian Channel',st:'Supertrend',vwap:'VWAP (session reset)',js:'Custom formula (JavaScript)'};
+const IND_TF_TYPES={sma:1,ema:1,wma:1,hma:1,bb:1,don:1,st:1}; // types that allow a higher-timeframe option
 function smaA(a,p){const r=new Array(a.length).fill(NaN);let s=0;for(let i=0;i<a.length;i++){s+=a[i];if(i>=p)s-=a[i-p];if(i>=p-1)r[i]=s/p}return r}
 function emaA(a,p){const r=new Array(a.length).fill(NaN),k=2/(p+1);let e=NaN;for(let i=0;i<a.length;i++){if(i==p-1){let s=0;for(let j=0;j<p;j++)s+=a[j];e=s/p;r[i]=e}else if(i>=p){e=a[i]*k+e*(1-k);r[i]=e}}return r}
 function wmaA(a,p){const r=new Array(a.length).fill(NaN),den=p*(p+1)/2;for(let i=p-1;i<a.length;i++){let s=0;for(let j=0;j<p;j++)s+=a[i-p+1+j]*(j+1);r[i]=s/den}return r}
-function computeInds(){const out=[];if(!D)return out;
+function hmaA(a,p){p=Math.max(1,p|0);const w1=wmaA(a,Math.max(1,Math.round(p/2))),w2=wmaA(a,p),raw=a.map((_,i)=>isNaN(w1[i])||isNaN(w2[i])?NaN:2*w1[i]-w2[i]);
+ const r=new Array(a.length).fill(NaN),q=Math.max(1,Math.round(Math.sqrt(p))),den=q*(q+1)/2;let st=0;
+ for(let i=0;i<a.length;i++){if(isNaN(raw[i]))continue;st++;if(st<q)continue;const win=raw.slice(i-q+1,i+1);if(win.some(isNaN))continue;let s=0;for(let j=0;j<q;j++)s+=win[j]*(j+1);r[i]=s/den}return r}
+function atrA(h,l,c,p){const r=new Array(c.length).fill(NaN);let a=0;
+ for(let i=0;i<c.length;i++){const tr=i?Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1])):h[i]-l[i];
+  if(i<p){a+=tr;if(i==p-1){a/=p;r[i]=a}}else{a=(a*(p-1)+tr)/p;r[i]=a}}
+ return r}
+function stA(h,l,c,p,m){const atr=atrA(h,l,c,p),n=c.length,up=new Array(n).fill(NaN),dn=new Array(n).fill(NaN);
+ let fU=NaN,fL=NaN,dir=0;
+ for(let i=0;i<n;i++){if(isNaN(atr[i]))continue;const hl2=(h[i]+l[i])/2,bU=hl2+m*atr[i],bL=hl2-m*atr[i];
+  fU=(isNaN(fU)||bU<fU||c[i-1]>fU)?bU:fU;fL=(isNaN(fL)||bL>fL||c[i-1]<fL)?bL:fL;
+  if(dir==0)dir=c[i]>=hl2?1:-1;else if(dir==1&&c[i]<fL)dir=-1;else if(dir==-1&&c[i]>fU)dir=1;
+  if(dir==1)up[i]=fL;else dn[i]=fU}
+ return{up:up,dn:dn}}
+function vwapA(h,l,c,v,t,anchor){const r=new Array(c.length).fill(NaN);let pv=0,vv=0,key=null;
+ for(let i=0;i<c.length;i++){const d=new Date(t[i]);let k;
+  if(anchor=='week'){const dd=new Date(d.getFullYear(),d.getMonth(),d.getDate());dd.setDate(dd.getDate()-((dd.getDay()+6)%7));k=dd.getTime()}
+  else if(anchor=='month')k=d.getFullYear()*12+d.getMonth();
+  else k=d.getFullYear()*372+d.getMonth()*31+d.getDate();
+  if(k!==key){key=k;pv=0;vv=0}
+  const tp=(h[i]+l[i]+c[i])/3,vol=v&&v[i]>0?v[i]:1;pv+=tp*vol;vv+=vol;r[i]=pv/vv}
+ return r}
+// Build higher-timeframe bars from the loaded chart bars (D). Buckets by wall clock, so chart bars always divide into HTF bars.
+function htfBuild(ms){const n=D.t.length;if(!n)return null;const b0=Math.floor(D.t[0]/ms);let cur=-1;
+ const H={ms:ms,b0:b0,t:[],o:[],h:[],l:[],c:[],v:[]};
+ for(let i=0;i<n;i++){const b=Math.floor(D.t[i]/ms);
+  if(b!==cur){cur=b;H.t.push(b*ms);H.o.push(D.o[i]);H.h.push(D.h[i]);H.l.push(D.l[i]);H.c.push(D.c[i]);H.v.push(D.v?D.v[i]||0:0)}
+  else{const j=H.c.length-1;if(D.h[i]>H.h[j])H.h[j]=D.h[i];if(D.l[i]<H.l[j])H.l[j]=D.l[i];H.c[j]=D.c[i];H.v[j]+=D.v?D.v[i]||0:0}}
+ return H}
+// Map an HTF value series onto chart bars with no lookahead: a chart bar shows the last CLOSED HTF bar's value;
+// only bars inside the still-forming last HTF bar show its live value (that one updates in real time, history never changes).
+function htfMap(H,v){const n=D.t.length,r=new Array(n).fill(NaN),lastJ=H.t.length-1;
+ for(let i=0;i<n;i++){const k=Math.floor(D.t[i]/H.ms)-H.b0;if(k<0)continue;const j=k>=lastJ?lastJ:k-1;if(j>=0)r[i]=v[j]}
+ return r}
+function indName(ind){const t=IND_TYPES[ind.type]||ind.type;
+ if(ind.type=='js')return t;
+ if(ind.type=='vwap')return t+' ('+({day:'daily',week:'weekly',month:'monthly'}[ind.anchor]||'daily')+')';
+ const mtf=ind.itf&&IV[ind.itf]&&D&&IV[ind.itf]>D.ivMs;
+ return t+' ('+(ind.period||20)+(ind.type=='bb'||ind.type=='st'?', '+(ind.mult!=null?ind.mult:(ind.type=='st'?3:2)):'')+(mtf?', '+ind.itf:'')+')'}
+// Indicator lines on a given bar series S ({o,h,l,c,t,v}). js formulas always run on the chart series D.
+function indCalc(ind,S,p){
+ if(ind.type=='sma')return[{v:smaA(S.c,p),col:ind.col}];
+ if(ind.type=='ema')return[{v:emaA(S.c,p),col:ind.col}];
+ if(ind.type=='wma')return[{v:wmaA(S.c,p),col:ind.col}];
+ if(ind.type=='hma')return[{v:hmaA(S.c,p),col:ind.col}];
+ if(ind.type=='bb'){const m=smaA(S.c,p),k=+ind.mult||2,u=[],l=[];for(let i=0;i<S.c.length;i++){if(isNaN(m[i])){u.push(NaN);l.push(NaN);continue}let s=0;for(let j=i-p+1;j<=i;j++)s+=(S.c[j]-m[i])**2;const sd=Math.sqrt(s/p);u.push(m[i]+k*sd);l.push(m[i]-k*sd)}return[{v:m,col:ind.col},{v:u,col:ind.col,dash:[4,3]},{v:l,col:ind.col,dash:[4,3]}]}
+ if(ind.type=='don'){const u=[],l=[],mid=[];for(let i=0;i<S.c.length;i++){if(i<p-1){u.push(NaN);l.push(NaN);mid.push(NaN);continue}let hi=-Infinity,lo=Infinity;for(let j=i-p+1;j<=i;j++){hi=Math.max(hi,S.h[j]);lo=Math.min(lo,S.l[j])}u.push(hi);l.push(lo);mid.push((hi+lo)/2)}return[{v:u,col:ind.col},{v:l,col:ind.col},{v:mid,col:ind.col,dash:[2,3]}]}
+ if(ind.type=='st'){const r=stA(S.h,S.l,S.c,p,+ind.mult||3);return[{v:r.up,col:ind.col||'#26a69a'},{v:r.dn,col:ind.col2||'#ef5350'}]}
+ if(ind.type=='vwap')return[{v:vwapA(S.h,S.l,S.c,S.v,S.t,ind.anchor||'day'),col:ind.col}];
+ if(ind.type=='js'){const f=new Function('o','h','l','c','t','sma','ema',ind.code);const r=f(D.o,D.h,D.l,D.c,D.t,smaA,emaA);
+  const arrs=Array.isArray(r)&&Array.isArray(r[0])?r:[r];ind.err='';return arrs.map((v,i)=>({v:Array.from(v,x=>typeof x=='number'?x:NaN),col:i?ind.col+'aa':ind.col}))}
+ return[]}
+function computeInds(){const out=[];if(!D)return out;const hc={};
  for(const ind of ST.inds){if(ind.off)continue;const p=Math.max(1,ind.period|0||20);let lines=[];
+  const ms=IND_TF_TYPES[ind.type]&&ind.itf&&IV[ind.itf]?IV[ind.itf]:0,useMtf=ms>D.ivMs;
   try{
-   if(ind.type=='sma')lines=[{v:smaA(D.c,p),col:ind.col}];
-   else if(ind.type=='ema')lines=[{v:emaA(D.c,p),col:ind.col}];
-   else if(ind.type=='wma')lines=[{v:wmaA(D.c,p),col:ind.col}];
-   else if(ind.type=='bb'){const m=smaA(D.c,p),k=+ind.mult||2,u=[],l=[];for(let i=0;i<D.c.length;i++){if(isNaN(m[i])){u.push(NaN);l.push(NaN);continue}let s=0;for(let j=i-p+1;j<=i;j++)s+=(D.c[j]-m[i])**2;const sd=Math.sqrt(s/p);u.push(m[i]+k*sd);l.push(m[i]-k*sd)}lines=[{v:m,col:ind.col},{v:u,col:ind.col,dash:[4,3]},{v:l,col:ind.col,dash:[4,3]}]}
-   else if(ind.type=='don'){const u=[],l=[];for(let i=0;i<D.c.length;i++){if(i<p-1){u.push(NaN);l.push(NaN);continue}let hi=-Infinity,lo=Infinity;for(let j=i-p+1;j<=i;j++){hi=Math.max(hi,D.h[j]);lo=Math.min(lo,D.l[j])}u.push(hi);l.push(lo)}lines=[{v:u,col:ind.col},{v:l,col:ind.col}]}
-   else if(ind.type=='js'){const f=new Function('o','h','l','c','t','sma','ema',ind.code);const r=f(D.o,D.h,D.l,D.c,D.t,smaA,emaA);
-    const arrs=Array.isArray(r)&&Array.isArray(r[0])?r:[r];lines=arrs.map((v,i)=>({v:Array.from(v,x=>typeof x=='number'?x:NaN),col:i?ind.col+'aa':ind.col}));ind.err=''}
+   let S=D,H=null;
+   if(useMtf){H=hc[ind.itf]||(hc[ind.itf]=htfBuild(ms));
+    if(!H||H.c.length<Math.max(2,p)){ind.err='Not enough '+ind.itf+' bars in the loaded history';out.push({ind,lines:[]});continue}
+    S=H}
+   lines=indCalc(ind,S,p);
+   if(H)lines=lines.map(ln=>({v:htfMap(H,ln.v),col:ln.col,dash:ln.dash}));
+   if(ind.type!='js'&&ind.err)ind.err=''
   }catch(e){ind.err=String(e.message||e)}
   out.push({ind,lines})}
  return out}
@@ -989,20 +1045,51 @@ function drawInds(plotW){if(!D)return;const i0=Math.max(0,Math.floor(view.start)
  ctx.setLineDash([])}
 const JS_EXAMPLE="// o,h,l,c,t are arrays (open, high, low, close, time). sma(arr,n) and ema(arr,n) are available.\\n// Return one array (a line) or an array of arrays (several lines), one value per bar.\\nreturn ema(c,9);";
 function buildIndUI(){const el=$('indUI');
- let h='<div class="ib"><select id="iType">'+Object.keys(IND_TYPES).filter(k=>k!='vwap').map(k=>'<option value="'+k+'">'+IND_TYPES[k]+'</option>').join('')+'</select>'+
- '<label>Period <input id="iPer" type="number" value="20"></label><label>Mult <input id="iMul" type="number" step="0.1" value="2"></label><input id="iCol" type="color" value="#ffb74d"><button id="iAdd">Add indicator</button></div>'+
+ const tfOpts='<option value="">Chart timeframe</option>'+Object.keys(IV).map(k=>'<option value="'+k+'">'+k+'</option>').join('');
+ let h='<div class="ib"><select id="iType">'+Object.keys(IND_TYPES).map(k=>'<option value="'+k+'">'+IND_TYPES[k]+'</option>').join('')+'</select>'+
+ '<label id="iPerL">Period <input id="iPer" type="number" value="20"></label><label id="iMulL">Mult <input id="iMul" type="number" step="0.1" value="2"></label>'+
+ '<label id="iAncL" style="display:none">Resets <select id="iAnc"><option value="day">Every day</option><option value="week">Every week</option><option value="month">Every month</option></select></label>'+
+ '<label id="iTFL">Timeframe <select id="iTF">'+tfOpts+'</select></label>'+
+ '<input id="iCol" type="color" value="#ffb74d" title="Line colour"><input id="iCol2" type="color" value="#ef5350" title="Down colour (Supertrend)" style="display:none"><button id="iAdd">Add indicator</button></div>'+
  '<textarea id="iCode" style="display:none">'+JS_EXAMPLE.replace(/\\n/g,'\\n')+'</textarea>';
- h+='<div id="iList"></div><div class="note">Added indicators draw on the price chart and update with the live price. Custom formula: only paste code you wrote or trust, it runs in your browser.</div>';
+ h+='<div id="iList"></div><div class="note">Added indicators draw on the price chart and update with the live price. Timeframe = calculate on another timeframe (e.g. a 1h EMA on a 15m chart); it uses only closed higher-timeframe bars, so history never repaints, while the still-open higher bar updates live. VWAP resets at midnight local time (Monday for weekly). Custom formula: only paste code you wrote or trust, it runs in your browser.</div>';
  el.innerHTML=h;$('iCode').value=JS_EXAMPLE.replace(/\\n/g,'\n');
- $('iType').onchange=()=>{$('iCode').style.display=$('iType').value=='js'?'block':'none'};
- $('iAdd').onclick=()=>{const type=$('iType').value;ST.inds.push({id:Date.now(),type,period:+$('iPer').value||20,mult:+$('iMul').value||2,col:$('iCol').value,code:$('iCode').value});save();renderIndList();renderTree();recompute()};
+ const sync=()=>{const t=$('iType').value,tfOk=!!IND_TF_TYPES[t];
+  $('iCode').style.display=t=='js'?'block':'none';
+  $('iPerL').style.display=(t=='js'||t=='vwap')?'none':'flex';
+  $('iMulL').style.display=(t=='bb'||t=='st')?'flex':'none';
+  $('iAncL').style.display=t=='vwap'?'flex':'none';
+  $('iTFL').style.display=tfOk?'flex':'none';
+  $('iCol2').style.display=t=='st'?'':'none';
+  if(t=='st'){$('iPer').value=10;$('iMul').value=3;$('iCol').value='#26a69a'}};
+ $('iType').onchange=sync;sync();
+ $('iAdd').onclick=()=>{const type=$('iType').value;
+  const ind={id:Date.now(),type,period:+$('iPer').value||20,mult:+$('iMul').value||2,col:$('iCol').value,code:$('iCode').value};
+  if(type=='st')ind.col2=$('iCol2').value;
+  if(IND_TF_TYPES[type]&&$('iTF').value)ind.itf=$('iTF').value;
+  if(type=='vwap')ind.anchor=$('iAnc').value;
+  ST.inds.push(ind);save();renderIndList();renderTree();recompute()};
  renderIndList()}
 function renderIndList(){const el=$('iList');el.innerHTML='';
  for(const ind of ST.inds){const r=document.createElement('div');r.className='indrow ib';
-  r.innerHTML='<i style="background:'+ind.col+'"></i><span>'+IND_TYPES[ind.type]+(ind.type!='js'?' ('+ind.period+(ind.type=='bb'?', '+ind.mult:'')+')':'')+'</span>';
+  r.innerHTML='<i style="background:'+ind.col+'"></i><span>'+esc(indName(ind))+'</span>';
   const tgl=document.createElement('button');tgl.textContent=ind.off?'Show':'Hide';tgl.onclick=()=>{ind.off=!ind.off;save();renderIndList();renderTree();recompute()};
+  const ed=document.createElement('button');ed.textContent=ind.edit?'Close':'Edit';ed.onclick=()=>{ind.edit=!ind.edit;renderIndList()};
   const del=document.createElement('button');del.textContent='Remove';del.onclick=()=>{ST.inds=ST.inds.filter(x=>x!==ind);save();renderIndList();renderTree();recompute()};
-  r.appendChild(tgl);r.appendChild(del);if(ind.err){const e=document.createElement('span');e.style.color='#ef5350';e.textContent='Error: '+ind.err;r.appendChild(e)}el.appendChild(r)}}
+  r.appendChild(tgl);r.appendChild(ed);r.appendChild(del);
+  if(ind.err){const e=document.createElement('span');e.style.color='#ef5350';e.textContent='Error: '+ind.err;r.appendChild(e)}
+  el.appendChild(r);
+  if(ind.edit){const box=document.createElement('div');box.className='ib inded';buildIndEditor(box,ind);el.appendChild(box)}}}
+function buildIndEditor(box,ind){
+ const upd=()=>{save();recompute();renderIndList();renderTree()};
+ const addNum=(lbl,key,val,step)=>{const la=document.createElement('label');la.innerHTML='<span>'+lbl+'</span>';const i=document.createElement('input');i.type='number';if(step)i.step=step;i.value=val;i.onchange=()=>{const v=parseFloat(i.value);if(!isNaN(v)&&v>0){ind[key]=v;upd()}};la.appendChild(i);box.appendChild(la)};
+ const addCol=(lbl,key,dflt)=>{const la=document.createElement('label');la.innerHTML='<span>'+lbl+'</span>';const i=document.createElement('input');i.type='color';i.value=ind[key]||dflt;i.onchange=()=>{ind[key]=i.value;upd()};la.appendChild(i);box.appendChild(la)};
+ if(ind.type!='js'&&ind.type!='vwap')addNum('Period','period',ind.period||20);
+ if(ind.type=='bb'||ind.type=='st')addNum('Mult','mult',ind.mult!=null?ind.mult:(ind.type=='st'?3:2),'0.1');
+ if(ind.type=='vwap'){const la=document.createElement('label');la.innerHTML='<span>Resets</span>';const s=document.createElement('select');[['day','Every day'],['week','Every week'],['month','Every month']].forEach(o=>{const op=document.createElement('option');op.value=o[0];op.textContent=o[1];s.appendChild(op)});s.value=ind.anchor||'day';s.onchange=()=>{ind.anchor=s.value;upd()};la.appendChild(s);box.appendChild(la)}
+ if(IND_TF_TYPES[ind.type]){const la=document.createElement('label');la.innerHTML='<span>Timeframe</span>';const s=document.createElement('select');const o0=document.createElement('option');o0.value='';o0.textContent='Chart timeframe';s.appendChild(o0);for(const k of Object.keys(IV)){const op=document.createElement('option');op.value=k;op.textContent=k;s.appendChild(op)}s.value=ind.itf||'';s.onchange=()=>{if(s.value)ind.itf=s.value;else delete ind.itf;upd()};la.appendChild(s);box.appendChild(la)}
+ addCol(ind.type=='st'?'Up colour':'Colour','col','#ffb74d');
+ if(ind.type=='st')addCol('Down colour','col2','#ef5350')}
 // ===== interaction =====
 let drag=null,moved=false,tool='cur',pend=null,hover=null,selId=null,hv=null,xhLock=false,lpTimer=null,rafId=null,axDrag=null;
 function xhOn(){return ST.xh!==false}
@@ -1015,7 +1102,7 @@ function setHoverPos(x,y){if(!D)return;const plotW=W-AXR,plotH=Hh-AXB,inside=x>=
  if(inside||had)drawSoon()}
 function drawCrosshair(plotW,plotH){
  if(!D||!hv||!hv.in||!xhOn())return;const x=hv.x,y=hv.y;if(x<0||x>plotW||y<0||y>plotH)return;
- const idx=Math.round((x-bw()/2)/bw()+view.start);let xs=x;if(idx>=0&&idx<D.c.length)xs=xOf(idx);
+ const idx=Math.round((x-bw()/2)/bw()+view.start);let xs=x;if(ST.cfg.xhSnap===true&&idx>=0&&idx<D.c.length)xs=xOf(idx);
  const col=ST.cfg.xhColor||'#9aa5b8',cx=Math.round(xs)+.5,cy=Math.round(y)+.5;
  ctx.save();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash(DSTY[ST.cfg.xhStyle]||[4,3]);
  ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx,plotH);ctx.moveTo(0,cy);ctx.lineTo(plotW,cy);ctx.stroke();ctx.setLineDash([]);
@@ -1068,6 +1155,7 @@ document.addEventListener('keydown',e=>{
  const key=k.toLowerCase();
  if(key=='x'){e.preventDefault();toggleXH();return}
  if(key=='p'){e.preventDefault();$('pn').click();return}
+ if(key=='u'&&window.tbToggle){e.preventDefault();window.tbToggle();return}
  if(TOOLKEYS[key]){e.preventDefault();setTool(TOOLKEYS[key])}
 });
 function segDist(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy))}
@@ -1204,13 +1292,14 @@ function renderTree(){const el=$('tree');if(!el)return;
  let h='<div class="note">Drawings on '+(D?D.label:ST.sym)+'</div>';
  const ds=myDraws();
  if(!ds.length)h+='<div class="note">None yet. Pick a tool above, then tap the chart.</div>';
- const cnt={};
- for(const d of ds){cnt[d.type]=(cnt[d.type]||0)+1;const nm=d.nm?d.nm:DNAME[d.type]+' '+cnt[d.type];
+ const cnt={};let hidN=0;
+ for(const d of ds){cnt[d.type]=(cnt[d.type]||0)+1;if(d.hid)hidN++;const nm=(d.nm?d.nm:DNAME[d.type]+' '+cnt[d.type])+(d.hid?' (hidden)':'');
   h+='<div class="tr'+(d.id===selId?' on':'')+'"><b data-a="cfg" data-id="'+d.id+'" title="Open its settings" style="cursor:pointer"'+(d.hid?' class="dim"':'')+'>'+nm+'</b>'+
    '<button data-a="vis" data-id="'+d.id+'">'+(d.hid?'Show':'Hide')+'</button>'+
    '<button data-a="lock" data-id="'+d.id+'">'+(d.lock?'Unlock':'Lock')+'</button>'+
    '<button data-a="sel" data-id="'+d.id+'">Select</button>'+
    '<button data-a="del" data-id="'+d.id+'"'+(d.lock?' disabled title="Unlock it first"':'')+'>Delete</button></div>'}
+ if(hidN)h+='<div class="note">'+hidN+' hidden drawing'+(hidN>1?'s':'')+' on this symbol (dimmed above) <button data-a="showall">Show all</button></div>';
  h+='<div class="note" style="margin-top:10px">Price alerts on this symbol</div>';
  const alr=alertsCur();
  if(!alr.length)h+='<div class="note">None. Press Alert in the toolbar, then tap a level.</div>';
@@ -1219,13 +1308,14 @@ function renderTree(){const el=$('tree');if(!el)return;
   '<button data-a="aldel" data-id="'+a.id+'">Delete</button></div>';
  h+='<div class="note" style="margin-top:10px">Indicators</div>';
  if(!ST.inds.length)h+='<div class="note">None. Add one under Indicators.</div>';
- for(const ind of ST.inds)h+='<div class="tr"><b'+(ind.off?' class="dim"':'')+'>'+IND_TYPES[ind.type]+(ind.type!='js'?' ('+ind.period+')':'')+'</b>'+
+ for(const ind of ST.inds)h+='<div class="tr"><b'+(ind.off?' class="dim"':'')+'>'+esc(indName(ind))+'</b>'+
   '<button data-a="ivis" data-id="'+ind.id+'">'+(ind.off?'Show':'Hide')+'</button>'+
   '<button data-a="idel" data-id="'+ind.id+'">Delete</button></div>';
  el.innerHTML=h;
  el.querySelectorAll('button,[data-a="cfg"]').forEach(b=>{b.onclick=()=>{
   const a=b.dataset.a,id=b.dataset.id;
   if(a=='cfg'){const dd=myDraws().find(x=>String(x.id)==id);if(!dd||dd.hid||dd.lock)return;selId=dd.id;setTool('cur');renderDSel();renderTree();draw();if(window.UIS)window.UIS.open('draw');return}
+  if(a=='showall'){for(const d of myDraws())d.hid=false;save();renderDSel();renderTree();draw();return}
   if(a=='ivis'){const ind=ST.inds.find(x=>String(x.id)==id);if(ind){ind.off=!ind.off;save();renderIndList();recompute()}}
   else if(a=='idel'){ST.inds=ST.inds.filter(x=>String(x.id)!=id);save();renderIndList();recompute()}
   else if(a=='alon'){const al=(ST.alerts||[]).find(x=>String(x.id)==id);if(!al)return;if(al.trig){al.trig=0;al.on=true}else{al.on=!al.on};save();renderAlerts();draw();renderTree()}
@@ -1709,6 +1799,11 @@ const st=document.createElement('style');st.textContent='#tcq{display:none;posit
  '@media (max-width:640px){#tcq{left:0;right:0;top:auto;bottom:0;width:auto;max-height:46%;border-radius:10px 10px 0 0}#tcq .qg{grid-template-columns:1fr 1fr 1fr 1fr}#tcq .qg div:nth-child(1),#tcq .qg div:nth-child(2){grid-column:span 2}#tcq .qg div:nth-child(3),#tcq .qg div:nth-child(4){grid-column:span 2}}';
 document.head.appendChild(st);
 function qSide(){if(!Q)return null;const cur=curPx(),p=+Q.price;if(!(p>0)||!(cur>0)||p===cur)return null;const below=p<cur;return Q.type==='LIMIT'?(below?'BUY':'SELL'):(below?'SELL':'BUY')}
+function qPnl(price,pct){if(!Q)return '';const ep=+Q.price,sy=curSym();if(!(ep>0)||!(price>0))return '';
+ const c=sizeCalc(T.mode||'qty',Q.qty,Q.lev,ep,sy?CIC[sy]:null);if(!c||c.err||!(c.qty>0))return '';
+ const side=qSide(),long=side?side==='BUY':price>=ep;const q=c.qty*(pct>0?pct/100:1);
+ const u=(price-ep)*q*(long?1:-1),lev=Math.round(+Q.lev)||1,m=q*ep/lev,pc=m>0?u/m*100:NaN;
+ return (u>=0?'+':'')+u.toFixed(2)+' USDT'+(isFinite(pc)?' ('+(pc>=0?'+':'')+pc.toFixed(1)+'%)':'')}
 function qSync(){ // fields <- Q
  const side=qSide();E('tqT').textContent=side?(side+' '+(Q.type==='LIMIT'?'LIMIT':'STOP')):'pick a price away from the market';
  const eb=E('tqE');eb.textContent=envTxt();eb.style.background=T.env==='live'?'#d6453d':'#e0a100';eb.style.color=T.env==='live'?'#fff':'#111';
@@ -1717,7 +1812,8 @@ function qSync(){ // fields <- Q
  {const sy=curSym(),m=T.mode||'qty';if(m!=='qty'&&sy&&!CIC[sy]&&T.pw)getCI(sy).then(c=>{if(c&&Q)qSync()});const c=sizeCalc(m,Q.qty,Q.lev,+Q.price,sy?CIC[sy]:null);E('tqV').textContent=sizeText(c,false)+(c&&!c.err?' (estimate; STOP fills at market)':'');if(Q.type==='LIMIT'&&c&&!c.err)E('tqV').textContent=sizeText(c,false)}
  paintMode();
  const sum=Q.tps.reduce((a,t)=>a+(+t.pct||0),0);E('tqSum').textContent=Q.tps.length?('total '+sum+'%'+(sum>100?' (too much)':sum<100?' (rest stays open)':'')):'';
- E('tqSum').style.color=sum>100?'#ff8a85':'#9aa5b8'}
+ E('tqSum').style.color=sum>100?'#ff8a85':'#9aa5b8';
+ {const ex=Q.tps.map((t,i)=>+t.price>0?('TP'+(i+1)+' '+qPnl(+t.price,+t.pct>0?+t.pct:0)):'').filter(Boolean);if(+Q.sl>0)ex.push('SL '+qPnl(+Q.sl,0));let el=E('tqPnl');if(!el){el=document.createElement('div');el.id='tqPnl';el.className='note';E('tqV').parentNode.insertBefore(el,E('tqV'))}el.innerHTML=ex.join('<br>')}}
 function qRows(){const box=E('tqTP');box.innerHTML=Q.tps.map((t,i)=>'<div class="tr2"><input data-i="'+i+'" data-f="price" type="number" step="any" inputmode="decimal" placeholder="TP'+(i+1)+' price" value="'+esc(t.price)+'"><input data-i="'+i+'" data-f="pct" type="number" step="any" inputmode="decimal" placeholder="%" value="'+esc(t.pct)+'"><button type="button" data-rm="'+i+'">x</button></div>').join('');
  box.querySelectorAll('input').forEach(inp=>inp.oninput=()=>{Q.tps[+inp.dataset.i][inp.dataset.f]=inp.value;qSync();draw()});
  box.querySelectorAll('button[data-rm]').forEach(b=>b.onclick=()=>{Q.tps.splice(+b.dataset.rm,1);qRows();qSync();draw()})}
@@ -1776,8 +1872,8 @@ function ask(rows,btn,cls,onOk,onNo){modal(rows,btn,cls,T.env,async()=>{try{awai
 function buildLines(){const L=[];if(!D||R.on)return L;const sym=curSym();
  if(Q){const side=qSide(),col=side==='BUY'?'#1f9d62':side==='SELL'?'#d6453d':'#8a94a8';
   if(+Q.price>0)L.push({key:'q:e',px:+Q.price,label:side?(side+' '+(Q.type==='LIMIT'?'LIMIT':'STOP')):'ENTRY ?',col,drag:1,k:'qe'});
-  if(+Q.sl>0)L.push({key:'q:s',px:+Q.sl,label:'SL',col:'#ef5350',drag:1,k:'qs'});
-  Q.tps.forEach((t,i)=>{if(+t.price>0)L.push({key:'q:t'+i,px:+t.price,label:'TP'+(i+1)+(+t.pct>0?' '+t.pct+'%':''),col:'#26a69a',drag:1,k:'qt',i})})}
+  if(+Q.sl>0){const li={key:'q:s',px:+Q.sl,label:'SL',col:'#ef5350',drag:1,k:'qs'};li.pnl=v=>{const t=qPnl(v,0);return 'SL'+(t?'  '+t:'')};L.push(li)}
+  Q.tps.forEach((t,i)=>{if(+t.price>0){const li={key:'q:t'+i,px:+t.price,label:'',col:'#26a69a',drag:1,k:'qt',i};li.pnl=v=>{const t2=qPnl(v,+t.pct>0?+t.pct:0);return 'TP'+(i+1)+(+t.pct>0?' '+t.pct+'%':'')+(t2?'  '+t2:'')};li.label=li.pnl(li.px);L.push(li)}})}
  if(CS===sym&&CE===T.env){
   const mk=ldj(MK),pq=posQty();
   CP.forEach(p=>{const u=+p.unrealizedProfit;L.push({key:'p:'+p.positionId,px:+p.avgPrice,label:posDir(p)+' '+Math.abs(+p.positionAmt)+'  PnL '+(isFinite(u)?u.toFixed(2):'?'),col:'#e0a100',drag:0,k:'pos',btn:'SL/TP',pos:p})});
@@ -1816,7 +1912,7 @@ CT.draw=function(plotW,plotH){hits=[];plusR=null;if(!D||R.on)return;
 // ---- pointer hooks (called from the chart's own handlers) ----
 function nearHit(pp,touch){let best=null,bd=1e9;for(const h of hits){if(h.bb&&inR(pp,h.bb,touch?6:2))return{h,btn:1};if(!h.l.drag&&!h.xb)continue;
   if(h.xb&&inR(pp,h.xb,touch?6:2)){return{h,x:1}}
-  if(!h.l.drag)continue;const d=Math.abs(pp.y-h.y);const ok=touch?(inR(pp,h.r,8)||d<=6):d<=6;if(ok&&d<bd){bd=d;best=h}}
+  if(!h.l.drag)continue;const d=Math.abs(pp.y-h.y);const ok=touch?(inR(pp,h.r,8)||d<=6):(d<=7||inR(pp,h.r,2));if(ok&&(d<bd||(d===bd&&0))){bd=d;best=h}}
  return best?{h:best}:null}
 CT.down=function(e,pp){if(R.on||!D||!(tool==='cur'))return false;if(pp.x>W-AXR||pp.y>Hh-AXB)return false;
  const touch=e.pointerType!=='mouse';
@@ -2026,7 +2122,7 @@ const REPLAY_PAD=1500;
 R.picking=false;R.playing=false;R.timer=null;R.speed=1;
 (function(){const d=$('trD');if(d){const b=document.createElement('div');b.id='trRpBan';b.textContent='REPLAY MODE: trading is disabled. Prices are replayed, not real. Exit replay to trade.';d.insertBefore(b,d.children[1]||null)}})();
 function idxOfTime(t){const a=R.full.t;let lo=0,hi=a.length-1;if(t<=a[0])return 0;if(t>=a[hi])return hi;while(hi-lo>1){const m=(lo+hi)>>1;if(a[m]<=t)lo=m;else hi=m}return lo}
-function sliceD(k){const F=R.full;return Object.assign({},F,{t:F.t.slice(0,k+1),o:F.o.slice(0,k+1),h:F.h.slice(0,k+1),l:F.l.slice(0,k+1),c:F.c.slice(0,k+1)})}
+function sliceD(k){const F=R.full;return Object.assign({},F,{t:F.t.slice(0,k+1),o:F.o.slice(0,k+1),h:F.h.slice(0,k+1),l:F.l.slice(0,k+1),c:F.c.slice(0,k+1),v:F.v?F.v.slice(0,k+1):undefined})}
 function setInfo(){const F=R.full;if(!F)return;$('rinfo').textContent=new Date(F.t[R.k]).toLocaleString()+' | candle '+(R.k+1)+' of '+F.t.length+' | price '+fmt(F.c[R.k])}
 function showAt(k,keepView){const F=R.full;k=Math.max(0,Math.min(F.t.length-1,k));const prev=D?D.t.length:0;R.k=k;D=sliceD(k);
  if(!keepView){const n=Math.min(120,D.c.length);view.n=n;view.start=D.c.length-n+Math.round(ST.cfg.future/3)}
@@ -2043,15 +2139,15 @@ function step(d){if(!R.on)return;stop();if(d>0&&R.k>=R.full.t.length-1){toast('R
 function setPicking(on){R.picking=on;$('rpick').classList.toggle('on',on);cv.style.cursor=on?'crosshair':'';
  if(on)$('dhint').textContent='Replay: click the candle to start from (Esc cancels).'}
 async function loadBack(wantT,live){ // prepend older history from BingX using endTime paging
- const F=live;let t=F.t.slice(),o=F.o.slice(),h=F.h.slice(),l=F.l.slice(),c=F.c.slice();let pages=0,empty=0;
+ const F=live;let t=F.t.slice(),o=F.o.slice(),h=F.h.slice(),l=F.l.slice(),c=F.c.slice(),v=F.v?F.v.slice():null;let pages=0,empty=0;
  while(t[0]>wantT&&pages<30&&t.length<40000){
   $('status').textContent='Replay: loading older history ... '+t.length+' bars so far';
   let rows=null;try{rows=await fetchK(F.bx,F.tf,1000,'&endTime='+(t[0]-1))}catch(e){rows=null}
   rows=(rows||[]).filter(r=>r.time<t[0]);
   if(!rows.length){if(++empty>=3)break;await new Promise(r=>setTimeout(r,700));continue}
   empty=0;pages++;
-  t=rows.map(r=>r.time).concat(t);o=rows.map(r=>+r.open).concat(o);h=rows.map(r=>+r.high).concat(h);l=rows.map(r=>+r.low).concat(l);c=rows.map(r=>+r.close).concat(c)}
- return Object.assign({},F,{t:t,o:o,h:h,l:l,c:c})}
+  t=rows.map(r=>r.time).concat(t);o=rows.map(r=>+r.open).concat(o);h=rows.map(r=>+r.high).concat(h);l=rows.map(r=>+r.low).concat(l);c=rows.map(r=>+r.close).concat(c);if(v)v=rows.map(r=>+(r.volume||r.vol||0)).concat(v)}
+ return Object.assign({},F,{t:t,o:o,h:h,l:l,c:c,v:v||F.v})}
 async function begin(startT){ // startT = ms time of first replayed candle
  if(R.starting)return;R.starting=true;
  try{
@@ -2066,7 +2162,7 @@ async function begin(startT){ // startT = ms time of first replayed candle
   R.on=true;document.body.classList.add('replay');document.body.classList.remove('replaypre');
   let k=0;{const a=full.t;let lo=0,hi=a.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(a[m]<=startT)lo=m;else hi=m-1}k=lo}
   const lo0=Math.max(0,k-REPLAY_PAD);
-  R.full=Object.assign({},full,{t:full.t.slice(lo0),o:full.o.slice(lo0),h:full.h.slice(lo0),l:full.l.slice(lo0),c:full.c.slice(lo0)});R.k=k-lo0;
+  R.full=Object.assign({},full,{t:full.t.slice(lo0),o:full.o.slice(lo0),h:full.h.slice(lo0),l:full.l.slice(lo0),c:full.c.slice(lo0),v:full.v?full.v.slice(lo0):undefined});R.k=k-lo0;
   setPicking(false);playUI();showAt(R.k,false);
   toast('Replay started. Space = play/pause, Right = step, R = exit.')
  }finally{R.starting=false}}
@@ -2230,11 +2326,11 @@ window.UIS={open:openSheet,close:closeSheet,tab:setTab,groups:paintGroups,sync:s
 // bar countdown + hideable toolbar
 function cdText(){if(!D||!D.ivMs||(typeof R!=='undefined'&&R&&R.on))return '';const iv=D.ivMs,now=Date.now();let left=Math.floor(now/iv)*iv+iv-now;if(left<0)left=0;const sec=Math.ceil(left/1000),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=sec%60,p=v=>String(v).padStart(2,'0');return h?h+':'+p(m)+':'+p(x):p(m)+':'+p(x)}
 let cdLast='';setInterval(()=>{if(document.hidden)return;const t=cdText();if(t!==cdLast){cdLast=t;try{draw()}catch(e){}}},1000);
-(function(){const K='bx_tb_hidden';const hb=document.createElement('button');hb.id='tbHide';hb.type='button';hb.title='Hide the top toolbar';hb.textContent='\u25B2';
-const sb=document.createElement('button');sb.id='tbShow';sb.type='button';sb.title='Show the toolbar';sb.textContent='\u25BC';
+(function(){const K='bx_tb_hidden';const hb=document.createElement('button');hb.id='tbHide';hb.type='button';hb.title='Hide the top toolbar (U)';hb.textContent='\u25B2';
+const sb=document.createElement('button');sb.id='tbShow';sb.type='button';sb.title='Show the toolbar (U)';sb.textContent='\u25BC';
 const st=document.createElement('style');st.textContent='body.tbh #bar,body.tbh #bar2,body.tbh #rbar{display:none!important}#tbShow{display:none;position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:30;height:18px;min-width:44px;padding:0 14px;border:1px solid #38425a;border-top:0;border-radius:0 0 10px 10px;background:rgba(23,28,38,.85);color:#9fb0cc;font-size:10px;line-height:1;cursor:pointer;opacity:.75}#tbShow:hover{opacity:1}body.tbh #tbShow{display:block}#tbHide{margin-left:auto}';
 document.head.appendChild(st);document.body.appendChild(sb);const b2=document.getElementById('bar2');b2.appendChild(hb);
 function set(v){document.body.classList.toggle('tbh',v);try{localStorage.setItem(K,v?'1':'0')}catch(e){}setTimeout(()=>{try{resize()}catch(e){}},50)}
-hb.onclick=()=>set(true);sb.onclick=()=>set(false);let v=false;try{v=localStorage.getItem(K)==='1'}catch(e){}if(v)document.body.classList.add('tbh');
+hb.onclick=()=>set(true);sb.onclick=()=>set(false);window.tbToggle=()=>set(!document.body.classList.contains('tbh'));let v=false;try{v=localStorage.getItem(K)==='1'}catch(e){}if(v)document.body.classList.add('tbh');
 })();
 </script></body></html>

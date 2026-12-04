@@ -2826,7 +2826,8 @@ function supertrend(h,l,c,p,m){const n=c.length,dir=new Array(n).fill(0),line=ne
 function rsiArr(c,p){const n=c.length,r=new Array(n).fill(NaN);if(n<p+2)return r;let g=0,L=0;for(let i=1;i<=p;i++){const d=c[i]-c[i-1];if(d>0)g+=d;else L-=d}g/=p;L/=p;r[p]=L===0?100:100-100/(1+g/L);
  for(let i=p+1;i<n;i++){const d=c[i]-c[i-1];g=(g*(p-1)+(d>0?d:0))/p;L=(L*(p-1)+(d<0?-d:0))/p;r[i]=L===0?100:100-100/(1+g/L)}return r}
 /* S = {t,h,l,c} signal bars (closed). Rf = {t,h,l,c} reference bars (all, forming bar may be last). Returns {ok,text} */
-function evalCond(cd,S,Rf){const n=S.c.length,L=cd.side==='long',k=Math.max(1,cd.k|0||1),fresh=cd.mode==='fresh';let b=null,desc='';
+function evalCond(cd,S,Rf){if(cd.side!=='both')return evalCond1(cd,S,Rf);const a=evalCond1(Object.assign({},cd,{side:'long'}),S,Rf),b=evalCond1(Object.assign({},cd,{side:'short'}),S,Rf);const r=[a,b].filter(Boolean);return r.length?r.join(' / '):null}
+function evalCond1(cd,S,Rf){const n=S.c.length,L=cd.side==='long',k=Math.max(1,cd.k|0||1),fresh=cd.mode==='fresh';let b=null,desc='';
  const tf=cd.tf;
  if(cd.type==='rsi'){const len=Math.max(2,cd.len|0||14),r=rsiArr(S.c,len),lv=+cd.lvl;if(n<len+3)return null;b=r.map(v=>isNaN(v)?false:(L?v>lv:v<lv));desc='RSI('+len+') '+(L?'above ':'below ')+lv+' on '+tf+' (now '+r[n-1].toFixed(1)+')'}
  else if(cd.type==='stDir'){const p=Math.max(2,cd.atr|0||10),m=+cd.mult||3;if(n<p+3)return null;const st=supertrend(S.h,S.l,S.c,p,m),w=L?1:-1;b=st.dir.map(d=>d===w);desc='Supertrend('+p+','+m+') '+(L?'up':'down')+' on '+tf}
@@ -2863,7 +2864,7 @@ function condHtml(id,t){const o=C[id];
  const sel=(k,arr)=>'<select data-i="'+id+'" data-k="'+k+'">'+arr.map(a=>{const v=Array.isArray(a)?a[0]:a,t=Array.isArray(a)?a[1]:a;return '<option value="'+v+'"'+(v==o[k]?' selected':'')+'>'+t+'</option>'}).join('')+'</select>';
  const num=(k,l,st)=>'<label class="f">'+l+'<input type="number" min="1" '+(st?'step="'+st+'" ':'')+'data-i="'+id+'" data-k="'+k+'" value="'+o[k]+'"></label>';
  const lab=(l,x)=>'<label class="f">'+l+x+'</label>';const T=o.type,two=T==='dc'||T==='st';
- let r2=sel('side',[['long',T==='rsi'?'Above (long)':'Long / above'],['short',T==='rsi'?'Below (short)':'Short / below']])+lab(two?'Close of ':'Timeframe ',sel('tf',TFS))+(two?lab('vs indicator on ',sel('ref',TFS)):'')+
+ let r2=sel('side',[['long',T==='rsi'?'Above (long)':'Long / above'],['short',T==='rsi'?'Below (short)':'Short / below']].concat(T==='rsi'?[]:[['both','Both sides (above or below)']]))+lab(two?'Close of ':'Timeframe ',sel('tf',TFS))+(two?lab('vs indicator on ',sel('ref',TFS)):'')+
   (T==='dc'?num('len','Period'):T==='rsi'?num('len','Period')+num('lvl','Level'):num('atr','ATR')+num('mult','Mult','0.1'))+
   sel('mode',[['fresh','Fresh (just happened)'],['state','Active now']])+(o.mode==='fresh'?num('k','within last bars'):'');
  return '<div class="cond"><div class="t">'+t+'</div><div class="row">'+sel('type',TYPES)+'</div><div class="row">'+r2+'</div></div>'}
@@ -3323,7 +3324,7 @@ function inject(){const ov=document.getElementById('scrov');if(!ov||document.get
  const go=document.getElementById('scrGo');if(!go||!go.parentNode)return;
  const d=document.createElement('div');d.id='tgScan';d.style.cssText='margin:10px 0;padding:8px;border:1px solid #33405a;border-radius:8px;background:#161c28';
  d.innerHTML='<label class="f"><input type="checkbox" id="tgsOn"> Send new matches to Telegram (the Worker scans for you, even when this page is closed)</label>'+
-  '<div class="row"><label class="f">Scan every<select id="tgsEv"><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select></label>'+
+  '<div class="row"><label class="f">Scan every<select id="tgsEv"><option value="5">5 min (small lists, about 20 symbols)</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select></label>'+
   '<label class="f">Do not repeat a symbol for<select id="tgsCo"><option value="1">1 hour</option><option value="4">4 hours</option><option value="12">12 hours</option><option value="24">24 hours</option></select></label>'+
   '<button type="button" id="tgsNow">Run now (test)</button></div><div class="hint" id="tgsMsg"></div>'+
   '<div class="hint">It uses the conditions and list set above (saved on this device and sent to the Worker). The Worker scans a few symbols per minute, so a big list takes several minutes.</div>';

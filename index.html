@@ -3150,6 +3150,9 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const KINDS={ind:'Indicator views',draw:'Drawing views',combo:'Combined views'};
 function capInd(){return ST.inds.map(i=>{const c=clone(i);delete c.id;return c})}
+function dlab(d,i){const nm=d.nm?d.nm+' ':'';const p=d.p||[];const f=x=>{try{return fmt(x)}catch(e){return String(x)}};
+ let t=(DNAME[d.type]||d.type);if(d.type=='hline'&&p[0])t+=' @ '+f(p[0].p);else if(p[0]&&p[1]&&p[0].p!=null&&p[1].p!=null)t+=' '+f(p[0].p)+' to '+f(p[1].p);return nm+t+' #'+(i+1)}
+function mineTxt(){const a=myDraws().filter(d=>!d.hid&&!VH[d.type]);return a.length+' of '+myDraws().length+' drawings visible'+(a.length&&a.length<=8?': '+a.map(d=>dlab(d,myDraws().indexOf(d))).join('; '):'')}
 function gk(l){return 'G:'+String(l.text||'').split('  ')[0].replace(/ [\d.]+deg/,'')}
 function sk_(l){return 'S:'+(l.k||'?')}
 function HK(){V.hk=V.hk||{};return V.hk}
@@ -3208,14 +3211,19 @@ function render(){quick();const P=document.getElementById('vwP');if(!P)return;
   if(window.SKRALL){for(const l of window.SKRALL.lines.concat(window.SKRALL.boxes)){const k=sk_(l);if(!all.includes(k))all.push(k)}}
   const hh=HK()[symKey()]||[];for(const k of hh)if(!all.includes(k))all.push(k);
   h+='<h4>Lines on this chart ('+esc(symKey())+')</h4><div class="vn">Untick a line to hide it. Save a Drawing view to remember it.</div><div id="vwLn" style="max-height:160px;overflow:auto">'+all.map(k=>'<label style="display:block"><input type="checkbox" data-ln="'+esc(k)+'"'+(hh.includes(k)?'':' checked')+'> '+esc(k.slice(2))+' <i style="opacity:.6">'+(k[0]=='G'?'Gann':'SK')+'</i></label>').join('')+'</div>'}
- P.innerHTML=h;P.querySelectorAll('input[data-ln]').forEach(c=>c.onchange=()=>{const sy=symKey(),a=new Set(HK()[sy]||[]);c.checked?a.delete(c.dataset.ln):a.add(c.dataset.ln);HK()[sy]=[...a];V.act={};vsave();try{recompute()}catch(e){}render()});
+
+ {const md=myDraws();h+='<h4>My drawings on this chart ('+esc(symKey())+')</h4><div class="vn">Untick a drawing to hide it (it is not deleted). Then save a Drawing view.</div><div id="vwMd" style="max-height:160px;overflow:auto">'+(md.length?md.map((d,i)=>'<label style="display:block"><input type="checkbox" data-md="'+esc(d.id)+'"'+(d.hid?'':' checked')+'> '+esc(dlab(d,i))+(VH[d.type]?' <i style="opacity:.6">(type hidden)</i>':'')+'</label>').join(''):'<div class="vn">No drawings on this symbol.</div>')+'</div>';
+  h+='<div class="vn" id="vwPrev" style="color:#9fd1ff"><b>Saving now will show:</b> '+esc(mineTxt())+'; SK '+(ST.showSK?'on':'off')+', Gann '+(ST.showGN?'on':'off')+((HK()[symKey()]||[]).length?', '+HK()[symKey()].length+' SK/Gann lines hidden':'')+'</div>'}
+ P.innerHTML=h;P.querySelectorAll('input[data-md]').forEach(c=>c.onchange=()=>{const d=myDraws().find(x=>String(x.id)==c.dataset.md);if(!d)return;d.hid=!c.checked;if(d.hid&&selId==d.id)selId=null;V.act={};vsave();try{save();renderDSel();renderTree();draw()}catch(e){}render()});
+ P.querySelectorAll('input[data-ln]').forEach(c=>c.onchange=()=>{const sy=symKey(),a=new Set(HK()[sy]||[]);c.checked?a.delete(c.dataset.ln):a.add(c.dataset.ln);HK()[sy]=[...a];V.act={};vsave();try{recompute()}catch(e){}render()});
  P.querySelectorAll('input[data-k]').forEach(x=>{if(typed[x.dataset.k])x.value=typed[x.dataset.k]});
  P.querySelector('#vwX').onclick=close;if(window.BXBK)BXBK.mount(P);P.querySelector('#vwAll').onclick=showAll;P.querySelector('#vwBack').onclick=back;
  P.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a,k=b.dataset.k,i=b.dataset.i;
   if(a=='ap')return apply(k,i);
   if(a=='sv'){const inp=P.querySelector('input[data-k="'+k+'"]'),nm=inp.value.trim();if(!nm){inp.focus();try{toast('Type a name first',1)}catch(e){}return}
    const ex=V[k].find(x=>x.name.toLowerCase()==nm.toLowerCase());if(ex){if(!confirm('"'+nm+'" exists. Replace it with the current chart?'))return;Object.assign(ex,mk(k,ex.name),{id:ex.id});V.act[k]=ex.id}
-   else{const t=mk(k,nm);V[k].push(t);V.act[k]=t.id}
+   else{const t=mk(k,nm);const same=V[k].find(x=>JSON.stringify(k=='draw'?[x.sk,x.gn,x.types,x.hid,x.hk]:0)==JSON.stringify(k=='draw'?[t.sk,t.gn,t.types,t.hid,t.hk]:1));
+    if(same&&!confirm('"'+same.name+'" already shows exactly the same drawings and lines. Save "'+nm+'" anyway? (Hide the drawings you do not want first, in the lists below.)'))return;V[k].push(t);V.act[k]=t.id}
    V.act.combo&&k!='combo'&&(V.act.combo=null);vsave();render();try{toast('Saved view: '+nm)}catch(e){}return}
   const t=V[k].find(x=>x.id===i);if(!t)return;
   if(a=='up'){if(!confirm('Replace "'+t.name+'" with what the chart shows now?'))return;Object.assign(t,mk(k,t.name),{id:t.id});vsave();render();try{toast('Updated: '+t.name)}catch(e){}}

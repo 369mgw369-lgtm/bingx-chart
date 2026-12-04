@@ -1895,17 +1895,17 @@ function buildLines(){const L=[];if(!D||R.on)return L;const sym=curSym();
   Q.tps.forEach((t,i)=>{if(+t.price>0){const li={key:'q:t'+i,px:+t.price,label:'',col:'#26a69a',drag:1,k:'qt',i};li.pnl=v=>{const t2=qPnl(v,+t.pct>0?+t.pct:0);return 'TP'+(i+1)+(+t.pct>0?' '+t.pct+'%':'')+(t2?'  '+t2:'')};li.label=li.pnl(li.px);L.push(li)}})}
  if(CS===sym&&CE===T.env){
   const mk=ldj(MK),pq=posQty();
-  CP.forEach(p=>{const u=+p.unrealizedProfit;L.push({key:'p:'+p.positionId,px:+p.avgPrice,label:posDir(p)+' '+Math.abs(+p.positionAmt)+'  PnL '+(isFinite(u)?u.toFixed(2):'?'),col:'#e0a100',drag:0,k:'pos',btn:'SL/TP',pos:p})});
+  CP.forEach(p=>{const u=+p.unrealizedProfit;L.push({key:'p:'+p.positionId,px:+p.avgPrice,label:posDir(p)+' '+Math.abs(+p.positionAmt)+'  PnL '+(isFinite(u)?u.toFixed(2):'?'),col:'#e0a100',drag:0,x:1,k:'pos',btn:'SL/TP',pos:p})});
   CO.forEach(o=>{const c=classify(o),id=String(o.orderId),px=oPx(o,c);if(!(px>0))return;
    if(c==='entry'){L.push({key:'o:'+id,px,label:o.side+' '+(o.type==='LIMIT'?'LIMIT':'STOP')+' '+o.origQty,col:o.side==='BUY'?'#4aa3ff':'#c77dff',drag:1,x:1,k:'oe',o});
-    const m=mk[T.env+':'+id];if(m&&m.sl>0)L.push({key:'a:'+id+':sl',px:+m.sl,label:'SL (on order)',col:'#ef5350',drag:o.type==='LIMIT'?1:0,k:'as',o});if(m&&m.tp>0)L.push({key:'a:'+id+':tp',px:+m.tp,label:'TP (on order)',col:'#26a69a',drag:o.type==='LIMIT'?1:0,k:'at',o})}
+    const at0=attOf(o),m0=mk[T.env+':'+id],m={sl:(m0&&m0.sl>0)?m0.sl:at0.sl,tp:(m0&&m0.tp>0)?m0.tp:at0.tp};const ao=o.type==='LIMIT'?1:0;if(m.sl>0)L.push({key:'a:'+id+':sl',px:+m.sl,label:'SL (on order)',col:'#ef5350',drag:ao,x:1,k:'as',o});if(m.tp>0)L.push({key:'a:'+id+':tp',px:+m.tp,label:'TP (on order)',col:'#26a69a',drag:ao,x:1,k:'at',o})}
    else if(c==='sl'||c==='tp'){const q=+o.origQty,pc=pq>0?Math.round(q/pq*100):null;
    const pp0=CP.find(x=>(posDir(x)==='LONG')===(o.side==='SELL'));
    const li={key:'o:'+id,px,label:'',col:c==='sl'?'#ef5350':'#26a69a',drag:1,x:1,k:'op',c,o};
    li.pnl=v=>{let t=(c==='sl'?'SL ':'TP ')+q+(pc?' ('+pc+'%)':'');if(pp0)t+='  '+pnlTxt(pnlEst(v,q,pp0));return t};
    li.label=li.pnl(px);L.push(li)}
    else L.push({key:'o:'+id,px,label:o.type+' '+o.side+' '+o.origQty,col:'#8a94a8',drag:0,x:1,k:'ox',o})});
-  const pl=ldj(PK);Object.keys(pl).forEach(k=>{const p=pl[k];if(p.sym!==sym||p.env!==T.env)return;if(p.sl>0)L.push({key:'pl:'+k+'s',px:+p.sl,label:'SL (after fill)',col:'#ef5350',drag:0,k:'pl'});(p.tps||[]).forEach((t,i)=>L.push({key:'pl:'+k+'t'+i,px:+t.price,label:'TP'+(i+1)+' '+t.pct+'% (after fill)',col:'#26a69a',drag:0,k:'pl'}))})}
+  const pl=ldj(PK);Object.keys(pl).forEach(k=>{const p=pl[k];if(p.sym!==sym||p.env!==T.env)return;if(p.sl>0)L.push({key:'pl:'+k+'s',px:+p.sl,label:'SL (after fill)',col:'#ef5350',drag:1,x:1,k:'pl',pk:k});(p.tps||[]).forEach((t,i)=>L.push({key:'pl:'+k+'t'+i,px:+t.price,label:'TP'+(i+1)+' '+t.pct+'% (after fill)',col:'#26a69a',drag:1,x:1,k:'pl',pk:k,i}))})}
  if(PP&&PP.sym===sym&&PP.env===T.env){const ppos=PP.pos,ptot=pQty();
   const sameAsEx=(o,px,pct)=>o&&Math.abs(oPx(o,classify(o))-px)<1e-9&&Math.round(+o.origQty/ptot*100)===Math.round(pct);
   if(+PP.sl>0&&!(PP.exS.length===1&&sameAsEx(PP.exS[0],+PP.sl,+PP.slPct||100))){const li={key:'pp:s',px:+PP.sl,label:'',col:'#ef5350',drag:1,k:'pps'};
@@ -1921,7 +1921,7 @@ CT.draw=function(plotW,plotH){hits=[];plusR=null;if(!D||R.on)return;
   ctx.strokeStyle=l.col;ctx.lineWidth=l.drag?1.5:1;ctx.setLineDash(l.k==='pos'?[]:[6,4]);ctx.beginPath();ctx.moveTo(0,Math.round(y)+.5);ctx.lineTo(plotW,Math.round(y)+.5);ctx.stroke();ctx.setLineDash([]);
   const tw=ctx.measureText(l.label).width+10+(l.x?18:0),tx=Math.max(2,plotW-36-tw),r={x:tx,y:y-9,w:tw,h:18};
   ctx.fillStyle=l.col;ctx.fillRect(r.x,r.y,r.w,r.h);ctx.fillStyle='#fff';ctx.fillText(l.label,r.x+5,y+.5);
-  let xb=null;if(l.x){xb={x:r.x+r.w-18,y:r.y,w:18,h:18};ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(xb.x,xb.y,xb.w,xb.h);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText('x',xb.x+9,y+.5);ctx.textAlign='left'}
+  let xb=null;if(l.x){xb={x:r.x+r.w-18,y:r.y,w:18,h:18};ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(xb.x,xb.y,xb.w,xb.h);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(xb.x+5,y-4);ctx.lineTo(xb.x+13,y+4);ctx.moveTo(xb.x+13,y-4);ctx.lineTo(xb.x+5,y+4);ctx.stroke();ctx.textAlign='left';ctx.textAlign='left'}
   let bb=null;if(l.btn){const bw2=ctx.measureText(l.btn).width+12;bb={x:r.x-8-bw2,y:r.y,w:bw2,h:18};ctx.fillStyle='#2b5fd9';ctx.fillRect(bb.x,bb.y,bb.w,bb.h);ctx.fillStyle='#fff';ctx.fillText(l.btn,bb.x+6,y+.5)}
   ctx.fillStyle=l.col;ctx.fillRect(plotW,y-8,AXR,16);ctx.fillStyle='#fff';ctx.fillText(fmt(l.px),plotW+4,y+.5);
   hits.push({l,y,r,xb,bb})}
@@ -1949,7 +1949,7 @@ CT.move=function(e,p){if(!S)return false;
 CT.up=function(e){if(!S)return false;const s=S;S=null;try{cv.releasePointerCapture(e.pointerId)}catch(_){}
  if(s.k==='plus'&&!s.moved)openDraft(pOfY(s.y));
  else if(s.k==='btn'&&!s.moved&&s.h.l.pos)openProt(s.h.l.pos);
- else if(s.k==='x'&&!s.moved)cancelFromChart(s.h.l.o);
+ else if(s.k==='x'&&!s.moved)xClick(s.h.l);
  else if(s.k==='drag'&&s.moved&&s.price>0)commitDrag(s.h.l,s.price);
  drawSoon();return true};
 CT.cancel=function(){S=null;dragV=null};
@@ -1957,7 +1957,10 @@ CT.tap=function(x,y){if(!armed||R.on||!D)return false;if(x>W-AXR||y>Hh-AXB)retur
 // ---- existing orders: move / cancel ----
 function sideOK(l,price){const cur=curPx();if(!(cur>0))return true;
  if(l.k==='op'){const long=l.o.side==='SELL';return l.c==='sl'?(long?price<cur:price>cur):(long?price>cur:price<cur)}return true}
+function attOf(o){const g=v=>{if(!v)return null;try{const j=typeof v==='string'?JSON.parse(v):v;const x=+(j.stopPrice||j.price);return x>0?x:null}catch(_){return null}};return{sl:g(o.stopLoss),tp:g(o.takeProfit)}}
+function plSet(k,fn){const pl=ldj(PK);if(pl[k]){fn(pl[k]);svj(PK,pl)}draw()}
 function commitDrag(l,price){
+ if(l.k==='pl'){plSet(l.pk,p=>{if(l.i===undefined)p.sl=price;else p.tps[l.i].price=price});toast('Planned '+(l.i===undefined?'SL':'TP')+' moved (placed after the fill, nothing sent to BingX yet)');dragV=null;return}
  if(l.k==='qe'||l.k==='qs'||l.k==='qt'||l.k==='pps'||l.k==='ppt')return;
  if(l.k==='op'){const o=l.o,long=o.side==='SELL',old=oPx(o,l.c);
   if(!sideOK(l,price)){toast((l.c==='sl'?'Stop loss':'Take profit')+' is on the wrong side of the price',1);dragV=null;draw();return}
@@ -1965,17 +1968,27 @@ function commitDrag(l,price){
    try{const r=await api({action:'modifyProtect',confirm:true,symbol:o.symbol,orderId:String(o.orderId),stopPrice:price});
     if(r.ok){toast('Moved');msg('Moved '+(l.c==='sl'?'SL':'TP')+' to '+price)}else{msg(errText(r),1);toast('Move failed',1)}}catch(e){msg(e.message,1);toast(e.message,1)}setTimeout(cpoll,700)});return}
  if(l.k==='oe'||l.k==='as'||l.k==='at'){const o=l.o,id=String(o.orderId),m=(ldj(MK)[T.env+':'+id])||{sl:null,tp:null},buy=o.side==='BUY';
-  let np=oPx(o,'entry'),sl=m.sl,tp=m.tp;if(l.k==='oe')np=price;else if(l.k==='as')sl=price;else tp=price;
+  const a0=attOf(o);let np=oPx(o,'entry'),sl=m.sl>0?m.sl:a0.sl,tp=m.tp>0?m.tp:a0.tp;if(l.k==='oe')np=price;else if(l.k==='as')sl=price;else tp=price;
   if(o.type==='STOP_MARKET'&&l.k==='oe'){const cur=curPx();if(buy?np<=cur:np>=cur){toast('A '+o.side+' stop must be '+(buy?'above':'below')+' the price',1);dragV=null;draw();return}}
   if(sl&&(buy?sl>=np:sl<=np)||tp&&(buy?tp<=np:tp>=np)){toast('SL/TP would be on the wrong side of the entry',1);dragV=null;draw();return}
   const rows=[['Move pending order',o.symbol],['Direction',o.side+' '+o.type],['Quantity',o.origQty],['Entry price',oPx(o,'entry')+' -> '+np],['Stop loss',sl||'none'],['Take profit',tp||'none'],['Method','cancel + replace (same qty, leverage unchanged)']];
-  if(!ldj(MK)[T.env+':'+id]&&o.type==='LIMIT')rows.push(['Warning','SL/TP attached to the old order (if any) are not known here and will be dropped']);
+  if(!ldj(MK)[T.env+':'+id]&&!a0.sl&&!a0.tp&&o.type==='LIMIT')rows.push(['Warning','SL/TP attached to the old order (if any) are not known here and will be dropped']);
   ask(rows,'MOVE ORDER '+envTxt(),buy?'BUY':'SELL',async()=>{
-   try{const r=await api({action:'modifyEntry',confirm:true,symbol:o.symbol,orderId:id,price:np,sl:sl||undefined,tp:tp||undefined});
+   try{const r=await api({action:'modifyEntry',confirm:true,symbol:o.symbol,orderId:id,price:np,sl:sl||undefined,tp:tp||undefined});/*sl/tp undefined => worker keeps what BingX reports on the order*/
     if(r.ok){const d=r.data||{},nid=d.newOrderId||(d.newOrderResponse&&d.newOrderResponse.orderId)||(d.newOrder&&(d.newOrder.orderId||d.newOrder.orderID));
      const mk=ldj(MK);delete mk[T.env+':'+id];if(nid&&o.type==='LIMIT')mk[T.env+':'+nid]={sl:sl,tp:tp};svj(MK,mk);
      const pl=ldj(PK);if(pl[T.env+':'+id]){if(nid)pl[T.env+':'+nid]=pl[T.env+':'+id];delete pl[T.env+':'+id];svj(PK,pl)}
      toast('Order moved')}else{msg(errText(r),1);toast('Move failed',1)}}catch(e){msg(e.message,1);toast(e.message,1)}setTimeout(cpoll,700)});return}}
+function xClick(l){if(l.k==='pos'){const p=l.pos;if(R.on){toast('Replay mode is on: trading is disabled',1);return}
+ ask([['Close position',p.symbol],['Side',posDir(p)],['Quantity',Math.abs(+p.positionAmt)],['Price','market'],['PnL now',(+p.unrealizedProfit).toFixed(2)]],'CLOSE POSITION '+envTxt(),'SELL',async()=>{
+  try{const r=await api({action:'close',confirm:true,positionId:String(p.positionId)});
+   if(r.ok){toast('Position closed');msg('Closed')}else{msg(errText(r),1);toast('Close failed',1)}}catch(e){msg(e.message,1);toast(e.message,1)}setTimeout(cpoll,700)});return}
+ if(l.k==='pl'){ask([['Remove planned '+(l.i===undefined?'SL':'TP'+(l.i+1)),'after fill'],['Price',l.px],['Note','Local plan only. Nothing is sent to BingX.']],'REMOVE PLAN','SELL',async()=>{plSet(l.pk,p=>{if(l.i===undefined)p.sl=null;else p.tps.splice(l.i,1)});toast('Removed')});return}
+ if(l.k==='as'||l.k==='at'){const o=l.o,id=String(o.orderId),a=attOf(o),m=ldj(MK)[T.env+':'+id]||{},buy=o.side==='BUY';let sl=m.sl>0?m.sl:a.sl,tp=m.tp>0?m.tp:a.tp;if(l.k==='as')sl=null;else tp=null;
+  ask([['Remove '+(l.k==='as'?'SL':'TP')+' from pending order',o.symbol],['Entry',oPx(o,'entry')],['Stop loss',sl||'none'],['Take profit',tp||'none'],['Method','cancel + replace the pending order (same price and size)']],'REMOVE '+(l.k==='as'?'SL':'TP')+' '+envTxt(),buy?'BUY':'SELL',async()=>{
+   try{const r=await api({action:'modifyEntry',confirm:true,symbol:o.symbol,orderId:id,price:oPx(o,'entry'),sl:sl===null?null:sl,tp:tp===null?null:tp});
+    if(r.ok){const d=r.data||{},nid=d.newOrderId||(d.newOrderResponse&&d.newOrderResponse.orderId)||(d.newOrder&&(d.newOrder.orderId||d.newOrder.orderID));const mk=ldj(MK);delete mk[T.env+':'+id];if(nid)mk[T.env+':'+nid]={sl:sl,tp:tp};svj(MK,mk);toast('Removed')}else{msg(errText(r),1);toast('Failed',1)}}catch(e){msg(e.message,1);toast(e.message,1)}setTimeout(cpoll,700)});return}
+ cancelFromChart(l.o)}
 function cancelFromChart(o){if(!o)return;if(R.on){toast('Replay mode is on: trading is disabled',1);return}
  ask([['Cancel order',o.symbol],['Type',o.type],['Side',o.side+' '+(o.positionSide||'')],['Price',oPx(o,classify(o))],['Quantity',o.origQty],['Order id',o.orderId]],'CANCEL ORDER '+envTxt(),'SELL',async()=>{
   try{const r=await api({action:'cancel',confirm:true,symbol:o.symbol,orderId:String(o.orderId)});

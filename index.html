@@ -216,12 +216,66 @@ body.panels.dk-bottom #dgrip{display:block;left:0;right:0;bottom:var(--ph);heigh
 body.panels.dk-bottom #dgrip::after{top:6px;left:calc(50% - 22px);height:4px;width:44px}
 @media (max-width:640px){#dkR{display:none}body.dk-right #drawer{width:100%}body.dk-right.panels{padding-right:0}#dgrip{height:22px!important}}
 .rawb{white-space:pre-wrap;word-break:break-all;background:#0b0f16;border:1px solid #232c3c;border-radius:8px;padding:8px;font-size:11px;color:#c3d0e4;max-height:300px;overflow:auto;margin:6px 0}
+
+/* ===== symbol dropdown v2 + watchlist strip ===== */
+#bar{z-index:30!important}
+#bar #symw{position:relative;display:inline-block}
+#sres{display:none;position:absolute;left:0;top:calc(100% + 6px);width:min(360px,calc(100vw - 16px));max-height:min(380px,60vh);overflow-y:auto;overflow-x:hidden;background:#141a27;border:1px solid #3a4666;border-radius:10px;z-index:60;padding:4px;box-shadow:0 14px 38px rgba(0,0,0,.65);overscroll-behavior:contain}
+#sres .sr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:7px 10px;border-radius:7px;cursor:pointer;border:0;line-height:1.25}
+#sres .sr:hover{background:#1f2a44}
+#sres .sr.hl{background:#2b5fd9}
+#sres .sr b{grid-column:1;grid-row:1;font-size:13.5px;font-weight:700;color:#eef2fb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sres .sr b mark{background:none;color:#7fb0ff;font-weight:800}
+#sres .sr.hl b mark{color:#fff;text-decoration:underline}
+#sres .sr em{grid-column:2;grid-row:1;font-style:normal;font-size:10.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:#a9b7d3;background:#1d2740;border:1px solid #2f3d5e;border-radius:999px;padding:1px 8px}
+#sres .sr.hl em{background:#1b47a8;border-color:#6f97f5;color:#fff}
+#sres .sr small{grid-column:1/-1;grid-row:2;margin:1px 0 0;font-size:11px;color:#7f8ca3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sres .sr.hl small{color:#d6e2ff}
+#sres small mark{background:none;color:#9cc0ff;font-weight:700}#sres{scrollbar-width:thin;scrollbar-color:#3a4666 #141a27}#sres::-webkit-scrollbar{width:8px}#sres::-webkit-scrollbar-thumb{background:#3a4666;border-radius:4px}#sres::-webkit-scrollbar-track{background:#141a27}
+#sres .sn{padding:10px;color:#9aa5b8;font-size:12.5px}
+#sres .sf{padding:5px 10px 3px;color:#6b7688;font-size:10.5px;border-top:1px solid #222b3f;margin-top:3px}
+#mid{display:flex;flex:1;min-height:240px;min-width:0}
+#mid #wrap{flex:1 1 auto;width:auto;min-width:0;min-height:0}
+#wls{flex:0 0 172px;width:172px;display:flex;flex-direction:column;background:#101620;border-left:1px solid #242c3b;min-height:0}
+body.wls-off #wls{display:none}
+#wls .wh{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 10px;border-bottom:1px solid #242c3b;flex:none}
+#wls .wh b{flex:1;font-size:12px;color:#8fb4ff;letter-spacing:.02em}
+#wls .wh button{height:24px;min-width:24px;padding:0 7px;border-radius:7px;border:1px solid #333d52;background:#1d2433;color:#dbe2ee;font-size:12px;cursor:pointer}
+#wls .wh button:hover{background:#26314a}
+#wls .wl{flex:1;overflow-y:auto;min-height:0}
+#wls .wr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;padding:6px 10px;cursor:pointer;border-bottom:1px solid #182030;line-height:1.25;position:relative}
+#wls .wr:hover{background:#18213a}
+#wls .wr.on{background:#1d2a4a;box-shadow:inset 3px 0 0 #4d7cfe}
+#wls .wr b{font-size:12.5px;color:#e6ebf6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#wls .wr .px{font-size:12.5px;color:#e6ebf6;text-align:right;font-variant-numeric:tabular-nums}
+#wls .wr .ch{grid-column:1/-1;font-size:11px;text-align:right;font-variant-numeric:tabular-nums;color:#9aa5b8}
+#wls .wr .ch.up{color:#26a69a}#wls .wr .ch.dn{color:#ef5350}
+#wls .wr .x{position:absolute;left:auto;right:3px;top:3px;display:none;border:0;background:#2a1c20;color:#ff9a95;border-radius:5px;font-size:11px;padding:0 5px;height:17px;cursor:pointer}
+#wls .wr:hover .x{display:block}
+#wls .wr.fl-up .px{animation:wlU .7s}#wls .wr.fl-dn .px{animation:wlD .7s}
+@keyframes wlU{from{color:#3fe0b3}to{color:#e6ebf6}}@keyframes wlD{from{color:#ff7a74}to{color:#e6ebf6}}
+#wls .wf{flex:none;padding:5px 10px;font-size:10.5px;color:#6b7688;border-top:1px solid #242c3b}
+#wls .we{padding:12px 10px;color:#9aa5b8;font-size:12px}
+@media (max-width:640px){
+ #mid{flex-direction:column}
+ #mid #wrap{order:2;flex:1 1 auto;min-height:200px}
+ #wls{order:1;flex:0 0 auto;width:100%;flex-direction:row;border-left:0;border-bottom:1px solid #242c3b;height:46px}
+ #wls .wh{border-bottom:0;border-right:1px solid #242c3b;padding:4px}
+ #wls .wh b,#wls .wf{display:none}
+ #wls .wh{flex-direction:column;gap:2px}#wls .wh button{height:19px;font-size:11px;padding:0 5px}
+ #wls .wl{display:flex;flex-direction:row;overflow-x:auto;overflow-y:hidden}
+ #wls .wr{flex:0 0 auto;min-width:92px;border-bottom:0;border-right:1px solid #182030;padding:4px 8px}
+ #wls .wr .x{display:none!important}
+ #wls .wl{scrollbar-width:none}#wls .wl::-webkit-scrollbar{display:none}
+ #bar #wlT{width:38px;min-width:38px;padding:0;font-size:0!important}#bar #wlT::after{content:"\2605";font-size:16px;line-height:1}
+}
 </style></head><body>
 <div id="bar">
  <span id="symw"><input id="sym" value="GOLD" autocomplete="off" placeholder="Symbol"><div id="sres"></div></span>
  <select id="tf" title="Timeframe"><option>1m</option><option>5m</option><option selected>15m</option><option>30m</option><option>1h</option><option>4h</option><option>1d</option></select>
  <button id="go" type="button" title="Reload the candles">Refresh</button>
  <button id="pn" type="button" title="Panels: trade, drawings, alerts and settings (P)">Panels</button>
+ <button id="wlT" type="button" title="Show or hide the watchlist strip next to the chart (W)">Watch</button>
  <span id="px" class="note"></span>
 </div>
 <div id="bar2">
@@ -265,7 +319,7 @@ body.panels.dk-bottom #dgrip::after{top:6px;left:calc(50% - 22px);height:4px;wid
  <span class="hint" id="dhint"></span>
 </div>
 <div id="rbar"><b id="rtag">REPLAY</b><button id="rpick" title="Click a candle on the chart to start from it">Pick candle</button><input type="datetime-local" id="rdate" title="Or choose a start date and time"><button id="rgo">Start from date</button><span class="rsep"></span><button id="rback" title="One candle back (Left)">&#9664;|</button><button id="rplay" title="Play / pause (Space)">Play</button><button id="rstep" title="One candle forward (Right)">|&#9654;</button><select id="rspd" title="Speed, candles per second"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="5">5x</option><option value="10">10x</option><option value="25">25x</option></select><button id="rexit" title="Back to live (R)">Exit replay</button><span id="rinfo" class="note"></span></div>
-<div id="wrap"><canvas id="cv"></canvas><div id="abox"></div><div id="amenu"></div></div>
+<div id="mid"><div id="wrap"><canvas id="cv"></canvas><div id="abox"></div><div id="amenu"></div></div><div id="wls" aria-label="Watchlist"></div></div>
 <div id="status">loading...</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="keysov" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
@@ -1474,7 +1528,7 @@ function renderTpl(){const el=$('tplList');if(!el)return;
   const v=inp.value.trim();if(v)t.name=v;save();renderTpl()}})}
 // ===== watchlist =====
 let WQ={},wlBusy=false,wlBoot=false;
-function renderWL(){const el=$('wlList');if(!el)return;const wl=ST.wl||[];
+function renderWL(){renderStrip();const el=$('wlList');if(!el)return;const wl=ST.wl||[];
  if(!wl.length){el.innerHTML='<div class="note">Empty. Load a symbol, then press "Add current symbol".</div>';return}
  let h='';
  for(const w of wl){const q=WQ[w.bx];const px=q&&q.last!=null?fmt(q.last):'-';
@@ -1489,17 +1543,52 @@ function renderWL(){const el=$('wlList');if(!el)return;const wl=ST.wl||[];
   const bx=b.dataset.bx;
   if(b.dataset.a=='del'){ST.wl=(ST.wl||[]).filter(x=>x.bx!=bx);delete WQ[bx];save();renderWL();return}
   const w=(ST.wl||[]).find(x=>x.bx==bx);if(!w)return;$('sym').value=w.label;load()}})}
-async function wlRefresh(){if(wlBusy)return;const wl=ST.wl||[];if(!wl.length)return;wlBusy=true;const msg=$('wlMsg');
- if(msg)msg.textContent='updating...';
- for(const w of wl){try{const rows=await fetchK(w.bx,'1d',2);if(!rows.length)continue;const last=+rows[rows.length-1].close;
-   const prev=rows.length>1?+rows[rows.length-2].close:null;WQ[w.bx]={last:last,pct:prev?(last-prev)/prev*100:null}}catch(e){WQ[w.bx]={err:e.message}}}
- wlBusy=false;if(msg)msg.textContent='prices updated '+new Date().toLocaleTimeString();renderWL()}
+let WUI={show:true,sec:5};try{Object.assign(WUI,JSON.parse(localStorage.getItem('bx_wl_ui')||'{}'))}catch(e){}
+function wlUiSave(){try{localStorage.setItem('bx_wl_ui',JSON.stringify(WUI))}catch(e){}}
+let wlTimer=null,wlFails=0,wlSlow=0,wlPrev={};
+async function wlTickers(){const p=proxyPrefix();if(!p)throw new Error('no proxy');
+ const r=await fetch(p+encodeURIComponent('https://open-api.bingx.com/openApi/swap/v2/quote/ticker'));
+ if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();const L=Array.isArray(d.data)?d.data:(d.data?[d.data]:[]);
+ const m={};for(const x of L){if(!x||!x.symbol)continue;const last=+(x.lastPrice!=null?x.lastPrice:x.price);if(!isFinite(last)||last<=0)continue;
+  const pc=x.priceChangePercent!=null?parseFloat(String(x.priceChangePercent).replace('%','')):null;m[x.symbol]={last:last,pct:isFinite(pc)?pc:null}}
+ return m}
+async function wlRefresh(force){if(wlBusy)return;const wl=ST.wl||[];if(!wl.length)return;wlBusy=true;const msg=$('wlMsg');
+ if(msg&&force)msg.textContent='updating...';let got=0,miss=[];
+ try{const m=await wlTickers();for(const w of wl){const q=m[w.bx];if(q){wlPrev[w.bx]=WQ[w.bx]&&WQ[w.bx].last;WQ[w.bx]=q;got++}else miss.push(w)}wlFails=0}
+ catch(e){miss=wl.slice();wlFails++}
+ /* fallback for symbols the batch call did not return: daily candles, one by one, at most every 30 s */
+ if(miss.length&&(force||Date.now()-wlSlow>30000)){wlSlow=Date.now();
+  for(const w of miss){try{const rows=await fetchK(w.bx,'1d',2);if(!rows.length)continue;const last=+rows[rows.length-1].close;
+   const prev=rows.length>1?+rows[rows.length-2].close:null;wlPrev[w.bx]=WQ[w.bx]&&WQ[w.bx].last;WQ[w.bx]={last:last,pct:prev?(last-prev)/prev*100:null};got++}catch(e){if(!WQ[w.bx])WQ[w.bx]={err:e.message}}}}
+ wlBusy=false;WUI.at=Date.now();if(msg)msg.textContent=got?'prices updated '+new Date().toLocaleTimeString():'no prices received';renderWL()}
+function wlSched(){clearTimeout(wlTimer);wlTimer=null;if(!(ST.wl||[]).length)return;
+ let d=Math.max(3,+WUI.sec||5)*1000;if(wlFails>0)d=Math.min(60000,d*Math.pow(2,Math.min(wlFails,4)));
+ wlTimer=setTimeout(async()=>{wlTimer=null;if(!document.hidden&&(WUI.show||($('wlD')&&$('wlD').open)))await wlRefresh();wlSched()},d)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(ST.wl||[]).length){clearTimeout(wlTimer);wlTimer=null;wlRefresh().then(wlSched)}});
+function wlPickSym(w){$('sym').value=w.label;load()}
+function renderStrip(){const el=$('wls');if(!el)return;document.body.classList.toggle('wls-off',!WUI.show);$('wlT').classList.toggle('on',!!WUI.show);if(!WUI.show)return;
+ const wl=ST.wl||[];
+ let h='<div class="wh"><b>Watchlist</b><button type="button" id="wsA" title="Add the symbol on the chart">+</button><button type="button" id="wsH" title="Hide the watchlist">&times;</button></div><div class="wl">';
+ if(!wl.length)h+='<div class="we">Empty. Open a symbol and press +.</div>';
+ for(const w of wl){const q=WQ[w.bx]||{};const px=q.last!=null?fmt(q.last):'-';let ch='',cc='';
+  if(q.pct!=null){ch=(q.pct>0?'+':'')+q.pct.toFixed(2)+'%';cc=q.pct>0?'up':q.pct<0?'dn':''}else if(q.err)ch='no data';
+  const pv=wlPrev[w.bx],fl=(pv!=null&&q.last!=null&&q.last!==pv)?(q.last>pv?' fl-up':' fl-dn'):'';
+  h+='<div class="wr'+(D&&D.bx==w.bx?' on':'')+fl+'" data-bx="'+w.bx+'" title="Open '+w.label+'"><b>'+w.label+'</b><span class="px">'+px+'</span><span class="ch '+cc+'">'+ch+'</span><button class="x" type="button" data-x="'+w.bx+'" title="Remove">&times;</button></div>'}
+ h+='</div><div class="wf">auto every '+(+WUI.sec||5)+'s'+(WUI.at?' | '+new Date(WUI.at).toLocaleTimeString():'')+'</div>';
+ el.innerHTML=h;wlPrev={};
+ el.querySelectorAll('.wr').forEach(r=>r.onclick=e=>{const bx=r.dataset.bx;
+  if(e.target.dataset.x){ST.wl=(ST.wl||[]).filter(x=>x.bx!=bx);delete WQ[bx];save();renderWL();return}
+  const w=(ST.wl||[]).find(x=>x.bx==bx);if(w)wlPickSym(w)});
+ $('wsA').onclick=()=>{wlAdd();wlSched()};$('wsH').onclick=()=>wlShow(false)}
+function wlShow(on){WUI.show=on;wlUiSave();renderStrip();setTimeout(()=>dispatchEvent(new Event('resize')),30);if(on){wlRefresh().then(wlSched)}}
+$('wlT').onclick=()=>wlShow(!WUI.show);
+addEventListener('keydown',e=>{if((e.key=='w'||e.key=='W')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||'')){wlShow(!WUI.show)}});
 function wlAdd(){const label=D?D.label:($('sym').value||'').trim().toUpperCase(),bx=D?D.bx:null,msg=$('wlMsg');
  if(!label||!bx){if(msg)msg.textContent='Load a symbol first';return}
  ST.wl=ST.wl||[];if(ST.wl.some(x=>x.bx==bx)){if(msg)msg.textContent=label+' is already in the list';return}
- ST.wl.push({label:label,bx:bx});save();renderWL();if(msg)msg.textContent='added '+label;wlRefresh()}
-$('wlAdd').onclick=wlAdd;$('wlRef').onclick=()=>wlRefresh();
-$('wlD').addEventListener('toggle',()=>{if($('wlD').open)wlRefresh()});
+ ST.wl.push({label:label,bx:bx});save();renderWL();if(msg)msg.textContent='added '+label;wlRefresh(true);toast('Added '+label+' to the watchlist')}
+$('wlAdd').onclick=()=>{wlAdd();wlSched()};$('wlRef').onclick=()=>wlRefresh(true);
+$('wlD').addEventListener('toggle',()=>{if($('wlD').open)wlRefresh(true)});setTimeout(()=>{renderStrip();wlRefresh().then(wlSched)},900);
 $('tplSave').onclick=()=>{const d=myDraws().find(x=>x.id==selId),m=$('tplMsg');
  if(!d){if(m)m.textContent='Select a drawing first';return}
  const t=tplFromDrawing(d,$('tplName').value.trim());ST.dTpl=ST.dTpl||[];ST.dTpl.push(t);save();$('tplName').value='';
@@ -1689,16 +1778,29 @@ async function loadSyms(){let c=null;try{c=JSON.parse(localStorage.getItem('bx_s
   const list=(d.data||[]).map(x=>x.symbol).filter(Boolean);if(list.length){SYMS=list;localStorage.setItem('bx_syms',JSON.stringify({ts:Date.now(),list}))}}catch(e){}
  if(!SYMS.length)SYMS=FB}
 function kind(s){return /^NCSK/.test(s)?'stock':/^NCCO/.test(s)?'commodity':/^NCFX/.test(s)?'forex':/^NCSI/.test(s)?'index':'crypto'}
-function showRes(q){const box=$('sres');q=q.trim().toUpperCase();if(!SYMS.length||!q){box.style.display='none';return}
- const m=SYMS.filter(s=>s.includes(q)||friendly(s).includes(q)).sort((a,b)=>{const fa=friendly(a),fb=friendly(b);return (fa.startsWith(q)?0:1)-(fb.startsWith(q)?0:1)||a.length-b.length}).slice(0,40);
- box.innerHTML='';if(!m.length){box.innerHTML='<div>No match ('+SYMS.length+' symbols searched)</div>';box.style.display='block';return}
- for(const s of m){const d=document.createElement('div');d.innerHTML=friendly(s)+'<small>'+kind(s)+' | '+s+'</small>';d.onmousedown=e=>{e.preventDefault();pick(s)};box.appendChild(d)}
- box.style.display='block'}
-function pick(s){const f=friendly(s).toUpperCase();if(f!==s&&!ALIAS[f]){PICKS[f]=s;try{localStorage.setItem('bx_picks',JSON.stringify(PICKS))}catch(e){}}$('sym').value=f;$('sres').style.display='none';$('sym').blur();load()}
+let SRI=-1,SRM=[];
+function hiTxt(t,q){const i=t.toUpperCase().indexOf(q);if(i<0)return escH(t);return escH(t.slice(0,i))+'<mark>'+escH(t.slice(i,i+q.length))+'</mark>'+escH(t.slice(i+q.length))}
+function escH(x){return String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function srOpen(){return $('sres').style.display=='block'}
+function srHl(i){const rows=$('sres').querySelectorAll('.sr');if(!rows.length)return;SRI=(i+rows.length)%rows.length;rows.forEach((r,k)=>r.classList.toggle('hl',k==SRI));rows[SRI].scrollIntoView({block:'nearest'})}
+function showRes(q){const box=$('sres');q=q.trim().toUpperCase();SRI=-1;if(!SYMS.length||!q){box.style.display='none';return}
+ const rank=s=>{const f=friendly(s);return f==q?0:f.startsWith(q)?1:s.startsWith(q)?2:3};
+ const all=SYMS.filter(s=>s.includes(q)||friendly(s).includes(q)).sort((a,b)=>rank(a)-rank(b)||friendly(a).length-friendly(b).length||a.localeCompare(b));
+ SRM=all.slice(0,30);
+ if(!SRM.length){box.innerHTML='<div class="sn">No match for "'+escH(q)+'" ('+SYMS.length+' symbols searched)</div>';box.style.display='block';return}
+ let h='';SRM.forEach((s,i)=>{h+='<div class="sr" data-i="'+i+'" role="option"><b>'+hiTxt(friendly(s),q)+'</b><em>'+kind(s)+'</em><small>'+hiTxt(s,q)+'</small></div>'});
+ h+='<div class="sf">'+(all.length>30?'Showing 30 of '+all.length+'. Type more to narrow. ':'')+'Arrows to move, Enter to open, Esc to close</div>';
+ box.innerHTML=h;box.style.display='block';
+ box.querySelectorAll('.sr').forEach(r=>{r.onmousedown=e=>{e.preventDefault();pick(SRM[+r.dataset.i])};r.onmousemove=()=>{if(SRI!=+r.dataset.i)srHl(+r.dataset.i)}})}
+function pick(s){const f=friendly(s).toUpperCase();if(f!==s&&!ALIAS[f]){PICKS[f]=s;try{localStorage.setItem('bx_picks',JSON.stringify(PICKS))}catch(e){}}$('sym').value=f;$('sres').style.display='none';SRI=-1;$('sym').blur();load()}
 $('sym').addEventListener('input',()=>showRes($('sym').value));
 $('sym').addEventListener('focus',()=>{$('sym').select()});
-$('sym').addEventListener('blur',()=>setTimeout(()=>$('sres').style.display='none',150));
-$('sym').addEventListener('keydown',e=>{if(e.key=='Enter'){const f=$('sres').firstChild;if($('sres').style.display=='block'&&f&&f.onmousedown&&!SYMS.includes($('sym').value.trim().toUpperCase())){f.onmousedown({preventDefault(){}});e.stopImmediatePropagation()}}},true);
+$('sym').addEventListener('blur',()=>setTimeout(()=>{$('sres').style.display='none';SRI=-1},150));
+$('sym').addEventListener('keydown',e=>{
+ if(e.key=='ArrowDown'||e.key=='ArrowUp'){if(!srOpen())showRes($('sym').value);if(srOpen()){e.preventDefault();srHl(SRI<0?(e.key=='ArrowDown'?0:-1):SRI+(e.key=='ArrowDown'?1:-1))}return}
+ if(e.key=='Escape'){if(srOpen()){$('sres').style.display='none';SRI=-1;e.stopImmediatePropagation()}return}
+ if(e.key=='Enter'&&srOpen()&&SRM.length){if(SRI>=0){pick(SRM[SRI]);e.preventDefault();e.stopImmediatePropagation()}
+  else if(!SYMS.includes($('sym').value.trim().toUpperCase())){pick(SRM[0]);e.preventDefault();e.stopImmediatePropagation()}}},true);
 loadSyms();
 $('dhint').textContent=HINTS.cur;
 resize();renderTree();renderDSel();renderWL();renderAlerts();renderTpl();load();

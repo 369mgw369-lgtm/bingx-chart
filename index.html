@@ -540,16 +540,16 @@ function runSK(D,S){
     st=2;vC=dir==1?high:low;iC=bi;bxW=null;
     const col=dir==1?BUY:SELL;
     const bzA=retP(v0,vA,S.zLo),bzB=retP(v0,vA,S.zHi);
-    bxB=nb({x1:iA,x2:bi+5,top:Math.max(bzA,bzB),bot:Math.min(bzA,bzB),border:col,bg:col+'26'});
+    bxB=nb({k:'Entry zone',x1:iA,x2:bi+5,top:Math.max(bzA,bzB),bot:Math.min(bzA,bzB),border:col,bg:col+'26'});
     const czA=extP(v0,vA,vB,S.cLo),czB=extP(v0,vA,vB,S.cHi);
     chainBoxes=[];tpIdx=1;tpLoP=czA;tpHiP=czB;baseP=v0;legL=vA-v0;pullX=null;
-    bxC=nb({x1:iB,x2:bi+15,top:Math.max(czA,czB),bot:Math.min(czA,czB),border:YEL,bg:YEL+'26',text:S.tpPrefix+'1',tcol:YEL});
+    bxC=nb({k:'TP1 box',x1:iB,x2:bi+15,top:Math.max(czA,czB),bot:Math.min(czA,czB),border:YEL,bg:YEL+'26',text:S.tpPrefix+'1',tcol:YEL});
     chainBoxes.push(bxC);
-    lnOA=nl({x1:i0,y1:v0,x2:iA,y2:vA,col:col,w:2});
-    lnAB=nl({x1:iA,y1:vA,x2:iB,y2:vB,col:col,w:2});
-    lnBC=nl({x1:iB,y1:vB,x2:bi,y2:vC,col:col,w:2,dash:[6,4]});
+    lnOA=nl({k:'0-A',x1:i0,y1:v0,x2:iA,y2:vA,col:col,w:2});
+    lnAB=nl({k:'A-B',x1:iA,y1:vA,x2:iB,y2:vB,col:col,w:2});
+    lnBC=nl({k:'B-C',x1:iB,y1:vB,x2:bi,y2:vC,col:col,w:2,dash:[6,4]});
     const stopBase=S.stopRef=='B'?vB:v0,stopP=stopBase-dir*atr*S.atrMult;
-    lnStop=nl({x1:iB,y1:stopP,x2:bi+15,y2:stopP,col:GRY,w:1,dash:[2,3]});
+    lnStop=nl({k:'Stop',x1:iB,y1:stopP,x2:bi+15,y2:stopP,col:GRY,w:1,dash:[2,3]});
     nlb({x:i0,y:v0,text:'0',up:dir==1,col:col,tc:'#fff'});
     nlb({x:iA,y:vA,text:'A',up:dir!=1,col:col,tc:'#fff'});
     let retB=(vA-vB)/(vA-v0);if(dir==-1)retB=(vB-vA)/(v0-vA);
@@ -561,7 +561,7 @@ function runSK(D,S){
      for(const l of fibLines)l.dead=true;fibLines=[];
      for(const r of [0.382,0.5,0.559,0.618,0.667,0.786,0.882]){
       const isEntry=r==0.5||r==0.618||r==0.667||(r==0.559&&S.use559);
-      fibLines.push(nl({x1:iA,y1:retP(v0,vA,r),x2:bi+5,y2:retP(v0,vA,r),col:col+(isEntry?'cc':'4d'),w:1,dash:isEntry?null:[2,3]}));
+      fibLines.push(nl({k:'Fib',x1:iA,y1:retP(v0,vA,r),x2:bi+5,y2:retP(v0,vA,r),col:col+(isEntry?'cc':'4d'),w:1,dash:isEntry?null:[2,3]}));
      }}
    }}
   if((st==2||st==3)&&bi>iC){
@@ -587,12 +587,12 @@ function runSK(D,S){
       const pX=dir==1?Math.max(pullX,v0):Math.min(pullX,v0);
       tpIdx++;const nLo=pX+S.tpRatLo*legL,nHi=pX+S.tpRatHi*legL;
       tpLoP=nLo;tpHiP=nHi;baseP=pX;bxW=null;
-      bxC=nb({x1:bi,x2:bi+15,top:Math.max(nLo,nHi),bot:Math.min(nLo,nHi),border:YEL,bg:YEL+'26',text:S.tpPrefix+tpIdx,tcol:YEL});
+      bxC=nb({k:'TP box',x1:bi,x2:bi+15,top:Math.max(nLo,nHi),bot:Math.min(nLo,nHi),border:YEL,bg:YEL+'26',text:S.tpPrefix+tpIdx,tcol:YEL});
       chainBoxes.push(bxC);st=2;
      }}
     if(st==3){
      const wA=retP(baseP,vC,S.zLo),wB=retP(baseP,vC,S.zHi);
-     if(bxW===null){bxW=nb({x1:iC,x2:bi+5,top:Math.max(wA,wB),bot:Math.min(wA,wB),border:ORG,bg:ORG+'26',text:S.wclPrefix+tpIdx,tcol:ORG});chainBoxes.push(bxW)}
+     if(bxW===null){bxW=nb({k:'WCL box',x1:iC,x2:bi+5,top:Math.max(wA,wB),bot:Math.min(wA,wB),border:ORG,bg:ORG+'26',text:S.wclPrefix+tpIdx,tcol:ORG});chainBoxes.push(bxW)}
      else{bxW.top=Math.max(wA,wB);bxW.bot=Math.min(wA,wB);bxW.x2=bi+1}
      const done=dir==1?close<Math.min(wA,wB):close>Math.max(wA,wB);
      let promoted=false;
@@ -886,6 +886,7 @@ function recompute(){if(!D)return;const t0=performance.now();
  SKR=ST.showSK?runSK(D,ST.cfg):null;
  const keys=[D.label,D.bx.replace(/-USDT$/,''),D.label+'USDT',friendly(D.bx),D.bx.replace(/^NC(SK|CO|FX|SI)/,'').replace(/2USD-USDT$/,'').replace(/-USDT$/,'')];if(ALIAS[D.label]){keys.push('GOLD','XAUUSD','XAU')}
  GNR=ST.showGN?runGann(D,ST.cfg,keys):null;
+ window.GNRALL=GNR;window.SKRALL=SKR;try{if(window.VFILT)VFILT()}catch(e){}
  IR=computeInds();
  renderInfo();draw();$('status').title='compute '+Math.round(performance.now()-t0)+' ms'}
 function renderInfo(){const el=$('info');if(!GNR){el.innerHTML='';return}const i=GNR.info;let h='<table class="t">';
@@ -3141,7 +3142,7 @@ loadDisp();
 (function(){
 const KEY='bx_views_v1',DT=['trend','hline','rect','fib','chan'],DL={trend:'Trend lines',hline:'Horizontal lines',rect:'Boxes',fib:'Fibs',chan:'Channels'};
 let V={ind:[],draw:[],combo:[],act:{},vh:{}};
-try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&typeof o=='object'){for(const k of['ind','draw','combo'])if(Array.isArray(o[k]))V[k]=o[k];if(o.act)V.act=o.act;if(o.prev)V.prev=o.prev;if(o.vh)V.vh=o.vh}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&typeof o=='object'){for(const k of['ind','draw','combo'])if(Array.isArray(o[k]))V[k]=o[k];if(o.act)V.act=o.act;if(o.prev)V.prev=o.prev;if(o.vh)V.vh=o.vh;if(o.hk&&typeof o.hk=='object')V.hk=o.hk}}catch(e){}
 VH=V.vh||{};V.vh=VH;
 function vsave(){try{localStorage.setItem(KEY,JSON.stringify(V))}catch(e){try{toast('Views could not be saved (browser storage full?)',1)}catch(e2){}}}
 const sig=i=>[i.type,i.period||'',i.mult==null?'':i.mult,i.itf||'',i.anchor||'',i.type=='js'?(i.code||''):'' ].join('|');
@@ -3149,8 +3150,14 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const KINDS={ind:'Indicator views',draw:'Drawing views',combo:'Combined views'};
 function capInd(){return ST.inds.map(i=>{const c=clone(i);delete c.id;return c})}
+function gk(l){return 'G:'+String(l.text||'').split('  ')[0].replace(/ [\d.]+deg/,'')}
+function sk_(l){return 'S:'+(l.k||'?')}
+function HK(){V.hk=V.hk||{};return V.hk}
 function capDraw(){const sk=symKey(),hid=(ST.draws[sk]||[]).filter(d=>d.hid).map(d=>d.id);
- return{sk:!!ST.showSK,gn:!!ST.showGN,types:DT.filter(t=>VH[t]),sym:sk,hid:hid}}
+ return{sk:!!ST.showSK,gn:!!ST.showGN,types:DT.filter(t=>VH[t]),sym:sk,hid:hid,hk:(HK()[sk]||[]).slice()}}
+window.VFILT=function(){const h=HK()[symKey()]||[];if(!h.length)return;const H=new Set(h);
+ if(window.GNRALL){const g=window.GNRALL;GNR=Object.assign({},g,{lines:g.lines.filter(l=>!H.has(gk(l)))})}
+ if(window.SKRALL){const k=window.SKRALL;SKR=Object.assign({},k,{lines:k.lines.filter(l=>!H.has(sk_(l))),boxes:k.boxes.filter(l=>!H.has(sk_(l)))})}};
 function applyInd(t){let n=0,add=0;const left=t.inds.map(x=>({x:x,sg:sig(x)}));
  for(const ind of ST.inds){const k=left.findIndex(q=>q.sg==sig(ind));
   if(k>=0){ind.off=!!left[k].x.off;left.splice(k,1)}else ind.off=true;n++}
@@ -3158,6 +3165,7 @@ function applyInd(t){let n=0,add=0;const left=t.inds.map(x=>({x:x,sg:sig(x)}));
  return add}
 function applyDraw(t){VH={};for(const x of t.types||[])VH[x]=true;V.vh=VH;
  ST.showSK=!!t.sk;ST.showGN=!!t.gn;
+ {const sy=symKey();HK()[sy]=(t.hk||[]).slice()}
  const a=ST.draws[t.sym];if(a)for(const d of a)d.hid=(t.hid||[]).indexOf(d.id)>=0;
  for(const[id,k]of[['tSK','showSK'],['tGN','showGN']]){const b=document.getElementById(id);if(b)b.classList.toggle('on',!!ST[k])}
  if(typeof selId!=='undefined'&&selId){const d=myDraws().find(q=>q.id===selId);if(d&&(d.hid||VH[d.type]))selId=null}}
@@ -3170,13 +3178,13 @@ function apply(kind,id){const t=V[kind].find(x=>x.id===id);if(!t)return;let msg=
  if(kind=='combo')applyDraw(t.dr);
  V.act[kind]=id;if(kind=='combo'){V.act.ind=null;V.act.draw=null}else V.act.combo=null;
  vsave();refresh();render();try{toast('View: '+t.name+msg)}catch(e){}}
-function showAll(){VH={};V.vh=VH;for(const k in ST.draws)for(const d of ST.draws[k])d.hid=false;for(const i of ST.inds)i.off=false;ST.showSK=true;ST.showGN=true;
+function showAll(){VH={};V.vh=VH;V.hk={};for(const k in ST.draws)for(const d of ST.draws[k])d.hid=false;for(const i of ST.inds)i.off=false;ST.showSK=true;ST.showGN=true;
  for(const id of['tSK','tGN']){const b=document.getElementById(id);if(b)b.classList.add('on')}
  V.act={};vsave();refresh();render();try{toast('Everything visible again')}catch(e){}}
 function mk(kind,name){const t={id:nid(),name:name};
  if(kind=='ind')t.inds=capInd();else if(kind=='draw')Object.assign(t,capDraw());else{t.ind=capInd();t.dr=capDraw()}return t}
 function dsc(kind,t){const ci=a=>{const on=a.filter(i=>!i.off).length;return on+' of '+a.length+' indicators on'};
- const cd=d=>(d.sk?'SK ':'')+(d.gn?'Gann ':'')+(d.types.length?'| hidden: '+d.types.map(x=>DL[x]).join(', '):'')+(d.hid.length?' | '+d.hid.length+' single hidden':'');
+ const cd=d=>(d.sk?'SK ':'')+(d.gn?'Gann ':'')+(d.types.length?'| hidden: '+d.types.map(x=>DL[x]).join(', '):'')+(d.hid.length?' | '+d.hid.length+' single hidden':'')+((d.hk||[]).length?' | '+d.hk.length+' lines hidden ('+d.hk.slice(0,6).map(x=>x.slice(2)).join(', ')+')':'');
  return kind=='ind'?ci(t.inds):kind=='draw'?cd(t):ci(t.ind)+' ; '+cd(t.dr)}
 function quick(){const S=document.getElementById('vwS'),B=document.getElementById('vwBk');if(!S)return;let h='<option value="">View...</option>';
  for(const k of['combo','ind','draw']){if(!V[k].length)continue;h+='<optgroup label="'+(k=='combo'?'Combined':k=='ind'?'Indicators':'Drawings')+'">'+V[k].map(t=>'<option value="'+k+':'+t.id+'"'+(V.act[k]===t.id?' selected':'')+'>'+esc(t.name)+'</option>').join('')+'</optgroup>'}
@@ -3192,9 +3200,16 @@ function render(){quick();const P=document.getElementById('vwP');if(!P)return;
   for(const t of V[kind])h+='<div class="vr"><button class="ap'+(V.act[kind]===t.id?' act':'')+'" data-a="ap" data-k="'+kind+'" data-i="'+t.id+'" title="'+esc(dsc(kind,t))+'">'+esc(t.name)+'</button>'+
    '<button class="sm" data-a="up" data-k="'+kind+'" data-i="'+t.id+'" title="Replace this view with what the chart shows now">Update</button>'+
    '<button class="sm" data-a="rn" data-k="'+kind+'" data-i="'+t.id+'" title="Rename">Rename</button>'+
-   '<button class="sm" data-a="dl" data-k="'+kind+'" data-i="'+t.id+'" title="Delete this view template only (not your drawings)">Delete</button></div>';
+   '<button class="sm" data-a="dl" data-k="'+kind+'" data-i="'+t.id+'" title="Delete this view template only (not your drawings)">Delete</button></div><div class="vn" style="margin:-2px 0 4px 6px;font-size:11px">'+esc(dsc(kind,t))+'</div>';
   h+='<div class="vsv"><input type="text" data-k="'+kind+'" placeholder="'+(kind=='ind'?'name, saves current indicators':kind=='draw'?'name, saves current drawing layers':'name, saves both')+'" maxlength="40"><button data-a="sv" data-k="'+kind+'" type="button">Save</button></div>'}
- P.innerHTML=h;P.querySelectorAll('input[data-k]').forEach(x=>{if(typed[x.dataset.k])x.value=typed[x.dataset.k]});
+ {const an=['combo','ind','draw'].map(k=>{const t=V[k].find(x=>x.id===V.act[k]);return t?t.name:null}).filter(Boolean);
+  h=h.replace('<h4>Indicator views','<div class="vn" id="vwAct"><b>Active view:</b> '+(an.length?esc(an.join(' + ')):'none (custom)')+'</div><h4>Indicator views');
+  const all=[];if(window.GNRALL)for(const l of window.GNRALL.lines){const k=gk(l);if(!all.includes(k))all.push(k)}
+  if(window.SKRALL){for(const l of window.SKRALL.lines.concat(window.SKRALL.boxes)){const k=sk_(l);if(!all.includes(k))all.push(k)}}
+  const hh=HK()[symKey()]||[];for(const k of hh)if(!all.includes(k))all.push(k);
+  h+='<h4>Lines on this chart ('+esc(symKey())+')</h4><div class="vn">Untick a line to hide it. Save a Drawing view to remember it.</div><div id="vwLn" style="max-height:160px;overflow:auto">'+all.map(k=>'<label style="display:block"><input type="checkbox" data-ln="'+esc(k)+'"'+(hh.includes(k)?'':' checked')+'> '+esc(k.slice(2))+' <i style="opacity:.6">'+(k[0]=='G'?'Gann':'SK')+'</i></label>').join('')+'</div>'}
+ P.innerHTML=h;P.querySelectorAll('input[data-ln]').forEach(c=>c.onchange=()=>{const sy=symKey(),a=new Set(HK()[sy]||[]);c.checked?a.delete(c.dataset.ln):a.add(c.dataset.ln);HK()[sy]=[...a];V.act={};vsave();try{recompute()}catch(e){}render()});
+ P.querySelectorAll('input[data-k]').forEach(x=>{if(typed[x.dataset.k])x.value=typed[x.dataset.k]});
  P.querySelector('#vwX').onclick=close;if(window.BXBK)BXBK.mount(P);P.querySelector('#vwAll').onclick=showAll;P.querySelector('#vwBack').onclick=back;
  P.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a,k=b.dataset.k,i=b.dataset.i;
   if(a=='ap')return apply(k,i);
@@ -3213,7 +3228,7 @@ document.getElementById('vwB').onclick=()=>{document.getElementById('vwP').class
 document.addEventListener('pointerdown',e=>{const P=document.getElementById('vwP');if(P.classList.contains('on')&&!e.target.closest('#vwP,#vwB'))close()},true);
 document.addEventListener('keydown',e=>{if(e.key=='Escape')close()});
 document.getElementById('vwS').onchange=function(){const v=this.value;if(!v)return;const i=v.indexOf(':');apply(v.slice(0,i),v.slice(i+1))};document.getElementById('vwBk').onclick=back;quick();
-window.VIEWS={close:close,back:back,snap:snap,apply:apply,state:()=>V,open:open,render:render};
+window.VIEWS={hk:()=>HK()[symKey()]||[],close:close,back:back,snap:snap,apply:apply,state:()=>V,open:open,render:render};
 try{draw()}catch(e){}
 })();
 </script>

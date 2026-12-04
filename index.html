@@ -194,6 +194,7 @@ kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bott
  #status{font-size:11px;padding:3px 6px}
 }
 
+.jt{width:100%;border-collapse:collapse;font-size:12px}.jt td{padding:2px 6px;border-bottom:1px solid #1f2634}#cD label{display:block;color:#9aa5b8;font-size:11px}#cD input,#cD select{width:100%;box-sizing:border-box}
 </style></head><body>
 <div id="bar">
  <span id="symw"><input id="sym" value="GOLD" autocomplete="off" placeholder="Symbol"><div id="sres"></div></span>
@@ -284,6 +285,8 @@ kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bott
  <button class="dt" type="button" data-t="draw">Draw</button>
  <button class="dt" type="button" data-t="objects">Objects</button>
  <button class="dt" type="button" data-t="alerts">Alerts</button>
+ <button class="dt" type="button" data-t="calc">Calc</button>
+ <button class="dt" type="button" data-t="journal">Journal</button>
  <button class="dt" type="button" data-t="watch">Watch</button>
  <button class="dt" type="button" data-t="settings">Settings</button>
 </div></div>
@@ -306,8 +309,33 @@ kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bott
 <div id="trMsg" class="note"></div>
 <h4 style="color:#8fb4ff;margin:12px 0 0">Open positions <button id="trRef" type="button" style="padding:2px 8px;font-size:12px">Refresh</button></h4>
 <div id="trPos"><div class="note">Not loaded</div></div>
+<h4 style="color:#8fb4ff;margin:12px 0 0">Recent fills and fees <button id="trFillB" type="button" style="padding:2px 8px;font-size:12px">Load</button></h4>
+<div id="trFills"><div class="note">Shows the real fee BingX charged on each fill of this symbol (last 3 days).</div></div>
 <div class="note">Orders go through your Cloudflare Worker, which holds the BingX key. Every order and every close asks you to confirm first. The first time you use LIVE, check the Worker has ALLOW_LIVE = yes.</div>
 </details>
+</div>
+<div class="dgrp" data-g="calc">
+<details id="cD" open><summary>Position size from risk</summary>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0">
+<div><label>Account balance (USDT)</label><input id="cBal" type="number" step="any" inputmode="decimal" placeholder="fills after Connect"></div>
+<div><label>Risk is</label><select id="cRT"><option value="pct">% of balance</option><option value="usd">USDT amount</option></select></div>
+<div><label id="cRL">Risk (% of balance)</label><input id="cRisk" type="number" step="any" inputmode="decimal" placeholder="e.g. 1"></div>
+<div><label>Leverage (x, only for margin)</label><input id="cLev" type="number" step="1" inputmode="numeric"></div>
+<div><label>Entry price</label><input id="cEnt" type="number" step="any" inputmode="decimal" placeholder="empty = current price"></div>
+<div><label>Stop loss price</label><input id="cSL" type="number" step="any" inputmode="decimal"></div>
+<div style="grid-column:1/-1"><label>Take profit (optional, shows R:R)</label><input id="cTP" type="number" step="any" inputmode="decimal"></div></div>
+<div class="ib"><button type="button" id="cPx">Use current price as entry</button><button type="button" id="cSLb">Recalculate</button></div>
+<div class="note" id="cOut" style="font-size:13px;line-height:1.5"></div>
+<div class="ib"><button type="button" id="cToTrade" disabled>Send to Trade tab</button><button type="button" id="cToChart" disabled>Open on chart</button></div>
+<div class="note">Quantity = risk amount / distance to the stop. Nothing is sent to BingX from here. Fees and slippage are not included.</div></details>
+</div>
+<div class="dgrp" data-g="journal">
+<details id="jD" open><summary>Trade journal</summary>
+<div class="ib"><select id="jEnv"><option value="cur">Current mode</option><option value="demo">Demo</option><option value="live">Live</option><option value="all">Demo + Live</option></select>
+<select id="jRange"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="all">All</option></select>
+<button type="button" id="jExp">Export CSV</button><button type="button" id="jClr">Clear all</button></div>
+<div id="jStats"></div><div id="jWeeks"></div><div id="jList"></div>
+<div class="note">Trades are logged automatically when a position you have open here closes, while this page is open and connected. If the page was closed when a trade opened and closed, it is not logged. Stored only in this browser on this device (localStorage): another device does not see it and clearing browser data deletes it, so export CSV now and then. Fees and exit price come from BingX fill history; a row marked ESTIMATE had none.</div></details>
 </div>
 <div class="dgrp" data-g="draw">
 <details id="dtD" open><summary>Drawing tools</summary><div id="dtList"></div>
@@ -323,9 +351,11 @@ kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bott
 <select id="alMode" title="Fire once, or every time it crosses back"><option value="once">Once</option><option value="repeat">Repeat</option></select>
 <button id="alAdd">Add alert</button><button id="alPick" title="Close this panel and tap a level on the chart">Pick on chart</button></div>
 <div class="ib"><button id="alTest">Test sound and notification</button><span class="note" id="alMsg"></span></div>
+<div class="ib"><button id="alTg" title="Sends one test message to your Telegram bot through the Worker">Test Telegram</button><span class="note" id="alSync">Phone alerts: not connected yet</span></div>
 <div id="alList"></div>
 <div class="note" id="alPerm"></div>
-<div class="note">Sound, notification and the banner work while this tab is open. When the tab is in the background the page still checks the price about every 20 seconds (the browser may slow that to about a minute), so a background alert can arrive late. If the tab or the browser is closed nothing fires.</div></details>
+<div class="note">Phone alerts (Telegram): when you are connected to the Worker (password typed, Connect), every alert is also saved in the Worker. The Worker checks all symbols every minute, even with this page closed, and sends a Telegram message. Needs the setup in INSTRUCTIONS-AR.md. The Worker checks 1-minute candles, so a fast touch can be reported up to about a minute late.</div>
+<div class="note">Sound, notification and the banner work while this tab is open. When the tab is in the background the page still checks the price about every 20 seconds (the browser may slow that to about a minute), so a background alert can arrive late. Page alerts only: if the tab or browser is closed, only the Worker (Telegram) alerts still fire.</div></details>
 </div>
 <div class="dgrp" data-g="settings">
 <details id="infoD" open><summary>Gann status and touch statistics</summary><div id="info"></div></details>
@@ -686,8 +716,8 @@ D:[['dColor','Colour','c','#4aa3ff'],['dWidth','Thickness','n',1.5],['dStyle','L
 const $=id=>document.getElementById(id);
 const ST={sym:'GOLD',tf:'15m',showSK:true,showGN:true,xh:true,cfg:{}};
 for(const g in SCH)for(const f of SCH[g])if(f[0]!='#')ST.cfg[f[0]]=f[3];
-try{const s=JSON.parse(localStorage.getItem('bx_chart_v1')||'{}');if(s.cfg)Object.assign(ST.cfg,s.cfg);for(const k of['sym','tf','showSK','showGN','xh','inds','draws','wl','yrs','alerts','dTpl','tplDef','yr','panelOpen'])if(s[k]!=null)ST[k]=s[k]}catch(e){}
-if(!ST.inds)ST.inds=[];if(!ST.draws)ST.draws={};if(!ST.wl)ST.wl=[];if(!ST.alerts)ST.alerts=[];if(!ST.yrs)ST.yrs={};
+try{const s=JSON.parse(localStorage.getItem('bx_chart_v1')||'{}');if(s.cfg)Object.assign(ST.cfg,s.cfg);for(const k of['sym','tf','showSK','showGN','xh','inds','draws','wl','yrs','alerts','alSnap','alDel','dTpl','tplDef','yr','panelOpen'])if(s[k]!=null)ST[k]=s[k]}catch(e){}
+if(!ST.inds)ST.inds=[];if(!ST.alDel)ST.alDel=[];if(!ST.draws)ST.draws={};if(!ST.wl)ST.wl=[];if(!ST.alerts)ST.alerts=[];if(!ST.yrs)ST.yrs={};
 function save(){localStorage.setItem('bx_chart_v1',JSON.stringify(ST))}
 function buildCfg(g,el){const h=$(el);h.innerHTML='';
  for(const f of SCH[g]){ if(f[0]=='#'){h.insertAdjacentHTML('beforeend','<h4>'+f[1]+'</h4>');continue} if(f[2]=='hidden')continue;
@@ -783,6 +813,7 @@ function drawFatal(msg){if(!W)return;ctx.clearRect(0,0,W,Hh);ctx.fillStyle=ST.cf
  lines.forEach((l,i)=>ctx.fillText(l,(W-AXR)/2,y0+i*18));ctx.textAlign='left';ctx.textBaseline='alphabetic'}
 function resize(){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));ctx.setTransform(cv.width/r.width,0,0,cv.height/r.height,0,0);W=r.width;Hh=r.height;draw()}
 addEventListener('resize',resize);
+try{new ResizeObserver(()=>{const r=cv.getBoundingClientRect();if(Math.abs(r.width-W)>0.5||Math.abs(r.height-Hh)>0.5)resize()}).observe(cv)}catch(e){}/* keeps the drawing the same size as the canvas when the layout changes without a window resize (crosshair/lines offset) */
 function resetView(){if(!D)return;view.n=Math.min(120,D.c.length);view.start=D.c.length-view.n+Math.round(ST.cfg.future/3);draw()}
 const bw=()=>(W-AXR)/view.n;
 const xOf=i=>(i-view.start)*bw()+bw()/2;
@@ -1656,6 +1687,7 @@ resize();renderTree();renderDSel();renderWL();renderAlerts();renderTpl();load();
 (function(){
 const TK='bx_trade_v1';
 let T={env:'demo',rem:true,pw:'',side:'BUY',type:'MARKET',mode:'qty',per:{}};
+window.__tw={base:()=>wbase(),pw:()=>T.pw};
 try{Object.assign(T,JSON.parse(localStorage.getItem(TK)||'{}'))}catch(e){}
 if(!T.rem){try{T.pw=sessionStorage.getItem('bx_trade_pw')||''}catch(e){}}
 function tsave(){const o=Object.assign({},T);if(!T.rem)o.pw='';try{localStorage.setItem(TK,JSON.stringify(o));if(!T.rem)sessionStorage.setItem('bx_trade_pw',T.pw)}catch(e){}}
@@ -1736,6 +1768,7 @@ async function review(){
  const rows=[['Symbol',sym],['Direction',T.side==='BUY'?'BUY (long)':'SELL (short)'],['Type',T.type==='LIMIT'?'LIMIT':'MARKET'],['Price',T.type==='LIMIT'?price:('market (~'+fp(curPx())+')')],['Leverage',lev+'x']];
  if(ref>0)rows.splice(4,0,...sizeRows(cz,mode,amt,lev,T.type!=='LIMIT'));else rows.splice(4,0,['Quantity',qty]);
  rows.push(['Stop loss',sl||'none'],['Take profit',tp||'none']);
+ {const rr=rrAll(ref,sl,tp?[{price:tp,pct:100}]:[]);rows.push(['Risk : Reward',rr||'needs SL and TP'])}
  modal(rows,(T.side==='BUY'?'BUY ':'SELL ')+(T.env==='live'?'LIVE':'DEMO'),T.side,T.env,async()=>{
   busy=true;msg('Sending...');
   try{const j=await api({action:'order',confirm:true,symbol:sym,side:T.side,type:T.type,quantity:qty,price:T.type==='LIMIT'?price:undefined,leverage:lev,sl:sl||undefined,tp:tp||undefined});
@@ -1748,10 +1781,13 @@ async function refresh(){
   const [j,s]=await Promise.all([api({action:'positions'}),api({action:'status'})]);
   if(s.ok&&s.balance){const bb=Array.isArray(s.balance)?s.balance.find(x=>x.asset==='USDT')||s.balance[0]:(s.balance.balance||s.balance);if(bb)E('trBal').textContent='Balance '+Number(bb.balance||bb.equity||0).toFixed(2)+' USDT'}
   if(!j.ok){box.innerHTML='<div class="note" style="color:#ff8a85">'+esc(errText(j))+'</div>';return}
+  try{jTrack(j.data||[])}catch(e){}
   const L=(j.data||[]).filter(p=>Math.abs(+p.positionAmt)>0);
   if(!L.length){box.innerHTML='<div class="note">No open positions</div>';return}
-  box.innerHTML=L.map((p,pi)=>{const u=+p.unrealizedProfit;return '<div class="pr"><div><b>'+esc(p.symbol)+'</b> '+esc(p.positionSide)+' '+esc(p.positionAmt)+' @ '+esc(p.avgPrice)+'<br><span class="'+(u>=0?'up':'dn')+'">PnL '+u.toFixed(2)+'</span> | '+esc(p.leverage)+'x | liq '+esc(p.liquidationPrice)+'</div><div style="display:flex;flex-direction:column;gap:4px"><button type="button" data-ppi="'+pi+'" style="white-space:nowrap">SL/TP</button><button type="button" data-pid="'+esc(p.positionId)+'" data-s="'+esc(p.symbol)+'" data-sd="'+esc(p.positionSide)+'" data-q="'+esc(p.positionAmt)+'">Close</button></div></div>'}).join('');
+  box.innerHTML=L.map((p,pi)=>{const u=+p.unrealizedProfit;return '<div class="pr"><div><b>'+esc(p.symbol)+'</b> '+esc(p.positionSide)+' '+esc(p.positionAmt)+' @ '+esc(p.avgPrice)+'<br><span class="'+(u>=0?'up':'dn')+'">PnL '+u.toFixed(2)+'</span> | '+esc(p.leverage)+'x | liq '+esc(p.liquidationPrice)+'</div><div style="display:flex;flex-direction:column;gap:4px"><button type="button" data-ppi="'+pi+'" style="white-space:nowrap">SL/TP</button><button type="button" data-half="'+pi+'" style="white-space:nowrap">Close 50%</button><button type="button" data-be="'+pi+'" style="white-space:nowrap">SL to entry</button><button type="button" data-pid="'+esc(p.positionId)+'" data-s="'+esc(p.symbol)+'" data-sd="'+esc(p.positionSide)+'" data-q="'+esc(p.positionAmt)+'">Close</button></div></div>'}).join('');
   box.querySelectorAll('button[data-ppi]').forEach(b=>b.onclick=()=>{const p=L[+b.dataset.ppi];if(p)openProt(p)});
+  box.querySelectorAll('button[data-half]').forEach(b=>b.onclick=()=>{const p=L[+b.dataset.half];if(p)halfClose(p)});
+  box.querySelectorAll('button[data-be]').forEach(b=>b.onclick=()=>{const p=L[+b.dataset.be];if(p)breakEven(p)});
   box.querySelectorAll('button[data-pid]').forEach(b=>b.onclick=()=>{
    modal([['Close position',b.dataset.s],['Side',b.dataset.sd],['Quantity',b.dataset.q],['Price','market']],'CLOSE '+(T.env==='live'?'LIVE':'DEMO'),'SELL',T.env,async()=>{
     try{const r=await api({action:'close',confirm:true,positionId:b.dataset.pid});
@@ -1832,7 +1868,7 @@ function qSync(){ // fields <- Q
  paintMode();
  const sum=Q.tps.reduce((a,t)=>a+(+t.pct||0),0);E('tqSum').textContent=Q.tps.length?('total '+sum+'%'+(sum>100?' (too much)':sum<100?' (rest stays open)':'')):'';
  E('tqSum').style.color=sum>100?'#ff8a85':'#9aa5b8';
- {const ex=Q.tps.map((t,i)=>+t.price>0?('TP'+(i+1)+' '+qPnl(+t.price,+t.pct>0?+t.pct:0)):'').filter(Boolean);if(+Q.sl>0)ex.push('SL '+qPnl(+Q.sl,0));let el=E('tqPnl');if(!el){el=document.createElement('div');el.id='tqPnl';el.className='note';E('tqV').parentNode.insertBefore(el,E('tqV'))}el.innerHTML=ex.join('<br>')}}
+ {const ex=Q.tps.map((t,i)=>+t.price>0?('TP'+(i+1)+' '+qPnl(+t.price,+t.pct>0?+t.pct:0)+(+Q.sl>0?'  R:R 1:'+(Math.abs(+t.price-+Q.price)/Math.abs(+Q.price-+Q.sl)).toFixed(2):'')):'').filter(Boolean);if(+Q.sl>0)ex.push('SL '+qPnl(+Q.sl,0));{const rr=rrAll(Q.price,Q.sl,Q.tps);ex.push(rr?'<b>R:R '+rr+'</b>':(Q.tps.some(t=>+t.price>0)&&!(+Q.sl>0)?'R:R needs a stop loss':''))}let el=E('tqPnl');if(!el){el=document.createElement('div');el.id='tqPnl';el.className='note';E('tqV').parentNode.insertBefore(el,E('tqV'))}el.innerHTML=ex.join('<br>')}}
 function qRows(){const box=E('tqTP');box.innerHTML=Q.tps.map((t,i)=>'<div class="tr2"><input data-i="'+i+'" data-f="price" type="number" step="any" inputmode="decimal" placeholder="TP'+(i+1)+' price" value="'+esc(t.price)+'"><input data-i="'+i+'" data-f="pct" type="number" step="any" inputmode="decimal" placeholder="%" value="'+esc(t.pct)+'"><button type="button" data-rm="'+i+'">x</button></div>').join('');
  box.querySelectorAll('input').forEach(inp=>inp.oninput=()=>{Q.tps[+inp.dataset.i][inp.dataset.f]=inp.value;qSync();draw()});
  box.querySelectorAll('button[data-rm]').forEach(b=>b.onclick=()=>{Q.tps.splice(+b.dataset.rm,1);qRows();qSync();draw()})}
@@ -1872,6 +1908,7 @@ async function qReview(){
  const r=[['Symbol',sym],['Direction',(buy?'BUY (long) ':'SELL (short) ')+(Q.type==='LIMIT'?'LIMIT':'STOP')],[Q.type==='LIMIT'?'Limit price':'Trigger price',px],['Leverage',lev+'x'],...sizeRows(cz,mode,amt,lev,Q.type!=='LIMIT'),['Stop loss',sl||'none']];
  if(!tps.length)r.push(['Take profit','none']);tps.forEach((t,i)=>r.push(['TP'+(i+1),t.price+'  -  '+t.pct+'% = '+(qty*t.pct/100).toPrecision(6)+' qty']));
  if(tps.length&&sum<100)r.push(['Left open',(100-sum)+'% (no TP)']);
+ {const rr=rrAll(px,sl,tps);r.push(['Risk : Reward',rr||(tps.length&&!sl?'needs a stop loss':'needs SL and TP')])}
  const single=tps.length===1&&tps[0].pct>=99.9999;
  if(Q.type==='STOP'||(tps.length&&!single))r.push(['Note',Q.type==='STOP'?'SL/TP are placed after the entry fills (you will be asked)':'extra TP levels are placed after the entry fills']);
  const body={action:'order',confirm:true,symbol:sym,side:side,type:Q.type==='LIMIT'?'LIMIT':'STOP',quantity:qty,price:px,leverage:lev,sl:sl||undefined,tps:tps.length?tps:undefined};
@@ -1892,13 +1929,14 @@ function buildLines(){const L=[];if(!D||R.on)return L;const sym=curSym();
  if(Q){const side=qSide(),col=side==='BUY'?'#1f9d62':side==='SELL'?'#d6453d':'#8a94a8';
   if(+Q.price>0)L.push({key:'q:e',px:+Q.price,label:side?(side+' '+(Q.type==='LIMIT'?'LIMIT':'STOP')):'ENTRY ?',col,drag:1,k:'qe'});
   if(+Q.sl>0){const li={key:'q:s',px:+Q.sl,label:'SL',col:'#ef5350',drag:1,k:'qs'};li.pnl=v=>{const t=qPnl(v,0);return 'SL'+(t?'  '+t:'')};L.push(li)}
-  Q.tps.forEach((t,i)=>{if(+t.price>0){const li={key:'q:t'+i,px:+t.price,label:'',col:'#26a69a',drag:1,k:'qt',i};li.pnl=v=>{const t2=qPnl(v,+t.pct>0?+t.pct:0);return 'TP'+(i+1)+(+t.pct>0?' '+t.pct+'%':'')+(t2?'  '+t2:'')};li.label=li.pnl(li.px);L.push(li)}})}
+  if(!(+Q.sl>0)&&side&&+Q.price>0){const gp=+Q.price*(side==='BUY'?0.995:1.005);L.push({key:'q:sn',px:+rnd(gp),label:'SL? drag me',col:'#8a94a8',drag:1,k:'qsn'})}
+  Q.tps.forEach((t,i)=>{if(+t.price>0){const li={key:'q:t'+i,px:+t.price,label:'',col:'#26a69a',drag:1,k:'qt',i};li.pnl=v=>{const t2=qPnl(v,+t.pct>0?+t.pct:0);return 'TP'+(i+1)+(+t.pct>0?' '+t.pct+'%':'')+(t2?'  '+t2:'')+(+Q.sl>0&&+Q.price>0?'  R:R 1:'+(Math.abs(v-+Q.price)/Math.abs(+Q.price-+Q.sl)).toFixed(1):'')};li.label=li.pnl(li.px);L.push(li)}})}
  if(CS===sym&&CE===T.env){
   const mk=ldj(MK),pq=posQty();
   CP.forEach(p=>{const u=+p.unrealizedProfit;L.push({key:'p:'+p.positionId,px:+p.avgPrice,label:posDir(p)+' '+Math.abs(+p.positionAmt)+'  PnL '+(isFinite(u)?u.toFixed(2):'?'),col:'#e0a100',drag:0,x:1,k:'pos',btn:'SL/TP',pos:p})});
   CO.forEach(o=>{const c=classify(o),id=String(o.orderId),px=oPx(o,c);if(!(px>0))return;
    if(c==='entry'){L.push({key:'o:'+id,px,label:o.side+' '+(o.type==='LIMIT'?'LIMIT':'STOP')+' '+o.origQty,col:o.side==='BUY'?'#4aa3ff':'#c77dff',drag:1,x:1,k:'oe',o});
-    const at0=attOf(o),m0=mk[T.env+':'+id],m={sl:(m0&&m0.sl>0)?m0.sl:at0.sl,tp:(m0&&m0.tp>0)?m0.tp:at0.tp};const ao=o.type==='LIMIT'?1:0;if(m.sl>0)L.push({key:'a:'+id+':sl',px:+m.sl,label:'SL (on order)',col:'#ef5350',drag:ao,x:1,k:'as',o});if(m.tp>0)L.push({key:'a:'+id+':tp',px:+m.tp,label:'TP (on order)',col:'#26a69a',drag:ao,x:1,k:'at',o})}
+    const at0=attOf(o),m0=mk[T.env+':'+id],m={sl:(m0&&m0.sl>0)?m0.sl:at0.sl,tp:(m0&&m0.tp>0)?m0.tp:at0.tp};const ao=o.type==='LIMIT'?1:0;if(ao&&!(m.sl>0))L.push({key:'a:'+id+':sn',px:+rnd(px*(o.side==='BUY'?0.995:1.005)),label:'SL? drag to add',col:'#8a94a8',drag:1,x:0,k:'asn',o});if(m.sl>0)L.push({key:'a:'+id+':sl',px:+m.sl,label:'SL (on order)',col:'#ef5350',drag:ao,x:1,k:'as',o});if(m.tp>0)L.push({key:'a:'+id+':tp',px:+m.tp,label:'TP (on order)'+(m.sl>0?'  R:R 1:'+(Math.abs(+m.tp-px)/Math.abs(px-+m.sl)).toFixed(1):''),col:'#26a69a',drag:ao,x:1,k:'at',o})}
    else if(c==='sl'||c==='tp'){const q=+o.origQty,pc=pq>0?Math.round(q/pq*100):null;
    const pp0=CP.find(x=>(posDir(x)==='LONG')===(o.side==='SELL'));
    const li={key:'o:'+id,px,label:'',col:c==='sl'?'#ef5350':'#26a69a',drag:1,x:1,k:'op',c,o};
@@ -1942,7 +1980,7 @@ CT.down=function(e,pp){if(R.on||!D||!(tool==='cur'))return false;if(pp.x>W-AXR||
 CT.move=function(e,p){if(!S)return false;
  if(Math.abs(p.y-S.sy)>4)S.moved=true;
  if(S.k==='drag'&&S.moved){const price=rnd(pOfY(Math.max(2,Math.min(Hh-AXB-2,p.y)))),l=S.h.l;
-  if(l.k==='qe'){Q.price=String(price);qSync()}else if(l.k==='qs'){Q.sl=String(price);qSync()}else if(l.k==='qt'){Q.tps[l.i].price=String(price);qRows();qSync()}
+  if(l.k==='qe'){Q.price=String(price);qSync()}else if(l.k==='qs'||l.k==='qsn'){Q.sl=String(price);qSync()}else if(l.k==='qt'){Q.tps[l.i].price=String(price);qRows();qSync()}
   else if(l.k==='pps'){PP.sl=String(price);pSync()}else if(l.k==='ppt'){PP.tps[l.i].price=String(price);pRows();pSync()}
   else dragV={key:l.key,price};S.price=price;drawSoon()}
  return true};
@@ -1961,14 +1999,14 @@ function attOf(o){const g=v=>{if(!v)return null;try{const j=typeof v==='string'?
 function plSet(k,fn){const pl=ldj(PK);if(pl[k]){fn(pl[k]);svj(PK,pl)}draw()}
 function commitDrag(l,price){
  if(l.k==='pl'){plSet(l.pk,p=>{if(l.i===undefined)p.sl=price;else p.tps[l.i].price=price});toast('Planned '+(l.i===undefined?'SL':'TP')+' moved (placed after the fill, nothing sent to BingX yet)');dragV=null;return}
- if(l.k==='qe'||l.k==='qs'||l.k==='qt'||l.k==='pps'||l.k==='ppt')return;
+ if(l.k==='qe'||l.k==='qs'||l.k==='qsn'||l.k==='qt'||l.k==='pps'||l.k==='ppt')return;
  if(l.k==='op'){const o=l.o,long=o.side==='SELL',old=oPx(o,l.c);
   if(!sideOK(l,price)){toast((l.c==='sl'?'Stop loss':'Take profit')+' is on the wrong side of the price',1);dragV=null;draw();return}
   ask([['Move '+(l.c==='sl'?'STOP LOSS':'TAKE PROFIT'),o.symbol],['Position',long?'LONG':'SHORT'],['Quantity',o.origQty],['From',old],['To',price],['Order id',o.orderId],['Method','cancel + replace (BingX cannot edit a trigger)']],'MOVE '+(l.c==='sl'?'SL ':'TP ')+envTxt(),'BUY',async()=>{
    try{const r=await api({action:'modifyProtect',confirm:true,symbol:o.symbol,orderId:String(o.orderId),stopPrice:price});
     if(r.ok){toast('Moved');msg('Moved '+(l.c==='sl'?'SL':'TP')+' to '+price)}else{msg(errText(r),1);toast('Move failed',1)}}catch(e){msg(e.message,1);toast(e.message,1)}setTimeout(cpoll,700)});return}
- if(l.k==='oe'||l.k==='as'||l.k==='at'){const o=l.o,id=String(o.orderId),m=(ldj(MK)[T.env+':'+id])||{sl:null,tp:null},buy=o.side==='BUY';
-  const a0=attOf(o);let np=oPx(o,'entry'),sl=m.sl>0?m.sl:a0.sl,tp=m.tp>0?m.tp:a0.tp;if(l.k==='oe')np=price;else if(l.k==='as')sl=price;else tp=price;
+ if(l.k==='oe'||l.k==='as'||l.k==='at'||l.k==='asn'){const o=l.o,id=String(o.orderId),m=(ldj(MK)[T.env+':'+id])||{sl:null,tp:null},buy=o.side==='BUY';
+  const a0=attOf(o);let np=oPx(o,'entry'),sl=m.sl>0?m.sl:a0.sl,tp=m.tp>0?m.tp:a0.tp;if(l.k==='oe')np=price;else if(l.k==='as'||l.k==='asn')sl=price;else tp=price;
   if(o.type==='STOP_MARKET'&&l.k==='oe'){const cur=curPx();if(buy?np<=cur:np>=cur){toast('A '+o.side+' stop must be '+(buy?'above':'below')+' the price',1);dragV=null;draw();return}}
   if(sl&&(buy?sl>=np:sl<=np)||tp&&(buy?tp<=np:tp>=np)){toast('SL/TP would be on the wrong side of the entry',1);dragV=null;draw();return}
   const rows=[['Move pending order',o.symbol],['Direction',o.side+' '+o.type],['Quantity',o.origQty],['Entry price',oPx(o,'entry')+' -> '+np],['Stop loss',sl||'none'],['Take profit',tp||'none'],['Method','cancel + replace (same qty, leverage unchanged)']];
@@ -1997,6 +2035,7 @@ function cancelFromChart(o){if(!o)return;if(R.on){toast('Replay mode is on: trad
 async function cpoll(){if(R.on||!T.pw||!wbase()||!curSym()||document.hidden||cbusy)return;cbusy=true;const sym=curSym(),env=T.env;
  try{const [o,p]=await Promise.all([api({action:'openOrders',symbol:sym}),api({action:'positions'})]);
   if(sym!==curSym()||env!==T.env)return;
+  if(p.ok)try{jTrack(p.data||[])}catch(e){}
   if(o.ok&&p.ok){const L=Array.isArray(o.data)?o.data:(o.data&&o.data.orders)||[];CO=L.filter(x=>x.symbol===sym);CP=(p.data||[]).filter(x=>x.symbol===sym&&Math.abs(+x.positionAmt)>0);CS=sym;CE=env;planWatch(L)}
  }catch(e){}finally{cbusy=false;if(PP)pSync();draw()}}
 function planWatch(all){const pl=ldj(PK),ids=new Set(all.map(o=>T.env+':'+String(o.orderId)));let ch=false,shown=false;
@@ -2024,6 +2063,7 @@ panP.innerHTML='<div class="qh"><b id="tppT">SL/TP</b> <span id="tppE"></span><b
  '<div class="qtp"><label>Take profit levels (price and % of the size)</label><div id="tppTP"></div><button type="button" id="tppAdd">+ TP level</button> <span id="tppSum" class="note"></span></div>'+
  '<div class="note" id="tppV"></div><button type="button" id="tppGo">Review protection</button>'+
  '<button type="button" id="tppDel" style="width:100%;margin-top:4px;padding:6px;font-weight:700;border-radius:6px;border:1px solid #d6453d;background:#3a1a1a;color:#ff8a85;cursor:pointer">Remove all protection</button>'+
+ '<div style="display:flex;gap:4px;margin-top:4px"><button type="button" id="tppHalf" style="flex:1;padding:6px;border-radius:6px;border:1px solid #38425a;background:#222a38;color:#e6e9ef;cursor:pointer;font-weight:700">Close 50%</button><button type="button" id="tppBE" style="flex:1;padding:6px;border-radius:6px;border:1px solid #38425a;background:#222a38;color:#e6e9ef;cursor:pointer;font-weight:700">SL to entry</button></div>'+
  '<div class="note" id="tppM"></div>';
 document.getElementById('wrap').appendChild(panP);
 const stP=document.createElement('style');stP.textContent='#tpp{display:none;position:absolute;left:8px;top:8px;z-index:8;width:236px;max-height:calc(100% - 16px);overflow:auto;background:#10141dee;border:1px solid #38425a;border-radius:8px;padding:8px;font-size:12px}'+
@@ -2145,6 +2185,141 @@ setInterval(()=>{if(R.on&&(Q||armed||PP)){qClose();pClose()}if(!R.on)cpoll()},80
 CT.poll=cpoll;
 // refresh chart data when symbol or mode changes
 let cs0=null,ce0=null;setInterval(()=>{if(curSym()!==cs0||T.env!==ce0){const eCh=ce0!==null&&T.env!==ce0;cs0=curSym();ce0=T.env;CO=[];CP=[];CS=null;CE=null;if(Q&&Q.sym&&Q.sym!==cs0)qClose();if(PP&&eCh)pClose();setTimeout(cpoll,200)}},1000);
+
+// ===== v16: risk calculator, R:R, close half, break even, journal, fee list =====
+const pfloor=(x,p)=>{const m=Math.pow(10,p);return Math.floor(x*m+1e-9)/m};
+const n2=(x,d)=>isFinite(x)?(+x).toFixed(d==null?2:d):'?';
+function rrAll(ent,sl,tps){ent=+ent;sl=+sl;if(!(ent>0&&sl>0)||!tps||!tps.length)return null;const risk=Math.abs(ent-sl);if(!(risk>0))return null;
+ let ws=0,wp=0;const parts=[];tps.forEach((t,i)=>{const p=+t.price,pc=+t.pct>0?+t.pct:100;if(!(p>0))return;const r=Math.abs(p-ent)/risk;ws+=r*pc;wp+=pc;parts.push('TP'+(i+1)+' 1:'+r.toFixed(2))});
+ if(!wp)return null;return '1 : '+(ws/wp).toFixed(2)+(parts.length>1?'  ('+parts.join(', ')+')':'')+'  (before fees)'}
+// ---- calculator ----
+let CALC=null;const CK='bx_calc_v1';
+function balNow(){const m=/([\d.]+)/.exec(E('trBal').textContent||'');return m?+m[1]:0}
+(function(){const s=ldj(CK);if(s.rt)E('cRT').value=s.rt;if(s.risk)E('cRisk').value=s.risk;if(s.lev)E('cLev').value=s.lev;if(s.bal){E('cBal').value=s.bal;E('cBal').dataset.u=1}})();
+function cRL(){E('cRL').textContent=E('cRT').value==='pct'?'Risk (% of balance)':'Risk (USDT you accept to lose)'}
+function cCalc(){const out=E('cOut');CALC=null;cRL();
+ if(!E('cBal').dataset.u){const b0=balNow();if(b0>0)E('cBal').value=String(b0)}
+ svj(CK,{rt:E('cRT').value,risk:E('cRisk').value,lev:E('cLev').value,bal:E('cBal').dataset.u?E('cBal').value:''});
+ const bal=+E('cBal').value,rt=E('cRT').value,rv=+E('cRisk').value,lev=Math.round(+E('cLev').value)||0,px=curPx(),sym=curSym();
+ let ent=+E('cEnt').value;const usedCur=!(ent>0);if(usedCur)ent=px;const sl=+E('cSL').value,tp=+E('cTP').value;
+ const risk=rt==='pct'?bal*rv/100:rv;
+ const bad=t=>{out.innerHTML='<span style="color:#ff8a85">'+esc(t)+'</span>';E('cToTrade').disabled=true;E('cToChart').disabled=true};
+ if(rt==='pct'&&!(bal>0))return bad('Enter your balance (or connect in the Trade tab and it fills itself)');
+ if(!(rv>0))return bad('Enter how much you accept to risk');
+ if(!(risk>0))return bad('Risk must be above 0');
+ if(!(ent>0))return bad('No price yet. Load a chart or type an entry price');
+ if(!(sl>0))return bad('Enter the stop loss price');
+ if(sl===ent)return bad('Stop loss is the same as the entry');
+ const long=sl<ent,dist=Math.abs(ent-sl);let ci=sym?CIC[sym]:null;
+ if(!ci&&sym&&T.pw)getCI(sym).then(c=>{if(c)cCalc()});
+ let qty=risk/dist,rounded=false;if(ci){qty=pfloor(qty,ci.qp);rounded=true}
+ if(!(qty>0))return bad('Risk is too small for this stop distance, the size rounds to 0');
+ const notional=qty*ent,margin=lev>0?notional/lev:NaN,loss=qty*dist;
+ let h='<b>'+(long?'LONG':'SHORT')+' '+esc(sym||'')+'</b> (side comes from where the stop is)<br>'+
+  'Quantity: <b>'+qty+'</b>'+(rounded?'':' (not rounded yet: needs Connect in the Trade tab for the contract step)')+'<br>'+
+  'Position value: '+n2(notional)+' USDT'+(lev>0?' | margin '+n2(margin)+' USDT at '+lev+'x':'')+'<br>'+
+  'Loss if the stop is hit: <b style="color:#ef5350">-'+n2(loss)+' USDT</b>'+(rt==='pct'&&bal>0?' ('+n2(loss/bal*100)+'% of balance)':'')+' (before fees and slippage)';
+ if(tp>0){if(long?tp<=ent:tp>=ent)h+='<br><span style="color:#ff8a85">TP is on the wrong side of the entry</span>';else h+='<br>Profit at TP: <b style="color:#35c27d">+'+n2(qty*Math.abs(tp-ent))+' USDT</b> | R:R '+rrAll(ent,sl,[{price:tp,pct:100}])}
+ if(ci&&ci.minQ&&qty<ci.minQ)h+='<br><span style="color:#ff8a85">Below the minimum order size ('+ci.minQ+')</span>';
+ if(lev>0&&bal>0&&margin>bal)h+='<br><span style="color:#ff8a85">Needs more margin than your balance. Raise leverage or lower the risk.</span>';
+ out.innerHTML=h;CALC={sym,qty,ent,sl,tp,lev,long,usedCur};E('cToTrade').disabled=false;E('cToChart').disabled=false}
+['cBal','cRT','cRisk','cLev','cEnt','cSL','cTP'].forEach(id=>{E(id).addEventListener('input',()=>{if(id==='cBal')E('cBal').dataset.u=1;cCalc()});E(id).addEventListener('change',cCalc)});
+E('cPx').onclick=()=>{const p=curPx();if(p>0){E('cEnt').value=String(rnd(p));cCalc()}};
+E('cSLb').onclick=()=>{const p=curPx();if(p>0){E('cEnt').value=E('cEnt').value||String(rnd(p))}cCalc()};
+setInterval(()=>{if(!E('cBal').dataset.u){const b=balNow();if(b>0&&E('cBal').value!==String(b)){E('cBal').value=String(b);cCalc()}}if(!E('cLev').value&&E('trLev').value){E('cLev').value=E('trLev').value}},2500);
+E('cToTrade').onclick=()=>{if(!CALC)return;const c=CALC;setMode('qty');T.side=c.long?'BUY':'SELL';T.type=c.usedCur?'MARKET':'LIMIT';
+ E('trQty').value=String(c.qty);if(c.lev>0)E('trLev').value=String(c.lev);E('trSL').value=String(c.sl);E('trTP').value=c.tp>0?String(c.tp):'';E('trPrice').value=c.usedCur?'':String(c.ent);
+ savePer();paintSide();paintVal();tsave();if(window.UIS&&UIS.tab)UIS.tab('trade',true);msg('Filled from the calculator. Check it, then press Review order.')};
+E('cToChart').onclick=()=>{if(!CALC)return;const c=CALC;if(c.usedCur){toast('Type an entry price first: chart orders are limit or stop orders',1);return}
+ setMode('qty');openDraft(c.ent);if(!Q)return;Q.qty=String(c.qty);if(c.lev>0)Q.lev=String(c.lev);Q.sl=String(c.sl);if(c.tp>0)Q.tps=[{price:String(c.tp),pct:'100'}];savePer0(c.sym,Q.qty,Q.lev);qRows();qSync();draw();if(window.UIS&&UIS.close)UIS.close()};
+cCalc();
+// ---- close part / break even ----
+async function halfClose(pos){if(R.on){toast('Replay mode is on: trading is disabled',1);return}
+ if(!pos||!(Math.abs(+pos.positionAmt)>0)){toast('No open position',1);return}
+ const total=Math.abs(+pos.positionAmt),ci=await getCI(pos.symbol),q=ci?pfloor(total/2,ci.qp):total/2;
+ if(ci&&(!(q>0)||q<ci.minQ||q>=total)){toast('Position is too small to close half (minimum order '+ci.minQ+')',1);return}
+ ask([['Close HALF of position',pos.symbol],['Side',posDir(pos)],['Position',total],['Closing',q+(ci?'':' (about, rounded by the Worker)')],['Stays open',n2(total-q,8).replace(/\.?0+$/,'')],['Price','market'],['PnL now (whole position)',n2(+pos.unrealizedProfit)],['Note','Existing SL/TP orders keep their old size. Open SL/TP afterwards and check them.']],'CLOSE 50% '+envTxt(),'SELL',async()=>{
+  try{const r=await api({action:'closePart',confirm:true,symbol:pos.symbol,positionId:String(pos.positionId),pct:50});
+   if(r.ok){toast('Closed '+r.closedQty+', left '+r.leftQty);msg('Closed half')}else{msg(errText(r),1);toast('Close half failed: '+errText(r),1)}}catch(e){msg(e.message,1);toast(e.message,1)}setTimeout(cpoll,700);setTimeout(refresh,900)})}
+async function breakEven(pos){if(R.on){toast('Replay mode is on: trading is disabled',1);return}
+ if(!pos||!(Math.abs(+pos.positionAmt)>0)){toast('No open position',1);return}
+ const long=posDir(pos)==='LONG',entry=+pos.avgPrice;let cur=pos.symbol===CS?curPx():+pos.markPrice;
+ if(!(cur>0)){toast('No current price for '+pos.symbol+'. Open its chart first.',1);return}
+ if(long?cur<=entry:cur>=entry){toast('Price is not past your entry yet ('+fp(cur)+' vs '+fp(entry)+'). A stop at entry would trigger at once.',1);return}
+ let ords=pos.symbol===CS&&CE===T.env?CO:null;
+ if(!ords){try{const j=await api({action:'openOrders',symbol:pos.symbol});if(j.ok)ords=(Array.isArray(j.data)?j.data:(j.data&&j.data.orders)||[]).filter(x=>x.symbol===pos.symbol)}catch(e){}}
+ ords=ords||[];
+ const exS=ords.filter(o=>classify(o)==='sl'&&((o.side==='SELL')===long));
+ ask([['Move SL to entry (break even)',pos.symbol],['Side',long?'LONG':'SHORT'],['Entry',entry],['New stop loss',entry],['Price now',fp(cur)],['Existing SL orders',exS.length?exS.map(o=>oPx(o,'sl')+' (id '+o.orderId+')').join(' | '):'none, a new SL will be placed'],['Note','Stopping at entry still costs the fees. The stop uses mark price.']],'SL TO ENTRY '+envTxt(),long?'BUY':'SELL',async()=>{
+  try{let bad=null;
+   if(exS.length){for(const o of exS){const r=await api({action:'modifyProtect',confirm:true,symbol:pos.symbol,orderId:String(o.orderId),stopPrice:entry});if(!r.ok){bad=errText(r);break}}}
+   else{const r=await api({action:'protect',confirm:true,symbol:pos.symbol,direction:long?'LONG':'SHORT',sl:entry});if(!r.ok)bad=errText2(r)}
+   if(bad){msg(bad,1);toast('Break even failed: '+bad,1)}else{toast('SL moved to entry');msg('SL at entry '+entry)}}catch(e){msg(e.message,1);toast(e.message,1)}setTimeout(cpoll,700)})}
+E('tppHalf').onclick=()=>{if(PP)halfClose(PP.pos)};E('tppBE').onclick=()=>{if(PP)breakEven(PP.pos)};
+// ---- fills / fees ----
+function normFill(f){return{sym:f.symbol,side:String(f.side||'').toUpperCase(),price:+(f.price||f.filledPrice),qty:Math.abs(+(f.qty||f.filledQty||f.volume)),fee:+(f.fee!==undefined?f.fee:f.commission),pnl:+(f.realizedPnl!==undefined?f.realizedPnl:f.pnl),t:+(f.time||f.filledTm||f.filledTime||0),oid:String(f.orderId||f.orderID||f.tradeId||'')}}
+function groupFills(list){const g={};for(const f of list){const k=f.oid||('t'+f.t);const o=g[k]||(g[k]={oid:f.oid,sym:f.sym,side:f.side,t:0,qty:0,val:0,fee:0,pnl:0,nf:0});o.qty+=f.qty;o.val+=f.qty*f.price;o.fee+=isFinite(f.fee)?f.fee:0;o.pnl+=isFinite(f.pnl)?f.pnl:0;o.t=Math.max(o.t,f.t);o.nf++}
+ return Object.values(g).map(o=>Object.assign(o,{price:o.qty>0?o.val/o.qty:0})).sort((a,b)=>b.t-a.t)}
+E('trFillB').onclick=async()=>{const box=E('trFills');if(!T.pw){box.innerHTML='<div class="note">Type the trade password and press Connect first</div>';return}
+ box.innerHTML='<div class="note">Loading...</div>';
+ try{const j=await api({action:'fills',days:3,symbol:curSym()||undefined});
+  if(!j.ok){box.innerHTML='<div class="note" style="color:#ff8a85">'+esc(errText(j))+'</div>';return}
+  const g=groupFills((j.fills||[]).map(normFill)).slice(0,20);
+  if(!g.length){box.innerHTML='<div class="note">No fills for '+esc(curSym()||'this symbol')+' in the last 3 days ('+envTxt()+')</div>';return}
+  box.innerHTML=g.map(o=>{const cost=Math.abs(o.fee),pc=o.qty*o.price>0?cost/(o.qty*o.price)*100:NaN;
+   return '<div class="tr" style="flex-wrap:wrap"><b>'+esc(o.side)+'</b> '+esc(o.qty)+' @ '+esc(fp(o.price))+' <span class="note">'+new Date(o.t).toLocaleString()+'</span> <span style="margin-left:auto;'+(cost===0?'color:#35c27d':'color:#e0a100')+'">fee '+(cost===0?'0 (zero fee)':n2(cost,4)+' USDT ('+n2(pc,3)+'%)')+'</span></div>'}).join('')+
+   '<div class="note">Fee is what BingX reports for each fill. Compare one with the order details in the BingX app to be sure.</div>'
+ }catch(e){box.innerHTML='<div class="note" style="color:#ff8a85">'+esc(e.message)+'</div>'}};
+// ---- journal ----
+const JPK='bx_jpos_v1',JK='bx_journal_v1';let jFin={};
+function jLoad(){try{const a=JSON.parse(localStorage.getItem(JK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function jSave(a){try{localStorage.setItem(JK,JSON.stringify(a));return true}catch(e){toast('Journal could not be saved (browser storage full?). Export CSV and clear old rows.',1);return false}}
+function jTrack(all){const env=T.env,st=ldj(JPK),now=Date.now(),cur=new Set();let ch=false;
+ for(const p of all){const q=Math.abs(+p.positionAmt);if(!(q>0))continue;const k=env+':'+p.positionId;cur.add(k);let r=st[k];
+  if(!r)r=st[k]={env,id:String(p.positionId),sym:p.symbol,long:posDir(p)==='LONG',first:now,openTs:(+p.createTime>0?+p.createTime:null),max:q,lev:+p.leverage||null};
+  r.qty=q;r.max=Math.max(r.max,q);r.avg=+p.avgPrice;r.u=+p.unrealizedProfit;r.miss=0;const mp=+p.markPrice;r.px=mp>0?mp:(p.symbol===curSym()&&curPx()>0?curPx():r.px);ch=true}
+ for(const k of Object.keys(st)){const r=st[k];if(r.env!==env||cur.has(k))continue;r.miss=(r.miss||0)+1;ch=true;if(r.miss>=2&&!jFin[k]){jFin[k]=1;jFinish(k,r)}}
+ if(ch)svj(JPK,st)}
+async function jFinish(k,r){let row;const st=()=>ldj(JPK);
+ try{const since=r.openTs||(r.first-24*3600e3),days=Math.min(7,Math.max(1,Math.ceil((Date.now()-since)/864e5)));
+  const j=await api({action:'fills',days});if(!j.ok)throw new Error(errText(j));
+  const fl=(j.fills||[]).map(normFill).filter(f=>f.sym===r.sym&&f.t>=since-120000);
+  const cs=r.long?'SELL':'BUY',os=r.long?'BUY':'SELL',from=(r.openTs||r.first)-60000;
+  const cf=fl.filter(f=>f.side===cs&&f.t>=from),of=r.openTs?fl.filter(f=>f.side===os):[];
+  if(!cf.length)throw new Error('no closing fills yet');
+  const vw=a=>{const q=a.reduce((s,f)=>s+f.qty,0);return q>0?a.reduce((s,f)=>s+f.qty*f.price,0)/q:0};
+  const cq=cf.reduce((s,f)=>s+f.qty,0),exit=vw(cf),entry=of.length?vw(of):r.avg,dir=r.long?1:-1;
+  const fee=[...cf,...of].reduce((s,f)=>s+(isFinite(f.fee)?Math.abs(f.fee):0),0),gross=(exit-entry)*cq*dir;
+  row={id:k,env:r.env,sym:r.sym,long:r.long,qty:cq,entry,exit,gross,fee,net:gross-fee,openTs:r.openTs||r.first,closeTs:Math.max(...cf.map(f=>f.t)),lev:r.lev,est:0,part:r.openTs&&of.length?0:1}
+ }catch(e){const s=st();if(s[k]){s[k].tries=(s[k].tries||0)+1;svj(JPK,s);if(s[k].tries<5){jFin[k]=0;return}}
+  const g=+r.u||0;row={id:k,env:r.env,sym:r.sym,long:r.long,qty:r.max,entry:r.avg,exit:r.px||r.avg,gross:g,fee:null,net:g,openTs:r.openTs||r.first,closeTs:Date.now(),lev:r.lev,est:1,part:1}}
+ const a=jLoad();if(!a.some(x=>x.id===k)){a.push(row);jSave(a)}
+ const s=st();delete s[k];svj(JPK,s);jRender();toast('Trade logged: '+row.sym+' '+(row.long?'LONG':'SHORT')+' '+(row.net>=0?'+':'')+n2(row.net)+' USDT'+(row.est?' (estimate)':''))}
+function jRange(){const v=E('jRange').value;return v==='all'?0:Date.now()-(+v)*864e5}
+function jRows(){const ev=E('jEnv').value,e=ev==='cur'?T.env:ev,from=jRange();return jLoad().filter(x=>(e==='all'||x.env===e)&&x.closeTs>=from).sort((a,b)=>b.closeTs-a.closeTs)}
+function jRender(){const rows=jRows(),box=E('jList'),sb=E('jStats');
+ const w=rows.filter(x=>x.net>0),l=rows.filter(x=>x.net<0),sum=(a,f)=>a.reduce((s,x)=>s+(+f(x)||0),0);
+ const net=sum(rows,x=>x.net),fees=sum(rows,x=>x.fee),gw=sum(w,x=>x.net),gl=Math.abs(sum(l,x=>x.net));
+ sb.innerHTML=rows.length?('<table class="jt"><tr><td>Trades</td><td>'+rows.length+'</td><td>Win rate</td><td>'+n2(w.length/rows.length*100,0)+'% ('+w.length+'W / '+l.length+'L)</td></tr>'+
+  '<tr><td>Net PnL</td><td style="color:'+(net>=0?'#35c27d':'#ef5350')+'"><b>'+(net>=0?'+':'')+n2(net)+'</b></td><td>Fees paid</td><td>'+n2(fees)+'</td></tr>'+
+  '<tr><td>Avg win</td><td>'+(w.length?n2(gw/w.length):'-')+'</td><td>Avg loss</td><td>'+(l.length?'-'+n2(gl/l.length):'-')+'</td></tr>'+
+  '<tr><td>Best</td><td>'+n2(Math.max(...rows.map(x=>x.net)))+'</td><td>Worst</td><td>'+n2(Math.min(...rows.map(x=>x.net)))+'</td></tr>'+
+  '<tr><td>Profit factor</td><td>'+(gl>0?n2(gw/gl):(gw>0?'no losses':'-'))+'</td><td colspan="2"></td></tr></table>'):'<div class="note">No trades logged for this filter yet.</div>';
+ // by week (Monday start, device time)
+ const wk={};rows.forEach(x=>{const d=new Date(x.closeTs);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const o=wk[k]||(wk[k]={n:0,w:0,net:0});o.n++;if(x.net>0)o.w++;o.net+=x.net});
+ const wl=Object.keys(wk).sort().reverse().slice(0,8);
+ E('jWeeks').innerHTML=wl.length?('<div class="note" style="margin-top:8px">By week (starts Monday)</div><table class="jt">'+wl.map(k=>'<tr><td>'+k+'</td><td>'+wk[k].n+' trades</td><td>'+n2(wk[k].w/wk[k].n*100,0)+'% win</td><td style="color:'+(wk[k].net>=0?'#35c27d':'#ef5350')+'">'+(wk[k].net>=0?'+':'')+n2(wk[k].net)+'</td></tr>').join('')+'</table>'):'';
+ box.innerHTML=rows.slice(0,100).map(x=>'<div class="tr" style="flex-wrap:wrap"><b>'+esc(x.sym)+'</b> <span style="color:'+(x.long?'#35c27d':'#ef5350')+'">'+(x.long?'LONG':'SHORT')+'</span> '+esc(+(+x.qty).toPrecision(6))+' <span class="note">'+esc(fp(x.entry))+' to '+esc(fp(x.exit))+'</span>'+
+  '<span style="margin-left:auto;color:'+(x.net>=0?'#35c27d':'#ef5350')+'"><b>'+(x.net>=0?'+':'')+n2(x.net)+'</b></span>'+
+  '<div class="note" style="width:100%">'+new Date(x.closeTs).toLocaleString()+' | '+esc(x.env)+' | fee '+(x.fee==null?'?':n2(x.fee,4))+(x.est?' | ESTIMATE (no fill data)':'')+(x.part&&!x.est?' | entry fee may be missing':'')+' <button type="button" data-jd="'+esc(x.id)+'" style="padding:0 6px;font-size:11px">delete</button></div></div>').join('');
+ box.querySelectorAll('button[data-jd]').forEach(b=>b.onclick=()=>{if(!confirm('Delete this journal row?'))return;jSave(jLoad().filter(x=>x.id!==b.dataset.jd));jRender()})}
+['jEnv','jRange'].forEach(id=>E(id).onchange=jRender);
+E('jExp').onclick=()=>{const rows=jLoad().sort((a,b)=>a.closeTs-b.closeTs);if(!rows.length){toast('Journal is empty',1);return}
+ const H=['closed','opened','env','symbol','side','qty','entry','exit','gross_pnl','fee','net_pnl','estimate'];
+ const csv=[H.join(',')].concat(rows.map(x=>[new Date(x.closeTs).toISOString(),new Date(x.openTs).toISOString(),x.env,x.sym,x.long?'LONG':'SHORT',x.qty,x.entry,x.exit,x.gross,x.fee==null?'':x.fee,x.net,x.est?'yes':''].join(','))).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='journal.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
+E('jClr').onclick=()=>{if(!confirm('Delete ALL journal rows on this device? Export CSV first if you want a copy.'))return;jSave([]);jRender()};
+jRender();
 })();
 
 // ===== candle replay =====
@@ -2365,4 +2540,76 @@ document.head.appendChild(st);document.body.appendChild(sb);const b2=document.ge
 function set(v){document.body.classList.toggle('tbh',v);try{localStorage.setItem(K,v?'1':'0')}catch(e){}setTimeout(()=>{try{resize()}catch(e){}},50)}
 hb.onclick=()=>set(true);sb.onclick=()=>set(false);window.tbToggle=()=>set(!document.body.classList.contains('tbh'));let v=false;try{v=localStorage.getItem(K)==='1'}catch(e){}if(v)document.body.classList.add('tbh');
 })();
-</script></body></html>
+</script>
+<script>
+// ===== alerts sync with the Worker (KV + cron + Telegram) =====
+(function(){
+const SNAPK=['on','trig','price','dir','mode'];
+let busyS=false,lastOk=0,tgOk=null,kvOk=null,lastRun=0,errTxt='',started=false;
+function snapOf(a){return SNAPK.map(k=>a[k]).join('|')}
+function setTxt(t){const e=document.getElementById('alSync');if(e)e.textContent=t}
+function paint(){
+ if(!__tw.base()||!__tw.pw()){setTxt('Phone alerts: type the trade password and press Connect to turn on');return}
+ if(errTxt){setTxt('Phone alerts: '+errTxt);return}
+ if(!lastOk){setTxt('Phone alerts: connecting...');return}
+ if(kvOk===false){setTxt('Phone alerts: Worker has no KV (see INSTRUCTIONS-AR.md)');return}
+ let s='Phone alerts: synced '+(ST.alerts||[]).length+' alert(s)';
+ s+=tgOk?' | Telegram set':' | Telegram NOT set (secrets missing)';
+ if(lastRun)s+=' | cron seen '+Math.max(0,Math.round((Date.now()-lastRun)/60000))+' min ago';
+ else s+=' | cron not seen yet (needs up to 10 min after you add it)';
+ setTxt(s)}
+async function call(body){
+ const b=__tw.base();if(!b||!__tw.pw())throw new Error('not connected');
+ let r;try{r=await fetch(b,{method:'POST',headers:{'Content-Type':'application/json','X-Trade-Password':__tw.pw()},body:JSON.stringify(body)})}catch(e){throw new Error('cannot reach the Worker')}
+ let j;try{j=await r.json()}catch(e){throw new Error('bad answer from Worker (HTTP '+r.status+')')}
+ if(r.status===401)throw new Error('wrong password');
+ return j}
+function localChanges(){
+ const snap=ST.alSnap||{};const now=Date.now();
+ if(!ST.alDel)ST.alDel=[];
+ for(const a of ST.alerts||[]){
+  if(!a.rev)a.rev=1;
+  const s=snap[a.id];
+  if(s!==undefined&&s!==snapOf(a)){a.rev=(a.rev||0)+1;if(!a.trig||a.mode==='repeat'||a.on)a.ts=now}}
+ const have=new Set((ST.alerts||[]).map(a=>a.id));
+ for(const id in snap)if(!have.has(id)&&!ST.alDel.some(d=>d.id===id))ST.alDel.push({id:id,t:now});
+ ST.alDel=ST.alDel.filter(d=>now-d.t<7*864e5)}
+function saveSnap(){const s={};for(const a of ST.alerts||[])s[a.id]=snapOf(a);ST.alSnap=s}
+async function sync(){
+ if(busyS)return;if(!__tw.base()||!__tw.pw()){paint();return}
+ busyS=true;
+ try{
+  localChanges();
+  const sentDel=(ST.alDel||[]).map(d=>d.id);
+  const j=await call({action:'alertsSync',alerts:ST.alerts||[],del:sentDel});
+  if(!j.ok)throw new Error(j.error||'failed');
+  kvOk=j.kv!==false;tgOk=!!j.tg;lastRun=j.lastRun||0;errTxt='';lastOk=Date.now();
+  if(Array.isArray(j.alerts)){
+   const dels=new Set(sentDel);let fired=[],changed=false;
+   for(const a of j.alerts){
+    if(dels.has(a.id))continue;
+    const l=(ST.alerts||[]).find(x=>x.id===a.id);
+    if(!l){ST.alerts.push(a);changed=true;continue}
+    if((a.rev||0)>=(l.rev||0)&&(snapOf(a)!==snapOf(l)||a.rev!==l.rev)){
+     if(a.trig&&!l.trig)fired.push(a);
+     Object.assign(l,a);changed=true}}
+   saveSnap();save();
+   if(changed){renderAlerts();renderTree();draw()}
+   if(fired.length){const a=fired[0];try{toast('Alert hit while you were away: '+a.label+' '+fmt(+a.price))}catch(e){}}
+  }else{saveSnap();save()}
+ }catch(e){errTxt=String(e.message||e)}
+ busyS=false;paint()}
+document.getElementById('alTg').onclick=async()=>{
+ if(!__tw.base()||!__tw.pw()){setTxt('Phone alerts: type the trade password and press Connect first');return}
+ setTxt('Sending test to Telegram...');
+ try{const j=await call({action:'alertsTest'});
+  if(j.ok)setTxt('Test sent. Check Telegram.');
+  else setTxt('Test failed: '+(j.error||'unknown'))}catch(e){setTxt('Test failed: '+e.message)}};
+// quick push after the user changes something, plus a regular check
+setInterval(sync,15000);
+setTimeout(sync,2500);
+document.addEventListener('click',()=>setTimeout(()=>{if(lastOk)sync()},900));
+window.alSyncNow=sync;paint();
+})();
+</script>
+</body></html>

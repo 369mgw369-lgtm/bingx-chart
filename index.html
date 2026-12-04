@@ -195,6 +195,27 @@ kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bott
 }
 
 .jt{width:100%;border-collapse:collapse;font-size:12px}.jt td{padding:2px 6px;border-bottom:1px solid #1f2634}#cD label{display:block;color:#9aa5b8;font-size:11px}#cD input,#cD select{width:100%;box-sizing:border-box}
+
+/* ===== panels: 5 tabs that always fit, dockable + resizable ===== */
+#drawer #dtabs{overflow:visible;gap:4px;padding:0 6px 8px}
+#drawer #dtabs .dt{flex:1 1 0;min-width:0;padding:0 4px;height:30px;font-size:12px;text-align:center;overflow:hidden;text-overflow:ellipsis}
+#dk{display:inline-flex;gap:3px;margin:0 6px;flex:1;justify-content:center}
+#drawer .dhead .drow #dk button{padding:4px 7px;font-size:11px;border-radius:7px}
+#drawer .dhead .drow #dk button.on{background:#22304f;border-color:#3d5793;color:#eaf1ff;font-weight:600}
+:root{--pw:400px;--ph:320px}
+body.dk-right #drawer,body.dk-float #drawer{width:min(var(--pw),100%)}
+body.dk-right.panels{padding-right:min(var(--pw),100%)}
+body.dk-bottom #drawer{top:auto;left:0;right:0;width:100%;height:var(--ph);border-left:none;border-top:1px solid #38425a;transform:translateY(103%);box-shadow:0 -6px 18px rgba(0,0,0,.45)}
+body.dk-bottom.panels #drawer{transform:none}
+body.dk-bottom.panels{padding-bottom:var(--ph)}
+#dgrip{position:fixed;z-index:45;display:none;background:transparent;touch-action:none}
+#dgrip::after{content:'';position:absolute;background:#5b6b8c;border-radius:3px}
+body.panels.dk-right #dgrip,body.panels.dk-float #dgrip{display:block;top:0;bottom:0;right:min(var(--pw),100%);width:14px;margin-right:-7px;cursor:ew-resize}
+body.panels.dk-right #dgrip::after,body.panels.dk-float #dgrip::after{left:5px;top:calc(50% - 22px);width:4px;height:44px}
+body.panels.dk-bottom #dgrip{display:block;left:0;right:0;bottom:var(--ph);height:16px;margin-bottom:-8px;cursor:ns-resize}
+body.panels.dk-bottom #dgrip::after{top:6px;left:calc(50% - 22px);height:4px;width:44px}
+@media (max-width:640px){#dkR{display:none}body.dk-right #drawer{width:100%}body.dk-right.panels{padding-right:0}#dgrip{height:22px!important}}
+.rawb{white-space:pre-wrap;word-break:break-all;background:#0b0f16;border:1px solid #232c3c;border-radius:8px;padding:8px;font-size:11px;color:#c3d0e4;max-height:300px;overflow:auto;margin:6px 0}
 </style></head><body>
 <div id="bar">
  <span id="symw"><input id="sym" value="GOLD" autocomplete="off" placeholder="Symbol"><div id="sres"></div></span>
@@ -279,15 +300,13 @@ kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bott
  <div class="ihead"><b id="isTitle">Settings</b><button id="isDone" type="button">Done</button></div>
  <div id="isbody"><div class="snote">Right-click (or long-press) a drawing, an SK line or a Gann line on the chart and pick its settings. Changes save as you type.</div></div>
 </div>
-<div id="drawer"><div class="dhead"><div class="drow"><b>Panels</b><button id="pnx" type="button">Close</button></div>
+<div id="dgrip" aria-label="Drag to resize the panel"></div>
+<div id="drawer"><div class="dhead"><div class="drow"><b>Panels</b><span id="dk" role="group" aria-label="Panel position"><button type="button" data-dk="right" id="dkR">Side</button><button type="button" data-dk="bottom">Bottom</button><button type="button" data-dk="float">Over chart</button></span><button id="pnx" type="button">Close</button></div>
 <div id="dtabs" role="tablist">
  <button class="dt on" type="button" data-t="trade">Trade</button>
- <button class="dt" type="button" data-t="draw">Draw</button>
- <button class="dt" type="button" data-t="objects">Objects</button>
+ <button class="dt" type="button" data-t="tools">Tools</button>
+ <button class="dt" type="button" data-t="chart">Chart</button>
  <button class="dt" type="button" data-t="alerts">Alerts</button>
- <button class="dt" type="button" data-t="calc">Calc</button>
- <button class="dt" type="button" data-t="journal">Journal</button>
- <button class="dt" type="button" data-t="watch">Watch</button>
  <button class="dt" type="button" data-t="settings">Settings</button>
 </div></div>
 <div class="dgrp on" data-g="trade">
@@ -309,13 +328,13 @@ kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bott
 <div id="trMsg" class="note"></div>
 <h4 style="color:#8fb4ff;margin:12px 0 0">Open positions <button id="trRef" type="button" style="padding:2px 8px;font-size:12px">Refresh</button></h4>
 <div id="trPos"><div class="note">Not loaded</div></div>
-<h4 style="color:#8fb4ff;margin:12px 0 0">Recent fills and fees <button id="trFillB" type="button" style="padding:2px 8px;font-size:12px">Load</button></h4>
+<h4 style="color:#8fb4ff;margin:12px 0 0">Recent fills and fees <button id="trFillB" type="button" style="padding:2px 8px;font-size:12px">Load</button> <button id="trRawB" type="button" style="padding:2px 8px;font-size:12px">Show raw response</button></h4>
 <div id="trFills"><div class="note">Shows the real fee BingX charged on each fill of this symbol (last 3 days).</div></div>
 <div class="note">Orders go through your Cloudflare Worker, which holds the BingX key. Every order and every close asks you to confirm first. The first time you use LIVE, check the Worker has ALLOW_LIVE = yes.</div>
 </details>
 </div>
-<div class="dgrp" data-g="calc">
-<details id="cD" open><summary>Position size from risk</summary>
+<div class="dgrp" data-g="tools">
+<details id="cD"><summary>Position size from risk</summary>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0">
 <div><label>Account balance (USDT)</label><input id="cBal" type="number" step="any" inputmode="decimal" placeholder="fills after Connect"></div>
 <div><label>Risk is</label><select id="cRT"><option value="pct">% of balance</option><option value="usd">USDT amount</option></select></div>
@@ -329,7 +348,7 @@ kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bott
 <div class="ib"><button type="button" id="cToTrade" disabled>Send to Trade tab</button><button type="button" id="cToChart" disabled>Open on chart</button></div>
 <div class="note">Quantity = risk amount / distance to the stop. Nothing is sent to BingX from here. Fees and slippage are not included.</div></details>
 </div>
-<div class="dgrp" data-g="journal">
+<div class="dgrp" data-g="tools">
 <details id="jD" open><summary>Trade journal</summary>
 <div class="ib"><select id="jEnv"><option value="cur">Current mode</option><option value="demo">Demo</option><option value="live">Live</option><option value="all">Demo + Live</option></select>
 <select id="jRange"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="all">All</option></select>
@@ -337,12 +356,12 @@ kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bott
 <div id="jStats"></div><div id="jWeeks"></div><div id="jList"></div>
 <div class="note">Trades are logged automatically when a position you have open here closes, while this page is open and connected. If the page was closed when a trade opened and closed, it is not logged. Stored only in this browser on this device (localStorage): another device does not see it and clearing browser data deletes it, so export CSV now and then. Fees and exit price come from BingX fill history; a row marked ESTIMATE had none.</div></details>
 </div>
-<div class="dgrp" data-g="draw">
+<div class="dgrp" data-g="chart">
 <details id="dtD" open><summary>Drawing tools</summary><div id="dtList"></div>
 <div class="note">Tap a tool, then tap the chart. The key next to each tool does the same on a keyboard.</div></details>
 </div>
-<div class="dgrp" data-g="watch">
-<details id="wlD" open><summary>Watchlist</summary><div class="ib"><button id="wlAdd">Add current symbol</button><button id="wlRef">Refresh prices</button><span class="note" id="wlMsg"></span></div><div id="wlList"></div></details>
+<div class="dgrp" data-g="tools">
+<details id="wlD"><summary>Watchlist</summary><div class="ib"><button id="wlAdd">Add current symbol</button><button id="wlRef">Refresh prices</button><span class="note" id="wlMsg"></span></div><div id="wlList"></div></details>
 </div>
 <div class="dgrp" data-g="alerts">
 <details id="alD" open><summary>Price alerts</summary>
@@ -358,8 +377,6 @@ kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bott
 <div class="note">Sound, notification and the banner work while this tab is open. When the tab is in the background the page still checks the price about every 20 seconds (the browser may slow that to about a minute), so a background alert can arrive late. Page alerts only: if the tab or browser is closed, only the Worker (Telegram) alerts still fire.</div></details>
 </div>
 <div class="dgrp" data-g="settings">
-<details id="infoD" open><summary>Gann status and touch statistics</summary><div id="info"></div></details>
-<details id="indD"><summary>Indicators (add your own)</summary><div id="indUI"></div></details>
 <details id="setG"><summary>Settings: general / data</summary><div class="cfg" id="cfgG"></div>
 <p class="note">Proxy prefix on a website: https://NAME.workers.dev/?url= (your Cloudflare Worker). BingX blocks direct browser calls. Run serve.py and open http://localhost:8765 (phone on same wifi: http://PC-IP:8765). Empty proxy = auto.</p></details>
 <details id="setV"><summary>Settings: chart view (scale and colours)</summary><div class="cfg" id="cfgV"></div>
@@ -368,7 +385,9 @@ kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bott
 <details id="setN"><summary>Settings: Gann Square of 9 v15</summary><div class="cfg" id="cfgN"></div>
 <p class="note">Table: one line per symbol: SYMBOL,pivot,direction[,scale[,planetScale]]</p><textarea id="gtable"></textarea></details>
 </div>
-<div class="dgrp" data-g="objects">
+<div class="dgrp" data-g="chart">
+<details id="infoD"><summary>Gann status and touch statistics</summary><div id="info"></div></details>
+<details id="indD"><summary>Indicators (add your own)</summary><div id="indUI"></div></details>
 <details id="treeD" open><summary>Objects on chart (drawings and indicators)</summary><div id="tree"></div></details>
 <details id="setD"><summary>Settings: drawings</summary>
 <div class="note">Selected drawing (Cursor tool, then tap it on the chart):</div><div id="dsel"></div>
@@ -2257,7 +2276,9 @@ async function breakEven(pos){if(R.on){toast('Replay mode is on: trading is disa
    if(bad){msg(bad,1);toast('Break even failed: '+bad,1)}else{toast('SL moved to entry');msg('SL at entry '+entry)}}catch(e){msg(e.message,1);toast(e.message,1)}setTimeout(cpoll,700)})}
 E('tppHalf').onclick=()=>{if(PP)halfClose(PP.pos)};E('tppBE').onclick=()=>{if(PP)breakEven(PP.pos)};
 // ---- fills / fees ----
-function normFill(f){return{sym:f.symbol,side:String(f.side||'').toUpperCase(),price:+(f.price||f.filledPrice),qty:Math.abs(+(f.qty||f.filledQty||f.volume)),fee:+(f.fee!==undefined?f.fee:f.commission),pnl:+(f.realizedPnl!==undefined?f.realizedPnl:f.pnl),t:+(f.time||f.filledTm||f.filledTime||0),oid:String(f.orderId||f.orderID||f.tradeId||'')}}
+function fTms(v){if(v==null||v==='')return 0;if(typeof v==='number')return v<1e11?v*1000:v;const t=String(v).trim();if(/^\d+(\.\d+)?$/.test(t)){const n=+t;return n<1e11?n*1000:n}const p=Date.parse(t.replace(/\s/,'T').replace(/([+-]\d\d)(\d\d)$/,'$1:$2'));return isFinite(p)?p:0}
+function normFill(f){return{sym:String(f.symbol||'').toUpperCase(),side:String(f.side||'').toUpperCase(),price:+(f.price||f.filledPrice||f.avgPrice),qty:Math.abs(+(f.qty||f.filledQty||f.volume||f.executedQty)),fee:+(f.fee!==undefined?f.fee:f.commission),pnl:+(f.realizedPnl!==undefined?f.realizedPnl:f.pnl),t:fTms(f.time||f.filledTm||f.filledTime||f.updateTime),oid:String(f.orderId||f.orderID||f.tradeId||'')}}
+function diagTxt(j){if(!j||!Array.isArray(j.diag))return'The Worker sent no diagnostic: it is probably still the OLD worker.js. Paste the new one and press Deploy.';return j.diag.map(d=>d.src+': '+(d.skipped?'skipped ('+d.skipped+')':d.error?'error '+d.error:'code '+d.code+(d.msg?' "'+d.msg+'"':'')+', rows '+(d.rawCount!=null?d.rawCount:'-')+(d.count!=null?', for this symbol '+d.count:'')+(d.used?' <= USED':''))).join('\n')}
 function groupFills(list){const g={};for(const f of list){const k=f.oid||('t'+f.t);const o=g[k]||(g[k]={oid:f.oid,sym:f.sym,side:f.side,t:0,qty:0,val:0,fee:0,pnl:0,nf:0});o.qty+=f.qty;o.val+=f.qty*f.price;o.fee+=isFinite(f.fee)?f.fee:0;o.pnl+=isFinite(f.pnl)?f.pnl:0;o.t=Math.max(o.t,f.t);o.nf++}
  return Object.values(g).map(o=>Object.assign(o,{price:o.qty>0?o.val/o.qty:0})).sort((a,b)=>b.t-a.t)}
 E('trFillB').onclick=async()=>{const box=E('trFills');if(!T.pw){box.innerHTML='<div class="note">Type the trade password and press Connect first</div>';return}
@@ -2265,10 +2286,16 @@ E('trFillB').onclick=async()=>{const box=E('trFills');if(!T.pw){box.innerHTML='<
  try{const j=await api({action:'fills',days:3,symbol:curSym()||undefined});
   if(!j.ok){box.innerHTML='<div class="note" style="color:#ff8a85">'+esc(errText(j))+'</div>';return}
   const g=groupFills((j.fills||[]).map(normFill)).slice(0,20);
-  if(!g.length){box.innerHTML='<div class="note">No fills for '+esc(curSym()||'this symbol')+' in the last 3 days ('+envTxt()+')</div>';return}
+  if(!g.length){box.innerHTML='<div class="note">No fills for '+esc(curSym()||'this symbol')+' in the last 3 days ('+envTxt()+')</div><pre class="rawb">'+esc(diagTxt(j))+'</pre><div class="note">Press Show raw response to see exactly what BingX sent.</div>';return}
   box.innerHTML=g.map(o=>{const cost=Math.abs(o.fee),pc=o.qty*o.price>0?cost/(o.qty*o.price)*100:NaN;
    return '<div class="tr" style="flex-wrap:wrap"><b>'+esc(o.side)+'</b> '+esc(o.qty)+' @ '+esc(fp(o.price))+' <span class="note">'+new Date(o.t).toLocaleString()+'</span> <span style="margin-left:auto;'+(cost===0?'color:#35c27d':'color:#e0a100')+'">fee '+(cost===0?'0 (zero fee)':n2(cost,4)+' USDT ('+n2(pc,3)+'%)')+'</span></div>'}).join('')+
-   '<div class="note">Fee is what BingX reports for each fill. Compare one with the order details in the BingX app to be sure.</div>'
+   '<div class="note">Fee is what BingX reports for each fill'+(j.source?' (source: '+esc(j.source)+')':'')+'. Compare one with the order details in the BingX app to be sure.</div>'
+ }catch(e){box.innerHTML='<div class="note" style="color:#ff8a85">'+esc(e.message)+'</div>'}};
+E('trRawB').onclick=async()=>{const box=E('trFills');if(!T.pw){box.innerHTML='<div class="note">Type the trade password and press Connect first</div>';return}
+ box.innerHTML='<div class="note">Asking BingX...</div>';
+ try{const j=await api({action:'fills',days:3,symbol:curSym()||undefined,debug:true});
+  const info={ok:j.ok,env:j.env,count:j.count,source:j.source,error:j.error,bingx:j.bingx,note:j.note};
+  box.innerHTML='<pre class="rawb">'+esc('Status: '+(j.ok?'OK':'FAILED')+', '+(j.count||0)+' fills for '+(curSym()||'all symbols')+', '+envTxt()+'\n\n'+diagTxt(j)+'\n\n'+JSON.stringify(info)+(j.raw?'\n\nRaw from BingX (cut to 1500 characters each):\n'+Object.keys(j.raw).map(k=>'['+k+'] '+j.raw[k]).join('\n'):''))+'</pre><div class="note">No keys or password are in this text. You can send it to me.</div>'
  }catch(e){box.innerHTML='<div class="note" style="color:#ff8a85">'+esc(e.message)+'</div>'}};
 // ---- journal ----
 const JPK='bx_jpos_v1',JK='bx_journal_v1';let jFin={};
@@ -2282,7 +2309,7 @@ function jTrack(all){const env=T.env,st=ldj(JPK),now=Date.now(),cur=new Set();le
  if(ch)svj(JPK,st)}
 async function jFinish(k,r){let row;const st=()=>ldj(JPK);
  try{const since=r.openTs||(r.first-24*3600e3),days=Math.min(7,Math.max(1,Math.ceil((Date.now()-since)/864e5)));
-  const j=await api({action:'fills',days});if(!j.ok)throw new Error(errText(j));
+  const j=await api({action:'fills',days,symbol:r.sym});if(!j.ok)throw new Error(errText(j));
   const fl=(j.fills||[]).map(normFill).filter(f=>f.sym===r.sym&&f.t>=since-120000);
   const cs=r.long?'SELL':'BUY',os=r.long?'BUY':'SELL',from=(r.openTs||r.first)-60000;
   const cf=fl.filter(f=>f.side===cs&&f.t>=from),of=r.openTs?fl.filter(f=>f.side===os):[];
@@ -2295,6 +2322,13 @@ async function jFinish(k,r){let row;const st=()=>ldj(JPK);
   const g=+r.u||0;row={id:k,env:r.env,sym:r.sym,long:r.long,qty:r.max,entry:r.avg,exit:r.px||r.avg,gross:g,fee:null,net:g,openTs:r.openTs||r.first,closeTs:Date.now(),lev:r.lev,est:1,part:1}}
  const a=jLoad();if(!a.some(x=>x.id===k)){a.push(row);jSave(a)}
  const s=st();delete s[k];svj(JPK,s);jRender();toast('Trade logged: '+row.sym+' '+(row.long?'LONG':'SHORT')+' '+(row.net>=0?'+':'')+n2(row.net)+' USDT'+(row.est?' (estimate)':''))}
+async function jRetry(id,btn){const a=jLoad(),x=a.find(r=>r.id===id);if(!x)return;btn.disabled=true;btn.textContent='...';
+ try{const days=Math.min(7,Math.max(1,Math.ceil((Date.now()-x.openTs)/864e5)+1));const j=await api({action:'fills',days,symbol:x.sym});if(!j.ok)throw new Error(errText(j));
+  const fl=(j.fills||[]).map(normFill).filter(f=>f.t>=x.openTs-120000&&f.t<=x.closeTs+600000);
+  const cs=x.long?'SELL':'BUY',cf=fl.filter(f=>f.side===cs);if(!cf.length)throw new Error('still no fills. Use Show raw response in the Trade tab.');
+  const q=cf.reduce((s,f)=>s+f.qty,0),exit=cf.reduce((s,f)=>s+f.qty*f.price,0)/q,fee=fl.reduce((s,f)=>s+(isFinite(f.fee)?Math.abs(f.fee):0),0),dir=x.long?1:-1,gross=(exit-x.entry)*Math.min(q,x.qty)*dir;
+  Object.assign(x,{exit,gross,fee,net:gross-fee,est:0,part:fl.some(f=>f.side!==cs)?0:1});jSave(a);jRender();toast('Fees updated from BingX')
+ }catch(e){toast(e.message,1);btn.disabled=false;btn.textContent='get fees again'}}
 function jRange(){const v=E('jRange').value;return v==='all'?0:Date.now()-(+v)*864e5}
 function jRows(){const ev=E('jEnv').value,e=ev==='cur'?T.env:ev,from=jRange();return jLoad().filter(x=>(e==='all'||x.env===e)&&x.closeTs>=from).sort((a,b)=>b.closeTs-a.closeTs)}
 function jRender(){const rows=jRows(),box=E('jList'),sb=E('jStats');
@@ -2311,7 +2345,8 @@ function jRender(){const rows=jRows(),box=E('jList'),sb=E('jStats');
  E('jWeeks').innerHTML=wl.length?('<div class="note" style="margin-top:8px">By week (starts Monday)</div><table class="jt">'+wl.map(k=>'<tr><td>'+k+'</td><td>'+wk[k].n+' trades</td><td>'+n2(wk[k].w/wk[k].n*100,0)+'% win</td><td style="color:'+(wk[k].net>=0?'#35c27d':'#ef5350')+'">'+(wk[k].net>=0?'+':'')+n2(wk[k].net)+'</td></tr>').join('')+'</table>'):'';
  box.innerHTML=rows.slice(0,100).map(x=>'<div class="tr" style="flex-wrap:wrap"><b>'+esc(x.sym)+'</b> <span style="color:'+(x.long?'#35c27d':'#ef5350')+'">'+(x.long?'LONG':'SHORT')+'</span> '+esc(+(+x.qty).toPrecision(6))+' <span class="note">'+esc(fp(x.entry))+' to '+esc(fp(x.exit))+'</span>'+
   '<span style="margin-left:auto;color:'+(x.net>=0?'#35c27d':'#ef5350')+'"><b>'+(x.net>=0?'+':'')+n2(x.net)+'</b></span>'+
-  '<div class="note" style="width:100%">'+new Date(x.closeTs).toLocaleString()+' | '+esc(x.env)+' | fee '+(x.fee==null?'?':n2(x.fee,4))+(x.est?' | ESTIMATE (no fill data)':'')+(x.part&&!x.est?' | entry fee may be missing':'')+' <button type="button" data-jd="'+esc(x.id)+'" style="padding:0 6px;font-size:11px">delete</button></div></div>').join('');
+  '<div class="note" style="width:100%">'+new Date(x.closeTs).toLocaleString()+' | '+esc(x.env)+' | fee '+(x.fee==null?'?':n2(x.fee,4))+(x.est?' | ESTIMATE (no fill data) <button type="button" data-jr="'+esc(x.id)+'" style="padding:0 6px;font-size:11px">get fees again</button>':'')+(x.part&&!x.est?' | entry fee may be missing':'')+' <button type="button" data-jd="'+esc(x.id)+'" style="padding:0 6px;font-size:11px">delete</button></div></div>').join('');
+ box.querySelectorAll('button[data-jr]').forEach(b=>b.onclick=()=>jRetry(b.dataset.jr,b));
  box.querySelectorAll('button[data-jd]').forEach(b=>b.onclick=()=>{if(!confirm('Delete this journal row?'))return;jSave(jLoad().filter(x=>x.id!==b.dataset.jd));jRender()})}
 ['jEnv','jRange'].forEach(id=>E(id).onchange=jRender);
 E('jExp').onclick=()=>{const rows=jLoad().sort((a,b)=>a.closeTs-b.closeTs);if(!rows.length){toast('Journal is empty',1);return}
@@ -2461,7 +2496,9 @@ try{const mo=new MutationObserver(()=>{if(raf)return;raf=requestAnimationFrame((
 const tabs=[...document.querySelectorAll('#dtabs .dt')];
 const grps=[...document.querySelectorAll('#drawer .dgrp')];
 let boot=true;
+const TABMAP={calc:'tools',journal:'tools',watch:'tools',draw:'chart',objects:'chart'};
 function setTab(t,scroll){
+ t=TABMAP[t]||t;
  if(!grps.some(g=>g.dataset.g===t))t='trade';
  TAB=t;tabs.forEach(b=>b.classList.toggle('on',b.dataset.t===t));
  grps.forEach(g=>g.classList.toggle('on',g.dataset.g===t));
@@ -2610,6 +2647,29 @@ setInterval(sync,15000);
 setTimeout(sync,2500);
 document.addEventListener('click',()=>setTimeout(()=>{if(lastOk)sync()},900));
 window.alSyncNow=sync;paint();
+})();
+</script>
+<script>
+/* panel dock: right side / bottom / over the chart, drag to resize, remembered */
+(function(){
+const KEY='bx_dock_v1',B=document.body,R=document.documentElement;
+let S={mode:'right',pw:400,ph:0};try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const mob=()=>window.matchMedia('(max-width:640px)').matches;
+const eff=()=>(mob()&&S.mode==='right')?'bottom':S.mode;
+if(!(S.ph>0))S.ph=Math.round(innerHeight*0.42);
+function clamp(){S.pw=Math.max(280,Math.min(S.pw,Math.max(280,innerWidth-240)));S.ph=Math.max(150,Math.min(S.ph,Math.max(150,innerHeight-190)))}
+function apply(ev){clamp();const m=eff();B.classList.remove('dk-right','dk-bottom','dk-float');B.classList.add('dk-'+m);
+ R.style.setProperty('--pw',S.pw+'px');R.style.setProperty('--ph',S.ph+'px');
+ document.querySelectorAll('#dk button').forEach(b=>b.classList.toggle('on',b.dataset.dk===m));
+ if(ev!==false)setTimeout(()=>dispatchEvent(new Event('resize')),30)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+document.querySelectorAll('#dk button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.dk;save();apply()});
+const g=document.getElementById('dgrip');let on=false;
+g.addEventListener('pointerdown',e=>{on=true;try{g.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+g.addEventListener('pointermove',e=>{if(!on)return;if(eff()==='bottom')S.ph=innerHeight-e.clientY;else S.pw=innerWidth-e.clientX;apply()});
+const end=()=>{if(on){on=false;save()}};g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
+addEventListener('resize',()=>{apply(false)});
+apply();
 })();
 </script>
 </body></html>

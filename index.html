@@ -299,6 +299,7 @@ body.wls-off #wls{display:none}
  <button id="go" type="button" title="Reload the candles">Refresh</button>
  <button id="pn" type="button" title="Panels: trade, drawings, alerts and settings (P)">Panels</button>
  <button id="vwB" type="button" title="View templates: save, switch and manage views">Views</button><select id="vwS" title="Switch view with one tap (indicator, drawing and combined templates)"><option value="">View...</option></select><button id="vwBk" type="button" title="Go back to the view you had before the last switch (press again to return)" disabled>Back</button>
+ <button id="tlB" type="button" title="Tools: optional indicators (Square of 9, Elliott Wave). Pick one from the list.">Tools</button>
  <button id="wlT" type="button" title="Show or hide the watchlist strip next to the chart (W)">Watch</button>
  <span id="px" class="note"></span>
 </div>
@@ -972,7 +973,7 @@ function draw(){if(!W)return;if(!D){drawFatal(fatalMsg);return}const DV=dispSeri
  // SK labels
  if(SKR){ctx.textAlign='center';ctx.textBaseline='middle';for(const l of SKR.labels){const x=xOf(l.x),y=yOf(l.y);if(x<-10||x>plotW+10)continue;ctx.font=(l.small?'9':'11')+'px system-ui';const tw=ctx.measureText(l.text).width+8,off=l.up?12:-12,yy=y+off;
   ctx.fillStyle=l.col;ctx.fillRect(x-tw/2,yy-8,tw,16);ctx.fillStyle=l.tc;ctx.fillText(l.text,x,yy+.5)}}
- drawInds(plotW);try{if(window.SESS)window.SESS.draw(plotW,plotH)}catch(e){}try{if(window.SQ9)window.SQ9.draw(plotW,plotH)}catch(e){}drawDraws(plotW,plotH);drawAlerts(plotW,plotH);drawMeasure(plotW,plotH);
+ drawInds(plotW);try{if(window.SESS)window.SESS.draw(plotW,plotH)}catch(e){}try{if(window.SQ9)window.SQ9.draw(plotW,plotH)}catch(e){}try{if(window.ELL)window.ELL.draw(plotW,plotH)}catch(e){}drawDraws(plotW,plotH);drawAlerts(plotW,plotH);drawMeasure(plotW,plotH);
  ctx.restore();
  // axes
  ctx.fillStyle='#171c26';ctx.fillRect(plotW,0,AXR,Hh);ctx.fillRect(0,plotH,W,AXB);ctx.fillStyle='#9aa5b8';ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';
@@ -3127,6 +3128,21 @@ loadDisp();
 #vwB.on{background:#2b5fd9;border-color:#2b5fd9}
 #vwP{display:none;position:fixed;z-index:70;top:44px;left:8px;width:min(380px,calc(100vw - 16px));max-height:calc(100vh - 60px);overflow:auto;background:#141a25;border:1px solid #38425a;border-radius:10px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.55);color:#e6e9ef;font-size:13px}
 #vwP.on{display:block}
+#tlP{display:none;position:fixed;z-index:70;top:44px;left:8px;width:min(380px,calc(100vw - 16px));max-height:calc(100vh - 60px);overflow:auto;background:#141a25;border:1px solid #38425a;border-radius:10px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.55);color:#e6e9ef;font-size:13px}
+#tlP.on{display:block}
+#tlP h4{margin:10px 0 4px;color:#8fb4ff;font-size:13px}
+#tlP .vh{display:flex;justify-content:space-between;align-items:center}
+#tlP button,#tlP input{background:#222a38;color:#e6e9ef;border:1px solid #38425a;border-radius:6px;padding:6px 8px;font-size:12px;cursor:pointer}
+#tlP input{cursor:text;min-width:0;flex:1}
+#tlP .vr{display:flex;gap:4px;align-items:center;margin:3px 0}
+#tlP .vr .ap{flex:1;text-align:left;min-height:34px;font-size:13px}
+#tlP .vr .ap.act{background:#2b5fd9;border-color:#2b5fd9}
+#tlP .vr .sm{padding:6px 7px}
+#tlP .vn{color:#8b94a7;font-size:11px;margin:3px 0}
+#tlP .vsv{display:flex;gap:4px;margin:3px 0}
+#tlB.on{background:#2b5fd9;border-color:#2b5fd9}
+#tlP select{max-width:100%}
+
 #vwP h4{margin:10px 0 4px;color:#8fb4ff;font-size:13px}
 #vwP .vh{display:flex;justify-content:space-between;align-items:center}
 #vwP button,#vwP input{background:#222a38;color:#e6e9ef;border:1px solid #38425a;border-radius:6px;padding:6px 8px;font-size:12px;cursor:pointer}
@@ -3139,6 +3155,7 @@ loadDisp();
 #vwP .vsv{display:flex;gap:4px;margin:3px 0}
 </style>
 <div id="vwP" role="dialog" aria-label="View templates"></div>
+<div id="tlP" role="dialog" aria-label="Tools"></div>
 <script>
 /* ===== View templates: indicators, drawing visibility and combined views. Visibility only: nothing is ever deleted. ===== */
 (function(){
@@ -3243,10 +3260,33 @@ try{draw()}catch(e){}
 })();
 </script>
 <script>
+/* ===== Tools tab: one place for optional indicators (Square of 9, Elliott, later Harmonic). Each entry registers itself with BXTOOLS.register({id,name,mount}). ===== */
+(function(){
+const KEY='bx_tools_v1';let sel='';try{sel=(JSON.parse(localStorage.getItem(KEY)||'{}')||{}).sel||''}catch(e){}
+const items=[];
+function P(){return document.getElementById('tlP')}
+function body(){const p=P();p.innerHTML='<div class="vh"><b style="color:#8fb4ff;font-size:14px">Tools</b><button id="tlX" type="button" title="Close">\u00d7</button></div>'+
+ '<div class="vn">Optional indicators. Pick one from the list. Everything here is off until you turn it on.</div>'+
+ '<div class="vr"><select id="tlSel" style="flex:1;background:#222a38;color:#e6e9ef;border:1px solid #38425a;border-radius:6px;padding:6px 8px;font-size:13px"><option value="">Choose an indicator...</option>'+items.map(i=>'<option value="'+i.id+'">'+i.name+'</option>').join('')+'</select></div><div id="tlBody"></div>';
+ const s=p.querySelector('#tlSel');if(!items.find(i=>i.id==sel))sel='';s.value=sel;
+ s.onchange=()=>{sel=s.value;try{localStorage.setItem(KEY,JSON.stringify({sel}))}catch(e){}fill()};
+ p.querySelector('#tlX').onclick=close;fill()}
+function fill(){const b=document.getElementById('tlBody');if(!b)return;b.innerHTML='';const it=items.find(i=>i.id==sel);if(it)it.mount(b);else b.innerHTML='<div class="vn">Available: '+(items.map(i=>i.name).join(', ')||'none')+'.</div>'}
+function open(id){if(id)sel=id;const p=P();body();p.classList.add('on');document.getElementById('tlB').classList.add('on');
+ try{window.VIEWS&&VIEWS.close()}catch(e){}
+ try{const r=document.getElementById('tlB').getBoundingClientRect();p.style.top=Math.round(r.bottom+6)+'px';p.style.left=Math.max(8,Math.min(r.left,innerWidth-p.offsetWidth-8))+'px'}catch(e){}}
+function close(){P().classList.remove('on');document.getElementById('tlB').classList.remove('on')}
+document.getElementById('tlB').onclick=()=>{P().classList.contains('on')?close():open()};
+document.addEventListener('pointerdown',e=>{if(P().classList.contains('on')&&!e.target.closest('#tlP,#tlB'))close()},true);
+document.addEventListener('keydown',e=>{if(e.key=='Escape')close()});
+window.BXTOOLS={register:o=>{if(!items.find(i=>i.id==o.id))items.push(o)},open,close,items:()=>items.map(i=>i.id)};
+})();
+</script>
+<script>
 /* ===== Backup: export / import of the page's own settings. No secrets: trading login/password, proxy address, order SL/TP plans and caches are never exported or overwritten. ===== */
 (function(){
-const INC=['bx_chart_v1','bx_scr2','bx_views_v1','bx_wl_ui','bx_picks','bx_calc_v1','bx_ui_v2','bx_dock_v1','bx_tb_hidden','bx_journal_v1','bx_jpos_v1','bx_scan_tg','bx_jx_v1','bx_sess_v1','bx_sq9_v1'];
-const LBL={bx_chart_v1:'chart, drawings, Gann table, watchlist, alerts, indicators',bx_sq9_v1:'Square of 9 settings',bx_scr2:'screener',bx_views_v1:'view templates',bx_wl_ui:'watchlist display',bx_picks:'symbol picks',bx_calc_v1:'calculator',bx_ui_v2:'panels layout',bx_dock_v1:'panel dock',bx_tb_hidden:'toolbar state',bx_journal_v1:'journal',bx_jpos_v1:'journal positions',bx_scan_tg:'Telegram scan settings',bx_jx_v1:'journal R and fee tags',bx_sess_v1:'session overlay settings'};
+const INC=['bx_chart_v1','bx_scr2','bx_views_v1','bx_wl_ui','bx_picks','bx_calc_v1','bx_ui_v2','bx_dock_v1','bx_tb_hidden','bx_journal_v1','bx_jpos_v1','bx_scan_tg','bx_jx_v1','bx_sess_v1','bx_sq9_v1','bx_ell_v1'];
+const LBL={bx_chart_v1:'chart, drawings, Gann table, watchlist, alerts, indicators',bx_sq9_v1:'Square of 9 settings',bx_ell_v1:'Elliott Wave points and settings',bx_scr2:'screener',bx_views_v1:'view templates',bx_wl_ui:'watchlist display',bx_picks:'symbol picks',bx_calc_v1:'calculator',bx_ui_v2:'panels layout',bx_dock_v1:'panel dock',bx_tb_hidden:'toolbar state',bx_journal_v1:'journal',bx_jpos_v1:'journal positions',bx_scan_tg:'Telegram scan settings',bx_jx_v1:'journal R and fee tags',bx_sess_v1:'session overlay settings'};
 function build(){const o={app:'bx-chart-backup',v:1,at:new Date().toISOString(),data:{}};
  for(const k of INC){let r=null;try{r=localStorage.getItem(k)}catch(e){}if(r==null)continue;
   if(k=='bx_chart_v1'){try{const j=JSON.parse(r);if(j&&j.cfg)delete j.cfg.proxy;r=JSON.stringify(j)}catch(e){}}
@@ -3623,13 +3663,160 @@ function mount(P){const d=document.createElement('div');noteEl=null;
  d.querySelectorAll('select[data-q]').forEach(c=>c.onchange=()=>{S[c.dataset.q]=c.dataset.q=='tang'?+c.value:c.value;sv();sync();redraw()});
  d.querySelectorAll('input[type=number][data-q]').forEach(c=>c.onchange=()=>{const k=c.dataset.q;S[k]=k=='bars'?num(c.value,300,20,5000):k=='cyc'?(+c.value>0?num(c.value,0,2,5000):0):k=='pstr'?num(c.value,5,1,50):k=='projN'?num(c.value,2,1,6):k=='space'?num(c.value,1,0.1,20):num(c.value,0,0,1e9);c.value=S[c.dataset.q];sv();sync();redraw()});
  q('extra').onchange=function(){S.extra=this.value;sv();redraw()};
- d.querySelector('#sqPk').onclick=()=>{S.on=true;q('on').checked=true;pick=1;sv();try{VIEWS.close()}catch(e){}note('Click the START point on the chart (a high or a low). The end of the 360 cycle is calculated for you.')};
+ d.querySelector('#sqPk').onclick=()=>{S.on=true;q('on').checked=true;pick=1;sv();try{VIEWS.close()}catch(e){}try{BXTOOLS.close()}catch(e){}note('Click the START point on the chart (a high or a low). The end of the 360 cycle is calculated for you.')};
  d.querySelector('#sqClr').onclick=()=>{delete S.man[symKey()];pick=0;sv();sync();redraw()};
  P.appendChild(d);sync()}
-const om=window.BXBK&&BXBK.mount;
-if(om)BXBK.mount=function(P){mount(P);om(P)};
+if(window.BXTOOLS)BXTOOLS.register({id:'sq9',name:'Square of 9 (Gann)',mount});
 window.SQ9={gscale:gscale,gAt:gAt,PA:PA,draw:draw1,calc:calc,levels:levels,state:()=>S,set:(k,v)=>{S[k]=v;sv()},setManual:(m)=>{S.man[symKey()]=m;S.mode='manual';sv()}};
 })();
+</script>
+<script>
+/* ===== Elliott Wave checker (Tools tab). You click the wave points; it checks the rules and Fibonacci ratios and draws suggestions. Off by default. Suggestions only, not advice. ===== */
+(function(){
+const K='bx_ell_v1';
+const E={v:1,on:false,kind:'imp',ratios:true,plan:true,buf:0.15,pts:{}};
+try{const o=JSON.parse(localStorage.getItem(K)||'null');if(o&&typeof o=='object')for(const k in E)if(o[k]!==undefined)E[k]=o[k]}catch(e){}
+if(!E.pts||typeof E.pts!='object')E.pts={};
+const sv=()=>{try{localStorage.setItem(K,JSON.stringify(E))}catch(e){}};
+const redraw=()=>{try{draw()}catch(e){}};
+const MAXP=()=>E.kind=='imp'?6:4;
+const myPts=()=>{const k=symKey();return E.pts[k]||(E.pts[k]=[])};
+const dt=t=>new Date(t).toISOString().slice(0,16).replace('T',' ');
+const pct=x=>(x*100).toFixed(1)+'%';
+const nearest=(v,list)=>{let b=list[0];for(const f of list)if(Math.abs(f-v)<Math.abs(b-v))b=f;return{f:b,ok:Math.abs(b-v)<=0.07}};
+const RET=[0.236,0.382,0.5,0.618,0.786],EXT=[0.618,1,1.272,1.618,2,2.618];
+const nm=(i)=>E.kind=='imp'?String(i):['0','A','B','C'][i];
+function analyze(pts,kind,buf){
+ kind=kind||E.kind;buf=buf==null?E.buf:buf;
+ const n=pts.length,R={kind,n,max:kind=='imp'?6:4,checks:[],ratios:[],status:'wip',verdict:'',plan:null,side:1};
+ const add=(st,t)=>R.checks.push({st,t});
+ if(n<2){R.verdict='Mark at least 2 points ('+(kind=='imp'?'0 and 1':'0 and A')+').';return R}
+ const s=pts[1].p>pts[0].p?1:-1,v=i=>s*pts[i].p,toP=x=>s*x;R.s=s;
+ const hard=[];
+ if(kind=='imp'){
+  for(let i=1;i<n;i++){const up=i%2==1;if(up?!(v(i)>v(i-1)):!(v(i)<v(i-1))){hard.push('Leg '+i+' goes the wrong way');add('fail','Leg '+i+' must go '+(up?'with':'against')+' the trend: it does not.')}}
+  const l1=v(1)-v(0);
+  if(n>=3){const ok=v(2)>v(0);add(ok?'pass':'fail','RULE 1: wave 2 never goes beyond the start of wave 1'+(ok?'':' (it did)'));if(!ok)hard.push('wave 2 went beyond the start of wave 1');
+   const r=(v(1)-v(2))/l1;R.ratios.push({n:'Wave 2 retraces',v:r,f:nearest(r,RET)})}
+  if(n>=4){const l3=v(3)-v(2),e=l3/l1;R.ratios.push({n:'Wave 3 = x wave 1',v:e,f:nearest(e,EXT)});
+   add(v(3)>v(1)?'pass':'info','Guideline: wave 3 goes beyond the end of wave 1'+(v(3)>v(1)?'':' (it did not)'));}
+  if(n>=5){const ok=v(4)>v(1);add(ok?'pass':'fail','RULE 3: wave 4 does not overlap the price area of wave 1'+(ok?'':' (it did; only an ending/leading diagonal allows it)'));if(!ok)hard.push('wave 4 overlaps wave 1');
+   const l3=v(3)-v(2),r=(v(3)-v(4))/l3;R.ratios.push({n:'Wave 4 retraces (of wave 3)',v:r,f:nearest(r,RET)});
+   const r2=(v(1)-v(2))/l1;if(Math.abs(r2-r)>=0.15)add('pass','Guideline: alternation (wave 2 '+pct(r2)+' vs wave 4 '+pct(r)+')');else add('info','Guideline: no clear alternation between wave 2 ('+pct(r2)+') and wave 4 ('+pct(r)+')')}
+  if(n>=6){const l3=v(3)-v(2),l5=v(5)-v(4),ok=!(l3<l1&&l3<l5);add(ok?'pass':'fail','RULE 2: wave 3 is not the shortest of waves 1, 3 and 5'+(ok?'':' (it is)'));if(!ok)hard.push('wave 3 is the shortest');
+   const e=l5/l1;R.ratios.push({n:'Wave 5 = x wave 1',v:e,f:nearest(e,[0.382,0.618,1,1.618])});
+   add(v(5)>v(3)?'pass':'info','Guideline: wave 5 goes beyond the end of wave 3'+(v(5)>v(3)?'':' (truncated fifth)'))}
+  if(hard.length){R.status='fail';R.verdict='NOT a valid impulse: '+hard.join('; ')+'.'}
+  else if(n==6){R.status='ok';R.verdict='VALID IMPULSE: all 3 hard rules pass.'}
+  else{R.status='wip';R.verdict='Impulse OK so far ('+n+' of 6 points). Next: wave '+n+'.'}
+  // plan
+  if(R.status!='fail'){let inval,entry,tps=[],note,sideTrend=true;const len1=l1;
+   if(n==2){inval=v(0);const z0=v(1)-len1*0.618,z1=v(1)-len1*0.5;entry={lo:Math.min(z0,z1),hi:Math.max(z0,z1),ref:(z0+z1)/2};const b=v(1)-len1*0.618;tps=[1,1.618,2.618].map(m=>({v:b+len1*m,t:'wave 3 = '+m+' x wave 1'}));note='Expect wave 2 to pull back (typical 50-61.8% of wave 1). Zone shown is where it often ends.'}
+   else if(n==3){inval=v(0);entry={lo:v(2),hi:v(2),ref:v(2)};tps=[1,1.618,2.618].map(m=>({v:v(2)+len1*m,t:'wave 3 = '+m+' x wave 1'}));note='Wave 2 is marked. Expect wave 3. The whole count fails if price goes beyond the start of wave 1.'}
+   else if(n==4){const l3=v(3)-v(2);inval=v(1);const z0=v(3)-l3*0.5,z1=v(3)-l3*0.236;entry={lo:Math.min(z0,z1),hi:Math.max(z0,z1),ref:v(3)-l3*0.382};const b=v(3)-l3*0.382;tps=[0.618,1,1.618].map(m=>({v:b+len1*m,t:'wave 5 = '+m+' x wave 1'}));note='Expect wave 4 to pull back (typical 23.6-50% of wave 3). It must not enter the area of wave 1.'}
+   else if(n==5){inval=v(1);entry={lo:v(4),hi:v(4),ref:v(4)};tps=[0.618,1,1.618].map(m=>({v:v(4)+len1*m,t:'wave 5 = '+m+' x wave 1'}));note='Wave 4 is marked. Expect wave 5. Rule line = top of wave 1 (wave 4 may not go there). Stop suggestion uses the end of wave 4.';R.slBase=v(4)}
+   else{const tot=v(5)-v(0);inval=v(5);sideTrend=false;entry={lo:v(5),hi:v(5),ref:v(5)};tps=[0.382,0.5,0.618].map(m=>({v:v(5)-tot*m,t:'correction back '+pct(m)+' of the whole impulse'}));note='Impulse complete. Expect an A-B-C correction. The idea fails if price goes beyond the end of wave 5.'}
+   const sl0=R.slBase!=null?R.slBase:inval,side=sideTrend?s:-s;R.side=side;
+   const slP=toP(sl0)-side*Math.abs(toP(sl0))*buf/100;
+   R.plan={invalP:toP(inval),slP,entry:{lo:toP(entry.lo),hi:toP(entry.hi),ref:toP(entry.ref)},tps:tps.map(x=>({p:toP(x.v),t:x.t})),note,sideTxt:side==1?'LONG':'SHORT'};
+   for(const t of R.plan.tps)t.rr=Math.abs(t.p-R.plan.entry.ref)/Math.max(1e-12,Math.abs(R.plan.entry.ref-slP))}
+ }else{
+  const d=s,u=i=>d*pts[i].p,toP=x=>d*x,la=u(1)-u(0);
+  if(n>=3){const ok=u(2)<u(1);add(ok?'pass':'fail','B goes back against A'+(ok?'':' (it does not)'));if(!ok)hard.push('B does not go back against A');
+   const b=(u(1)-u(2))/la;R.b=b;R.ratios.push({n:'B retraces (of A)',v:b,f:nearest(b,[0.382,0.5,0.618,0.786,0.9,1,1.236,1.382])});
+   if(b>1)add('info','B went beyond the start of A (expanded or running flat pattern)')}
+  if(n>=4){const ok=u(3)>u(2);add(ok?'pass':'fail','C goes in the direction of A'+(ok?'':' (it does not)'));if(!ok)hard.push('C does not go in the direction of A');
+   const lc=u(3)-u(2),c=lc/la;R.ratios.push({n:'C = x A',v:c,f:nearest(c,[0.618,1,1.272,1.618])});
+   const b=R.b,pass=u(3)>u(1);
+   let type,st='ok';
+   if(b<0.9){type=pass?'ZIGZAG (B under 90% of A, C passes the end of A)':'TRUNCATED C (C did not pass the end of A, zigzag does not fit)';if(!pass)st='warn'}
+   else if(b<=1){type=u(3)>=u(1)-0.1*la?'FLAT (B 90-100% of A, C ends near the end of A)':'FLAT with a short C (C fell short of A)';if(u(3)<u(1)-0.1*la)st='warn'}
+   else{type=pass?'EXPANDED FLAT (B passes the start of A, C passes the end of A)':'RUNNING FLAT (B passes the start of A, C stops short of A)';if(!pass)st='warn'}
+   R.type=type;if(!hard.length){R.status=st;R.verdict='CORRECTION: '+type+'.'}}
+  if(hard.length){R.status='fail';R.verdict='NOT a valid A-B-C: '+hard.join('; ')+'.'}
+  else if(n<4){R.status='wip';R.verdict='A-B-C OK so far ('+n+' of 4 points). Next: '+(n==2?'B':'C')+'.'}
+  if(R.status!='fail'){let inval,entry,tps=[],note,sideTrend=true;
+   if(n==2){inval=u(0);const z0=u(1)-la*0.5,z1=u(1)-la*0.618;entry={lo:Math.min(z0,z1),hi:Math.max(z0,z1),ref:(z0+z1)/2};tps=[0.618,1,1.618].map(m=>({v:entry.ref+la*m,t:'C = '+m+' x A'}));note='Expect B to pull back (typical 50-61.8% of A). The A-B-C fails if B goes beyond the start of A (flats are the exception).'}
+   else if(n==3){inval=R.b>1?u(2):u(0);entry={lo:u(2),hi:u(2),ref:u(2)};tps=[0.618,1,1.618].map(m=>({v:u(2)+la*m,t:'C = '+m+' x A'}));note='B is marked. Expect C in the direction of A.'}
+   else{const tot=u(3)-u(0);inval=u(3);sideTrend=false;entry={lo:u(3),hi:u(3),ref:u(3)};tps=[0.382,0.5,0.618].map(m=>({v:u(3)-tot*m,t:'move back '+pct(m)+' of the whole A-B-C'}));note='A-B-C complete. Expect the larger trend to resume (against the direction of A). The idea fails if price goes beyond the end of C.'}
+   const side=sideTrend?d:-d;R.side=side;const slP=toP(inval)-side*Math.abs(toP(inval))*buf/100;
+   R.plan={invalP:toP(inval),slP,entry:{lo:toP(entry.lo),hi:toP(entry.hi),ref:toP(entry.ref)},tps:tps.map(x=>({p:toP(x.v),t:x.t})),note,sideTxt:side==1?'LONG':'SHORT'};
+   for(const t of R.plan.tps)t.rr=Math.abs(t.p-R.plan.entry.ref)/Math.max(1e-12,Math.abs(R.plan.entry.ref-slP))}
+ }
+ return R}
+const cur=()=>analyze(myPts());
+function draw1(plotW,plotH){
+ if(!E.on||!D)return;const pts=myPts();if(!pts.length)return;
+ const R=analyze(pts);const col=R.status=='fail'?'#ef5350':R.status=='warn'?'#ffb74d':'#26e6a0';
+ ctx.save();ctx.beginPath();ctx.rect(0,0,plotW,plotH);ctx.clip();
+ const X=p=>xOf(xOfTime(p.t)),Y=p=>yOf(p.p);
+ ctx.setLineDash([]);ctx.lineWidth=2.2;ctx.strokeStyle=col;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(X(p),Y(p)):ctx.moveTo(X(p),Y(p)));ctx.stroke();
+ const xl=X(pts[pts.length-1]);
+ if(E.plan&&R.plan&&R.status!='fail'){const P=R.plan;
+  const hl=(p,c,dash,tx,w)=>{const y=yOf(p);ctx.strokeStyle=c;ctx.lineWidth=w||1.3;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(Math.max(0,xl),y);ctx.lineTo(plotW,y);ctx.stroke();ctx.setLineDash([]);
+   if(y>8&&y<plotH-2){ctx.font='10px system-ui';ctx.textAlign='right';ctx.textBaseline='bottom';const w2=ctx.measureText(tx).width+6;ctx.fillStyle='rgba(15,18,24,.8)';ctx.fillRect(plotW-w2-2,y-13,w2,13);ctx.fillStyle=c;ctx.fillText(tx,plotW-5,y-1)}};
+  if(Math.abs(P.entry.hi-P.entry.lo)>0){const ya=yOf(P.entry.lo),yb=yOf(P.entry.hi);ctx.fillStyle='rgba(66,165,245,.16)';ctx.fillRect(Math.max(0,xl),Math.min(ya,yb),plotW-Math.max(0,xl),Math.abs(yb-ya))}
+  hl(P.invalP,'#ff5252',[6,4],'INVALIDATION '+fmt(P.invalP)+' (rule line)',1.6);
+  hl(P.slP,'#ff9800',[3,3],'SL idea '+fmt(P.slP)+' (suggestion)',1.4);
+  P.tps.forEach((t,i)=>hl(t.p,'#69f0ae',[2,4],'TP'+(i+1)+' idea '+fmt(t.p)+' ('+t.t+')',1.2));}
+ // ratio labels in the middle of each leg
+ ctx.font='10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+ if(E.ratios&&R.ratios.length){const map=E.kind=='imp'?{'Wave 2 retraces':[1,2],'Wave 3 = x wave 1':[2,3],'Wave 4 retraces (of wave 3)':[3,4],'Wave 5 = x wave 1':[4,5]}:{'B retraces (of A)':[1,2],'C = x A':[2,3]};
+  for(const r of R.ratios){const lg=map[r.n];if(!lg||!pts[lg[1]])continue;const a=pts[lg[0]],b=pts[lg[1]];const x=(X(a)+X(b))/2,y=(Y(a)+Y(b))/2;
+   const tx=(r.n.indexOf('x')>=0?'x'+r.v.toFixed(2):pct(r.v))+(r.f.ok?' ~fib '+r.f.f:'');const w=ctx.measureText(tx).width+6;ctx.fillStyle='rgba(15,18,24,.85)';ctx.fillRect(x-w/2,y-7,w,14);ctx.fillStyle=r.f.ok?'#9ee493':'#c9d1e0';ctx.fillText(tx,x,y)}}
+ // points
+ pts.forEach((p,i)=>{const x=X(p),y=Y(p);ctx.fillStyle='#0f1218';ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(nm(i),x,y+0.5)});
+ // verdict
+ ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='top';const vt=(E.kind=='imp'?'ELLIOTT IMPULSE: ':'ELLIOTT A-B-C: ')+R.verdict;const vw=ctx.measureText(vt).width+10;const lx=Math.max(4,Math.min(plotW-vw-4,X(pts[0])));const ly=Math.max(4,Math.min(plotH-20,Math.min(...pts.map(Y))-26));
+ ctx.fillStyle='rgba(15,18,24,.9)';ctx.fillRect(lx,ly,vw,16);ctx.strokeStyle=col;ctx.lineWidth=1;ctx.strokeRect(lx,ly,vw,16);ctx.fillStyle=col;ctx.fillText(vt,lx+5,ly+3);
+ ctx.restore()}
+/* ----- pick points ----- */
+let pick=false,noteEl=null,resEl=null,sync=()=>{};
+const EV=['pointerdown','pointerup','mousedown','mouseup','click','touchstart','touchend'];
+function addPoint(t,p,hi){const a=myPts();if(a.length>=MAXP())return false;a.push({t,p,hi});sv();return true}
+function swallow(e){if(!pick)return;e.stopImmediatePropagation();e.preventDefault();if(e.type!=='pointerdown')return;
+ const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+ const idx=Math.max(0,Math.min(D.t.length-1,Math.round((x-bw()/2)/bw()+view.start))),py=pOfY(y),a=myPts();
+ let hi;if(!a.length)hi=Math.abs(D.h[idx]-py)<=Math.abs(D.l[idx]-py);else hi=!a[a.length-1].hi;
+ const p=hi?D.h[idx]:D.l[idx];addPoint(D.t[idx],p,hi);E.on=true;sv();
+ const k=a.length;try{toast('Point '+nm(k-1)+' set ('+(hi?'high ':'low ')+fmt(p)+'). '+(k>=MAXP()?'All points marked.':'Tap point '+nm(k)+' (a '+(hi?'low':'high')+').'))}catch(_){}
+ if(k>=MAXP()){pick=false;try{BXTOOLS.open('ell')}catch(_){}}
+ redraw()}
+for(const n of EV)cv.addEventListener(n,swallow,true);
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&pick){pick=false;try{toast('Stopped marking')}catch(_){}}});
+function mount(P){const d=document.createElement('div');
+ const sel='background:#222a38;color:#e6e9ef;border:1px solid #38425a;border-radius:6px;padding:4px';
+ const cb=(k,t)=>'<label class="vn" style="display:flex;gap:6px"><input type="checkbox" data-e="'+k+'"'+(E[k]?' checked':'')+'> '+t+'</label>';
+ d.innerHTML='<h4>Elliott Wave checker (off by default)</h4><div class="vn">You tap the wave points on the chart. The tool checks the Elliott rules and Fibonacci ratios and draws the invalidation line, a stop idea and target ideas. These are suggestions from rules, not advice or a signal. Your drawings, Gann table and orders are not touched.</div>'+
+ cb('on','Show the Elliott count on the chart')+
+ '<div class="vn" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Count <select data-e="kind" style="'+sel+'"><option value="imp">Impulse (points 0,1,2,3,4,5)</option><option value="abc">Correction (points 0,A,B,C)</option></select></div>'+
+ '<div class="vn" style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" id="elPk">Mark points on the chart</button><button type="button" id="elUn">Undo last point</button><button type="button" id="elClr">Clear points</button></div>'+
+ '<div class="vn">Tap the points in order. They snap to the candle high or low (the first one to whichever is closer). Press Esc to stop marking.</div>'+
+ cb('ratios','Show Fibonacci ratios on each wave')+cb('plan','Show invalidation, stop idea and target ideas (suggestions)')+
+ '<div class="vn">Stop idea buffer beyond the invalidation (percent of price) <input data-e="buf" type="number" step="0.05" min="0" max="5" style="width:64px;background:#222a38;color:#e6e9ef;border:1px solid #38425a;border-radius:6px;padding:4px"></div>'+
+ '<div class="vn" id="elRes"></div>';
+ P.appendChild(d);
+ const q=k=>d.querySelector('[data-e="'+k+'"]');resEl=d.querySelector('#elRes');
+ q('kind').value=E.kind;q('buf').value=E.buf;
+ sync=()=>{const pts=myPts(),R=analyze(pts);let h='<b style="color:'+(R.status=='fail'?'#ef5350':R.status=='warn'?'#ffb74d':R.status=='ok'?'#26e6a0':'#9fd1ff')+'">'+R.verdict+'</b>';
+  h+='<div>Points marked: '+pts.length+' of '+MAXP()+' ('+symKey()+')</div>';
+  for(const c of R.checks)h+='<div style="color:'+(c.st=='pass'?'#8fdca0':c.st=='fail'?'#ff8a85':'#aab3c5')+'">'+(c.st=='pass'?'\u2713 ':c.st=='fail'?'\u2717 ':'\u2022 ')+c.t+'</div>';
+  if(R.ratios.length){h+='<div style="margin-top:4px">Ratios: '+R.ratios.map(r=>r.n+' '+(r.n.indexOf('x')>=0?'x'+r.v.toFixed(2):pct(r.v))+(r.f.ok?' (near fib '+r.f.f+')':'')).join('; ')+'</div>'}
+  if(R.plan&&R.status!='fail'){const p=R.plan;h+='<div style="margin-top:6px;color:#cfe3ff"><b>Suggestion only (not advice).</b> '+p.note+'<br>Idea side after this: '+p.sideTxt+'. Entry reference '+fmt(p.entry.ref)+(p.entry.hi!==p.entry.lo?' (zone '+fmt(p.entry.lo)+' to '+fmt(p.entry.hi)+')':'')+'. Invalidation (rule) '+fmt(p.invalP)+'. Stop idea '+fmt(p.slP)+'.<br>'+p.tps.map((t,i)=>'TP'+(i+1)+' '+fmt(t.p)+' ('+t.t+', reward/risk '+(t.rr>20?'over 20 (tight stop)':t.rr.toFixed(2))+')').join('<br>')+'</div>'}
+  resEl.innerHTML=h};
+ d.querySelectorAll('input[type=checkbox][data-e]').forEach(c=>c.onchange=()=>{E[c.dataset.e]=c.checked;sv();sync();redraw()});
+ q('kind').onchange=function(){E.kind=this.value;sv();sync();redraw()};
+ q('buf').onchange=function(){const v=+this.value;E.buf=isFinite(v)?Math.min(5,Math.max(0,v)):0.15;sv();sync();redraw()};
+ d.querySelector('#elPk').onclick=()=>{if(myPts().length>=MAXP()){try{toast('All points are marked. Clear points to start again.',1)}catch(_){}return}E.on=true;pick=true;sv();try{BXTOOLS.close()}catch(_){}try{toast('Tap point '+nm(myPts().length)+' on the chart'+(myPts().length?'':' (the start of the count)'))}catch(_){}redraw()};
+ d.querySelector('#elUn').onclick=()=>{myPts().pop();sv();sync();redraw()};
+ d.querySelector('#elClr').onclick=()=>{E.pts[symKey()]=[];sv();sync();redraw()};
+ sync()}
+if(window.BXTOOLS)BXTOOLS.register({id:'ell',name:'Elliott Wave checker',mount});
+window.ELL={draw:draw1,analyze,state:()=>E,set:(k,v)=>{E[k]=v;sv()},addPoint,pts:myPts,clear:()=>{E.pts[symKey()]=[];sv()}};
+})();
+</script>
+<script>
+(function(){const om=window.BXBK&&BXBK.mount;if(om)BXBK.mount=function(P){om(P);const d=document.createElement('div');d.innerHTML='<h4>Square of 9 and Elliott Wave</h4><div class="vn">These moved to the Tools button at the top. Your saved settings are kept.</div><div class="vr"><button class="ap" id="vwTl" type="button">Open Tools</button></div>';P.appendChild(d);d.querySelector('#vwTl').onclick=()=>{try{VIEWS.close()}catch(e){}BXTOOLS.open()}}})();
 </script>
 <script>window.__redraw=function(){try{draw()}catch(e){}};</script>
 </body></html>

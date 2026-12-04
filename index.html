@@ -256,13 +256,21 @@ body.wls-off #wls{display:none}
 @keyframes wlU{from{color:#3fe0b3}to{color:#e6ebf6}}@keyframes wlD{from{color:#ff7a74}to{color:#e6ebf6}}
 #wls .wf{flex:none;padding:5px 10px;font-size:10.5px;color:#6b7688;border-top:1px solid #242c3b}
 #wls .we{padding:12px 10px;color:#9aa5b8;font-size:12px}
+#wls .wr .od{grid-column:1/-1;display:none;gap:4px;margin-top:3px}
+#wls.ordm .wr .od{display:flex}
+#wls .wr .od button{flex:1;height:22px;border-radius:6px;border:1px solid #333d52;background:#1d2433;color:#dbe2ee;font-size:12px;cursor:pointer}
+#wls .wr.dgo{box-shadow:inset 0 2px 0 #4d7cfe}#wls .wr.dgs{opacity:.45}
+#wls .wr[draggable=true]{cursor:grab}
+#wlList .tr.dgo{box-shadow:inset 0 2px 0 #4d7cfe}#wlList .tr.dgs{opacity:.45}
+#wsO.on{background:#2b5fd9;border-color:#2b5fd9}
 @media (max-width:640px){
  #mid{flex-direction:column}
  #mid #wrap{order:2;flex:1 1 auto;min-height:200px}
  #wls{order:1;flex:0 0 auto;width:100%;flex-direction:row;border-left:0;border-bottom:1px solid #242c3b;height:46px}
  #wls .wh{border-bottom:0;border-right:1px solid #242c3b;padding:4px}
  #wls .wh b,#wls .wf{display:none}
- #wls .wh{flex-direction:column;gap:2px}#wls .wh button{height:19px;font-size:11px;padding:0 5px}
+ #wls .wh{flex-direction:row;flex-wrap:wrap;width:58px;gap:2px}#wls .wh button{height:19px;font-size:11px;padding:0 5px}
+ #wls.ordm{height:auto}#wls.ordm .wr{min-width:104px}
  #wls .wl{display:flex;flex-direction:row;overflow-x:auto;overflow-y:hidden}
  #wls .wr{flex:0 0 auto;min-width:92px;border-bottom:0;border-right:1px solid #182030;padding:4px 8px}
  #wls .wr .x{display:none!important}
@@ -1555,20 +1563,30 @@ function renderTpl(){const el=$('tplList');if(!el)return;
   const v=inp.value.trim();if(v)t.name=v;save();renderTpl()}})}
 // ===== watchlist =====
 let WQ={},wlBusy=false,wlBoot=false;
+function wlMove(bx,d){const a=ST.wl||[],i=a.findIndex(x=>x.bx==bx),j=i+d;if(i<0||j<0||j>=a.length)return false;const t=a[i];a[i]=a[j];a[j]=t;save();renderWL();return true}
+function wlDrop(from,to){const a=ST.wl||[],i=a.findIndex(x=>x.bx==from),j=a.findIndex(x=>x.bx==to);if(i<0||j<0||i==j)return false;const it=a.splice(i,1)[0];a.splice(j,0,it);save();renderWL();return true}
+let wlOrd=false;
+function wlDnd(root,sel){let from=null;root.querySelectorAll(sel).forEach(r=>{r.draggable=true;
+ r.addEventListener('dragstart',e=>{from=r.dataset.bx;r.classList.add('dgs');try{e.dataTransfer.setData('text/plain',from);e.dataTransfer.effectAllowed='move'}catch(_){}});
+ r.addEventListener('dragend',()=>{r.classList.remove('dgs');root.querySelectorAll('.dgo').forEach(x=>x.classList.remove('dgo'))});
+ r.addEventListener('dragover',e=>{if(from==null)return;e.preventDefault();root.querySelectorAll('.dgo').forEach(x=>x.classList.remove('dgo'));r.classList.add('dgo')});
+ r.addEventListener('drop',e=>{e.preventDefault();const f=from;from=null;if(f!=null)wlDrop(f,r.dataset.bx)})})}
 function renderWL(){renderStrip();const el=$('wlList');if(!el)return;const wl=ST.wl||[];
  if(!wl.length){el.innerHTML='<div class="note">Empty. Load a symbol, then press "Add current symbol".</div>';return}
  let h='';
  for(const w of wl){const q=WQ[w.bx];const px=q&&q.last!=null?fmt(q.last):'-';
   let ch='-',cc='#9aa5b8';
   if(q&&q.pct!=null){const v=q.pct;ch=(v>0?'+':'')+v.toFixed(2)+'%';cc=v>0?'#26a69a':v<0?'#ef5350':'#9aa5b8'}
-  h+='<div class="tr'+(D&&D.bx==w.bx?' on':'')+'"><b data-a="load" data-bx="'+w.bx+'" style="cursor:pointer">'+w.label+'</b>'+
+  h+='<div class="tr'+(D&&D.bx==w.bx?' on':'')+'" data-bx="'+w.bx+'"><b data-a="load" data-bx="'+w.bx+'" style="cursor:pointer">'+w.label+'</b>'+
    '<span style="width:84px;text-align:right;color:#e6e9ef">'+px+'</span>'+
    '<span style="width:64px;text-align:right;color:'+cc+'">'+ch+'</span>'+
+   '<button data-a="up" data-bx="'+w.bx+'" title="Move up">&uarr;</button><button data-a="dn" data-bx="'+w.bx+'" title="Move down">&darr;</button>'+
    '<button data-a="del" data-bx="'+w.bx+'">Remove</button></div>'}
- el.innerHTML=h;
+ el.innerHTML=h;wlDnd(el,'.tr');
  el.querySelectorAll('button,[data-a="load"]').forEach(b=>{b.onclick=()=>{
   const bx=b.dataset.bx;
   if(b.dataset.a=='del'){ST.wl=(ST.wl||[]).filter(x=>x.bx!=bx);delete WQ[bx];save();renderWL();return}
+  if(b.dataset.a=='up'){wlMove(bx,-1);return}if(b.dataset.a=='dn'){wlMove(bx,1);return}
   const w=(ST.wl||[]).find(x=>x.bx==bx);if(!w)return;$('sym').value=w.label;load()}})}
 let WUI={show:true,sec:5};try{Object.assign(WUI,JSON.parse(localStorage.getItem('bx_wl_ui')||'{}'))}catch(e){}
 function wlUiSave(){try{localStorage.setItem('bx_wl_ui',JSON.stringify(WUI))}catch(e){}}
@@ -1595,15 +1613,16 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(ST.wl||[
 function wlPickSym(w){$('sym').value=w.label;load()}
 function renderStrip(){const el=$('wls');if(!el)return;document.body.classList.toggle('wls-off',!WUI.show);$('wlT').classList.toggle('on',!!WUI.show);if(!WUI.show)return;
  const wl=ST.wl||[];
- let h='<div class="wh"><b>Watchlist</b><button type="button" id="wsA" title="Add the symbol on the chart">+</button><button type="button" id="wsH" title="Hide the watchlist">&times;</button></div><div class="wl">';
+ let h='<div class="wh"><b>Watchlist</b><button type="button" id="wsA" title="Add the symbol on the chart">+</button><button type="button" id="wsO" title="Change the order of the symbols (or drag a symbol)">&#8645;</button><button type="button" id="wsH" title="Hide the watchlist">&times;</button></div><div class="wl">';
  if(!wl.length)h+='<div class="we">Empty. Open a symbol and press +.</div>';
  for(const w of wl){const q=WQ[w.bx]||{};const px=q.last!=null?fmt(q.last):'-';let ch='',cc='';
   if(q.pct!=null){ch=(q.pct>0?'+':'')+q.pct.toFixed(2)+'%';cc=q.pct>0?'up':q.pct<0?'dn':''}else if(q.err)ch='no data';
   const pv=wlPrev[w.bx],fl=(pv!=null&&q.last!=null&&q.last!==pv)?(q.last>pv?' fl-up':' fl-dn'):'';
-  h+='<div class="wr'+(D&&D.bx==w.bx?' on':'')+fl+'" data-bx="'+w.bx+'" title="Open '+w.label+'"><b>'+w.label+'</b><span class="px">'+px+'</span><span class="ch '+cc+'">'+ch+'</span><button class="x" type="button" data-x="'+w.bx+'" title="Remove">&times;</button></div>'}
+  h+='<div class="wr'+(D&&D.bx==w.bx?' on':'')+fl+'" data-bx="'+w.bx+'" title="Open '+w.label+'"><b>'+w.label+'</b><span class="px">'+px+'</span><span class="ch '+cc+'">'+ch+'</span><button class="x" type="button" data-x="'+w.bx+'" title="Remove">&times;</button><div class="od"><button type="button" data-m="-1" title="Move earlier">&#9664;</button><button type="button" data-m="1" title="Move later">&#9654;</button></div></div>'}
  h+='</div><div class="wf">auto every '+(+WUI.sec||5)+'s'+(WUI.at?' | '+new Date(WUI.at).toLocaleTimeString():'')+'</div>';
- el.innerHTML=h;wlPrev={};
+ el.innerHTML=h;wlPrev={};el.classList.toggle('ordm',wlOrd);$('wsO').classList.toggle('on',wlOrd);wlDnd(el,'.wr');$('wsO').onclick=()=>{wlOrd=!wlOrd;renderStrip()};
  el.querySelectorAll('.wr').forEach(r=>r.onclick=e=>{const bx=r.dataset.bx;
+  if(e.target.dataset.m){wlMove(bx,+e.target.dataset.m);return}
   if(e.target.dataset.x){ST.wl=(ST.wl||[]).filter(x=>x.bx!=bx);delete WQ[bx];save();renderWL();return}
   const w=(ST.wl||[]).find(x=>x.bx==bx);if(w)wlPickSym(w)});
  $('wsA').onclick=()=>{wlAdd();wlSched()};$('wsH').onclick=()=>wlShow(false)}

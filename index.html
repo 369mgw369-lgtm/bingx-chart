@@ -847,7 +847,7 @@ function draw(){if(!W)return;if(!D){drawFatal(fatalMsg);return}const DV=dispSeri
  const st=niceStep(yMaxP-yMinP);for(let p=Math.ceil(yMinP/st)*st;p<yMaxP;p+=st){const yy=yOf(p);if(yy<0||yy>plotH)continue;ctx.fillText(fmt(p),plotW+4,yy)}
  ctx.textAlign='center';const step=Math.max(1,Math.round(90/bw()));for(let i=Math.ceil(view.start/step)*step;i<view.start+view.n;i+=step){if(i<0||i>=n)continue;const d=new Date(D.t[i]),pd=x=>String(x).padStart(2,'0');
   ctx.fillText(D.ivMs<86400000?pd(d.getDate())+'/'+pd(d.getMonth()+1)+' '+pd(d.getHours())+':'+pd(d.getMinutes()):pd(d.getDate())+'/'+pd(d.getMonth()+1),xOf(i),plotH+11)}
- const lc=D.c[n-1],yl=yOf(lc);if(yl>0&&yl<plotH){ctx.fillStyle=D.c[n-1]>=D.o[n-1]?(ST.cfg.upCol||'#26a69a'):(ST.cfg.dnCol||'#ef5350');ctx.fillRect(plotW,yl-8,AXR,16);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(fmt(lc),plotW+4,yl)}
+ const lc=D.c[n-1],yl=yOf(lc);if(yl>0&&yl<plotH){ctx.fillStyle=D.c[n-1]>=D.o[n-1]?(ST.cfg.upCol||'#26a69a'):(ST.cfg.dnCol||'#ef5350');ctx.fillRect(plotW,yl-8,AXR,16);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(fmt(lc),plotW+4,yl);const cd=cdText();if(cd){ctx.fillStyle='rgba(20,26,38,.92)';ctx.fillRect(plotW,yl+8,AXR,14);ctx.strokeStyle=ctx.fillStyle=D.c[n-1]>=D.o[n-1]?(ST.cfg.upCol||'#26a69a'):(ST.cfg.dnCol||'#ef5350');ctx.strokeRect(plotW+.5,yl+8.5,AXR-1,13);ctx.font='10px system-ui';ctx.textBaseline='middle';ctx.fillText(cd,plotW+4,yl+15.5)}}
  if(CT0==='ha'){ctx.fillStyle='#e0a100';ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText('Heikin Ashi (display only). Last price, alerts and orders use the REAL price (dotted line).',6,4)}
  drawCrosshair(plotW,plotH);
  if(window.TC)TC.draw(plotW,plotH);
@@ -863,6 +863,22 @@ const dW=d=>Math.max(1,Math.min(8,+d.w||+ST.cfg.dWidth||1.5));
 const dDash=d=>DSTY[d.st||ST.cfg.dStyle]||null;
 function fibLv(d){if(!Array.isArray(d.lv))d.lv=fibLevels(d).map(v=>({v:v,on:true}));return d.lv}
 function fibLevels(d){const src=(d.flv!=null&&String(d.flv).trim()!=='')?d.flv:ST.cfg.dFibLevels;const out=[];for(const s of String(src||'').split(',')){const v=parseFloat(s.trim());if(!isNaN(v))out.push(v)}return out.length?out:[0,0.236,0.382,0.5,0.618,0.786,1]}
+const EXK=50;
+function dXR(d){return d.xr!=null?!!d.xr:(d.type=='trend'?ST.cfg.dExtend!==false:false)}
+function dXL(d){return !!d.xl}
+function lineEnds(d,x0,y0,x1,y1){const dx=x1-x0,dy=y1-y0,l=dXL(d),r=dXR(d);return {ax:l?x0-dx*EXK:x0,ay:l?y0-dy*EXK:y0,bx:r?x1+dx*EXK:x1,by:r?y1+dy*EXK:y1}}
+function rectBox(d,X,Y,plotW){let l=Math.min(X[0],X[1]),r=Math.max(X[0],X[1]);if(dXL(d))l=Math.min(l,0);if(dXR(d))r=Math.max(r,plotW);return {l:l,r:r,t:Math.min(Y[0],Y[1]),b:Math.max(Y[0],Y[1])}}
+function dHandles(d,plotW){if(!d.p||d.p.length<2)return [];const X=d.p.map(q=>xOf(xOfTime(q.t))),Y=d.p.map(q=>yOf(q.p)),H=[];
+ if(d.type=='rect'){const l=Math.min(X[0],X[1]),r=Math.max(X[0],X[1]),m=(Y[0]+Y[1])/2;
+  H.push({x:X[0],y:Y[0],i:0},{x:X[1],y:Y[1],i:1},{x:l,y:m,i:Math.abs(X[0]-l)<=Math.abs(X[1]-l)?0:1,xo:1,mid:1},{x:r,y:m,i:Math.abs(X[0]-r)<=Math.abs(X[1]-r)?0:1,xo:1,mid:1})}
+ else if(d.type=='chan'){const dx=X[1]-X[0],dy=Y[1]-Y[0],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,off=X.length>2?((X[2]-X[0])*nx+(Y[2]-Y[0])*ny):0;
+  H.push({x:X[0],y:Y[0],i:0},{x:X[1],y:Y[1],i:1});if(X.length>2)H.push({x:X[0]+nx*off+dx/2,y:Y[0]+ny*off+dy/2,i:2,w:1})}
+ else if(d.type=='trend'||d.type=='fib'){H.push({x:X[0],y:Y[0],i:0},{x:X[1],y:Y[1],i:1})}
+ return H}
+function hitHandle(x,y){if(!D||tool!='cur'||!selId)return null;const d=myDraws().find(q=>q.id===selId);if(!d||d.lock||d.hid)return null;
+ const R=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?18:11;let best=null,bd=1e9;
+ for(const h of dHandles(d,W-AXR)){const q=Math.hypot(h.x-x,h.y-y);if(q<=R&&q<bd){bd=q;best=Object.assign({d:d},h)}}return best}
+function drawHandles(d,plotW,col){ctx.save();ctx.setLineDash([]);for(const h of dHandles(d,plotW)){ctx.beginPath();if(h.mid||h.w)ctx.arc(h.x,h.y,5,0,7);else ctx.rect(h.x-5,h.y-5,10,10);ctx.fillStyle=h.mid||h.w?'#fff':col;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=h.mid||h.w?col:'#fff';ctx.stroke()}ctx.restore()}
 function drawOne(d,plotW,col,w,dash,fillA,handles){
  if(!d.p||!d.p.length)return;
  if(d.type=='hline'){const y=yOf(d.p[0].p);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotW,y);ctx.stroke();ctx.setLineDash([]);
@@ -872,13 +888,17 @@ function drawOne(d,plotW,col,w,dash,fillA,handles){
  if(d.p.length<2)return;
  const X=d.p.map(q=>xOf(xOfTime(q.t))),Y=d.p.map(q=>yOf(q.p));
  ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);
- if(d.type=='trend'){const k=ST.cfg.dExtend!==false?50:1;ctx.beginPath();ctx.moveTo(X[0],Y[0]);ctx.lineTo(X[1]+(X[1]-X[0])*k,Y[1]+(Y[1]-Y[0])*k);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=col;
+ if(d.type=='trend'){const e=lineEnds(d,X[0],Y[0],X[1],Y[1]);ctx.beginPath();ctx.moveTo(e.ax,e.ay);ctx.lineTo(e.bx,e.by);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=col;
   for(const q of [[X[0],Y[0]],[X[1],Y[1]]]){ctx.beginPath();ctx.arc(q[0],q[1],handles?4:3,0,7);ctx.fill()}
+  if(handles)drawHandles(d,plotW,col)
   if(d.nm){ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText(d.nm,X[0]+7,Y[0]-7)}}
- else if(d.type=='rect'){const l=Math.min(X[0],X[1]),t=Math.min(Y[0],Y[1]),ww=Math.abs(X[1]-X[0]),hh=Math.abs(Y[1]-Y[0]);
+ else if(d.type=='rect'){const bx=rectBox(d,X,Y,plotW),l=bx.l,t=bx.t,ww=bx.r-bx.l,hh=bx.b-bx.t;
   ctx.fillStyle=hexA(col,(fillA!=null?fillA:Math.max(0,Math.min(60,+ST.cfg.dFill||12)))/100);ctx.fillRect(l,t,ww,hh);ctx.strokeRect(l,t,ww,hh);ctx.setLineDash([]);
   if(d.nm){ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(d.nm,l+4,t+3)}
-  if(handles){ctx.fillStyle=col;for(const q of [[X[0],Y[0]],[X[1],Y[1]]])ctx.fillRect(q[0]-3,q[1]-3,6,6)}}
+  if(d.txt&&ww>8&&hh>8){ctx.save();ctx.beginPath();ctx.rect(l,t,ww,hh);ctx.clip();const fs=Math.max(8,Math.min(60,+d.tsz||13));ctx.font='600 '+fs+'px system-ui';ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='middle';
+   const ln=String(d.txt).split('\n'),lh=fs*1.25,cx=Math.max(l,Math.min(l+ww,plotW))-0,mx=(Math.max(l,0)+Math.min(l+ww,plotW))/2,my=t+hh/2-(ln.length-1)*lh/2;
+   ln.forEach((s2,i)=>ctx.fillText(s2,mx,my+i*lh));ctx.restore()}
+  if(handles)drawHandles(d,plotW,col)}
  else if(d.type=='fib'){const l=Math.min(X[0],X[1]),p0=d.p[0].p,p1=d.p[1].p;
   ctx.beginPath();ctx.moveTo(X[0],Y[0]);ctx.lineTo(X[1],Y[1]);ctx.stroke();ctx.setLineDash([]);
   for(const L of fibLv(d)){if(L.on===false)continue;const f=+L.v;if(!isFinite(f))continue;
@@ -889,20 +909,20 @@ function drawOne(d,plotW,col,w,dash,fillA,handles){
    if(ST.cfg.dFibLabels!==false){ctx.fillStyle=L.col?c2:(key?col:hexA(col,.85));ctx.font='10px system-ui';ctx.textAlign='left';ctx.textBaseline='bottom';
     ctx.fillText(((L.lab!=null&&L.lab!=='')?L.lab:String(f))+'  '+fmt(p),l+4,y-2)}}
   if(d.nm){ctx.fillStyle=col;ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText(d.nm,l+4,Math.min(Y[0],Y[1])-15)}
-  if(handles){ctx.fillStyle=col;for(const q of [[X[0],Y[0]],[X[1],Y[1]]])ctx.fillRect(q[0]-3,q[1]-3,6,6)}}
+  if(handles)drawHandles(d,plotW,col)}
  else if(d.type=='chan'){
   const x0=X[0],y0=Y[0],x1=X[1],y1=Y[1],dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
   const off=(X.length>2)?((X[2]-x0)*nx+(Y[2]-y0)*ny):0;
-  const ax=x0+nx*off,ay=y0+ny*off,bx=x1+nx*off,by=y1+ny*off;
+  const e0=lineEnds(d,x0,y0,x1,y1),ax=e0.ax+nx*off,ay=e0.ay+ny*off,bx=e0.bx+nx*off,by=e0.by+ny*off;
   const fa=(fillA!=null?fillA:Math.max(0,Math.min(60,+ST.cfg.dFill||12)))/100;
-  if(fa>0){ctx.fillStyle=hexA(col,Math.min(.55,fa));ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.lineTo(bx,by);ctx.lineTo(ax,ay);ctx.closePath();ctx.fill()}
+  if(fa>0){ctx.fillStyle=hexA(col,Math.min(.55,fa));ctx.beginPath();ctx.moveTo(e0.ax,e0.ay);ctx.lineTo(e0.bx,e0.by);ctx.lineTo(bx,by);ctx.lineTo(ax,ay);ctx.closePath();ctx.fill()}
   ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);
-  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(e0.ax,e0.ay);ctx.lineTo(e0.bx,e0.by);ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
   if(d.med){ctx.save();ctx.globalAlpha=.7;ctx.setLineDash([2,4]);ctx.beginPath();
-   ctx.moveTo(x0+nx*off/2,y0+ny*off/2);ctx.lineTo(x1+nx*off/2,y1+ny*off/2);ctx.stroke();ctx.restore()}
+   ctx.moveTo((e0.ax+ax)/2,(e0.ay+ay)/2);ctx.lineTo((e0.bx+bx)/2,(e0.by+by)/2);ctx.stroke();ctx.restore()}
   ctx.setLineDash([]);
   if(d.nm){ctx.fillStyle=col;ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText(d.nm,Math.min(x0,ax)+6,Math.min(y0,ay)-6)}
-  if(handles){ctx.fillStyle=col;for(const q of [[x0,y0],[x1,y1],[ax,ay]])ctx.fillRect(q[0]-3,q[1]-3,6,6)}}
+  if(handles)drawHandles(d,plotW,col)}
 }
 function drawDraws(plotW,plotH){if(!D)return;const list=myDraws().filter(d=>!d.hid).slice();
  const cur=(pend&&hover)?{id:'tmp',type:tool,p:[...pend,mkQ(hover.x,hover.y)]}:null;if(cur&&cur.p.length>=1&&cur.type!='hline')list.push(cur);
@@ -1055,14 +1075,15 @@ const FIBS=[0,0.236,0.382,0.5,0.618,0.786,1];
 function hitTest(x,y){const a=myDraws();for(let i=a.length-1;i>=0;i--){const d=a[i];if(!d.p||d.hid||d.lock)continue;
   const X=d.p.map(q=>xOf(xOfTime(q.t))),Y=d.p.map(q=>yOf(q.p));
   if(d.type=='hline'){if(Math.abs(y-Y[0])<7)return d.id}
-  else if(d.type=='trend'){if(segDist(x,y,X[0],Y[0],X[1]+(X[1]-X[0])*50,Y[1]+(Y[1]-Y[0])*50)<7&&(X[1]==X[0]||(x-X[0])*(X[1]-X[0])>=-7))return d.id}
-  else if(d.type=='rect'){const l=Math.min(X[0],X[1]),r=Math.max(X[0],X[1]),t=Math.min(Y[0],Y[1]),b=Math.max(Y[0],Y[1]);if(x>=l-4&&x<=r+4&&y>=t-4&&y<=b+4)return d.id}
+  else if(d.type=='trend'){const e=lineEnds(d,X[0],Y[0],X[1],Y[1]);if(segDist(x,y,e.ax,e.ay,e.bx,e.by)<7)return d.id}
+  else if(d.type=='rect'){const bb=rectBox(d,X,Y,W-AXR),l=bb.l,r=bb.r,t=bb.t,b=bb.b;if(x>=l-4&&x<=r+4&&y>=t-4&&y<=b+4)return d.id}
   else if(d.type=='fib'){const l=Math.min(X[0],X[1]);if(x>=l-4)for(const f of fibLevels(d)){const py=yOf(d.p[0].p+(d.p[1].p-d.p[0].p)*f);if(Math.abs(y-py)<6)return d.id}}
   else if(d.type=='chan'&&X.length>2){const dx=X[1]-X[0],dy=Y[1]-Y[0],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
    const off=(X[2]-X[0])*nx+(Y[2]-Y[0])*ny;
-   if(segDist(x,y,X[0],Y[0],X[1],Y[1])<7)return d.id;
-   if(segDist(x,y,X[0]+nx*off,Y[0]+ny*off,X[1]+nx*off,Y[1]+ny*off)<7)return d.id;
-   if(d.med&&segDist(x,y,X[0]+nx*off/2,Y[0]+ny*off/2,X[1]+nx*off/2,Y[1]+ny*off/2)<7)return d.id}}
+   const e=lineEnds(d,X[0],Y[0],X[1],Y[1]);
+   if(segDist(x,y,e.ax,e.ay,e.bx,e.by)<7)return d.id;
+   if(segDist(x,y,e.ax+nx*off,e.ay+ny*off,e.bx+nx*off,e.by+ny*off)<7)return d.id;
+   if(d.med&&segDist(x,y,e.ax+nx*off/2,e.ay+ny*off/2,e.bx+nx*off/2,e.by+ny*off/2)<7)return d.id}}
  return null}
 function handleClick(x,y){if(!D)return;
  if(window.TC&&TC.tap(x,y))return;
@@ -1075,8 +1096,10 @@ function vPan(dy){if(!D||!dy)return;const plotH=Hh-AXB;
  if(ST.cfg.scaleAuto!==false||!ST.yr){ST.cfg.scaleAuto=false;ST.yr=[yMinP,yMaxP];buildCfg('V','cfgV')}
  const d=dy*(yMax-yMin)/plotH;let a=uP(tP(ST.yr[0])+d),b=uP(tP(ST.yr[1])+d);
  if(ST.cfg.logScale&&a<=0)a=1e-9;if(b<=a)b=a+1e-9;ST.yr=[a,b]}
+let hd=null;
 cv.addEventListener('pointerdown',e=>{const pp=pt(e);
  if(window.TC&&TC.down(e,pp))return;
+ {const h=hitHandle(pp.x,pp.y);if(h&&D&&!(pp.x>W-AXR)&&pp.y<Hh-AXB){try{cv.setPointerCapture(e.pointerId)}catch(_){}hd=h;moved=false;drag=null;clearTimeout(lpTimer);return}}
  if(D&&pp.x>W-AXR&&pp.y<Hh-AXB){try{cv.setPointerCapture(e.pointerId)}catch(_){}
   if(ST.cfg.scaleAuto!==false||!ST.yr){ST.cfg.scaleAuto=false;ST.yr=[yMinP,yMaxP];buildCfg('V','cfgV');save()}
   axDrag={y:e.clientY,lo:ST.yr[0],hi:ST.yr[1]};drag=null;xhLock=false;clearTimeout(lpTimer);return}
@@ -1087,6 +1110,9 @@ cv.addEventListener('pointerdown',e=>{const pp=pt(e);
 cv.addEventListener('pointermove',e=>{
  const p=pt(e);
  if(window.TC&&TC.move(e,p))return;
+ if(hd){const d=hd.d,q=mkQ(p.x,p.y);moved=true;
+  if(hd.xo)d.p[hd.i]={t:q.t,p:d.p[hd.i].p};else d.p[hd.i]=q;
+  draw();return}
  if(axDrag){const f=Math.exp((e.clientY-axDrag.y)*0.004),mid=(axDrag.lo+axDrag.hi)/2;ST.yr=[mid-(mid-axDrag.lo)*f,mid+(axDrag.hi-mid)*f];draw();return}
  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(tool=='measure'){if(meas){meas.b=mkQ(p.x,p.y);draw()}return}
@@ -1098,14 +1124,14 @@ cv.addEventListener('pointermove',e=>{
   else if(moved&&tool!='cur'&&pend){hover=p;draw()}
   return}
  if(pend&&D){hover=p;draw()}
- cv.style.cursor=(p.x>W-AXR&&p.y<Hh-AXB)?'ns-resize':'crosshair';
+ cv.style.cursor=(p.x>W-AXR&&p.y<Hh-AXB)?'ns-resize':(hitHandle(p.x,p.y)?'grab':'crosshair');
  setHoverPos(p.x,p.y)});
-cv.addEventListener('pointerup',e=>{clearTimeout(lpTimer);if(window.TC&&TC.up(e))return;if(axDrag){axDrag=null;save();return}const was=drag,locked=xhLock;xhLock=false;drag=null;
+cv.addEventListener('pointerup',e=>{clearTimeout(lpTimer);if(window.TC&&TC.up(e))return;if(hd){hd=null;if(moved){save();renderDSel()}return}if(axDrag){axDrag=null;save();return}const was=drag,locked=xhLock;xhLock=false;drag=null;
  if(tool=='measure'){const q=pt(e);if(meas){meas.b=mkQ(q.x,q.y);draw()}return}
  if(locked){hv=null;draw();return}
  if(was&&was.axis=='y'&&moved)save();
  if(was&&!moved){const p=pt(e);handleClick(p.x,p.y)}});
-cv.addEventListener('pointercancel',()=>{if(window.TC)TC.cancel();clearTimeout(lpTimer);xhLock=false;drag=null;axDrag=null});
+cv.addEventListener('pointercancel',()=>{hd=null;if(window.TC)TC.cancel();clearTimeout(lpTimer);xhLock=false;drag=null;axDrag=null});
 cv.addEventListener('dblclick',e=>{const p=pt(e);if(p.x>W-AXR&&p.y<Hh-AXB){ST.cfg.scaleAuto=true;ST.yr=null;save();buildCfg('V','cfgV');draw()}});
 cv.addEventListener('pointerleave',()=>{if(drag)return;const had=!!hv;hv=null;if(had&&xhOn())drawSoon()});
 function clampView(){if(!D)return;view.start=Math.max(-view.n/2,Math.min(D.c.length-view.n/3+ST.cfg.future,view.start))}
@@ -1211,6 +1237,7 @@ function renderTree(){const el=$('tree');if(!el)return;
    else if(a=='sel'){if(d.hid||d.lock)return;selId=d.id;setTool('cur')}
    save();renderDSel();renderTree();draw()}}})}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function extCode(d){const l=dXL(d),r=dXR(d);return l&&r?'b':l?'l':r?'r':'n'}
 function renderDSel(){const el=$('dsel');if(!el)return;const d=myDraws().find(x=>x.id==selId);
  if(!d){el.innerHTML='<div class="note">Nothing selected. Use the Cursor tool and tap a drawing, or press Select in the list above.</div>';return}
  el.innerHTML='<div class="ib"><b style="min-width:86px">'+DNAME[d.type]+'</b>'+
@@ -1219,6 +1246,8 @@ function renderDSel(){const el=$('dsel');if(!el)return;const d=myDraws().find(x=
   '<label>Thickness <input type="number" id="dsW" min="1" max="8" step="0.5" value="'+dW(d)+'" style="width:64px"></label>'+
   '<label>Style <select id="dsSt">'+['Solid','Dashed','Dotted'].map(s=>'<option'+(s===(d.st||ST.cfg.dStyle)?' selected':'')+'>'+s+'</option>').join('')+'</select></label>'+
   ((d.type=='rect'||d.type=='chan')?'<label>Fill % <input type="number" id="dsFill" min="0" max="60" step="1" value="'+(d.fill!=null?d.fill:(ST.cfg.dFill||12))+'" style="width:58px"></label>':'')+
+  ((d.type=='rect'||d.type=='trend'||d.type=='chan')?'<label title="Stretch the '+(d.type=='rect'?'box':'line')+' to the edge of the chart">Extend <select id="dsExt">'+[['n','None'],['r','Right'],['l','Left'],['b','Both']].map(o=>'<option value="'+o[0]+'"'+(o[0]===extCode(d)?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label>':'')+
+  (d.type=='rect'?'<label style="flex-basis:100%">Text in box <input type="text" id="dsTxt" style="width:150px" placeholder="write inside the box" value="'+esc(d.txt)+'"></label><label>Text size <input type="number" id="dsTsz" min="8" max="60" step="1" value="'+(+d.tsz||13)+'" style="width:58px"></label>':'')+
   (d.type=='chan'?'<label title="Draw a line down the middle of the channel"><input type="checkbox" id="dsMed" '+(d.med?'checked':'')+'> Median</label>':'')+
   '<button id="dsTpl">Save as template</button><button id="dsDef">Reset to defaults</button><button id="dsDel">Delete</button></div>'+
   (d.type=='fib'?'<div class="note" style="margin-top:8px">Fib levels for this drawing: tick to show, set the value (above 1 and below 0 are extensions), pick a colour, or type your own label.</div><div id="dsLv"></div>'+
@@ -1229,11 +1258,14 @@ function renderDSel(){const el=$('dsel');if(!el)return;const d=myDraws().find(x=
  $('dsW').oninput=()=>{const v=parseFloat($('dsW').value);if(v>0){d.w=v;save();draw()}};
  $('dsSt').onchange=()=>{d.st=$('dsSt').value;save();draw()};
  if($('dsFill'))$('dsFill').oninput=()=>{const v=parseFloat($('dsFill').value);if(isFinite(v)){d.fill=v;save();draw()}};
+ if($('dsExt'))$('dsExt').onchange=()=>{const v=$('dsExt').value;d.xl=(v=='l'||v=='b');d.xr=(v=='r'||v=='b');save();draw()};
+ if($('dsTxt'))$('dsTxt').oninput=()=>{const v=$('dsTxt').value;if(v)d.txt=v;else delete d.txt;save();draw()};
+ if($('dsTsz'))$('dsTsz').oninput=()=>{const v=parseFloat($('dsTsz').value);if(v>0){d.tsz=v;save();draw()}};
  if($('dsMed'))$('dsMed').onchange=()=>{d.med=$('dsMed').checked;save();draw()};
  if($('dsLvAdd')){$('dsLvAdd').onclick=()=>{const v=parseFloat($('dsLvNew').value);if(!isFinite(v))return;addLv(d,v);$('dsLvNew').value=''};
   el.querySelectorAll('button[data-q]').forEach(b=>b.onclick=()=>addLv(d,parseFloat(b.dataset.q)))}
  $('dsTpl').onclick=()=>{const t=tplFromDrawing(d,'');ST.dTpl=ST.dTpl||[];ST.dTpl.push(t);save();renderTpl();const m=$('tplMsg');if(m)m.textContent='Saved template: '+t.name};
- $('dsDef').onclick=()=>{delete d.col;delete d.w;delete d.st;delete d.flv;delete d.lv;delete d.fill;delete d.med;delete d.nm;save();renderDSel();renderTree();draw()};
+ $('dsDef').onclick=()=>{delete d.col;delete d.w;delete d.st;delete d.flv;delete d.lv;delete d.fill;delete d.med;delete d.nm;delete d.txt;delete d.tsz;delete d.xl;delete d.xr;save();renderDSel();renderTree();draw()};
  $('dsDel').onclick=()=>{const arr=myDraws(),i=arr.indexOf(d);if(i>=0)arr.splice(i,1);selId=null;save();renderDSel();renderTree();draw()};
  renderLvEditor(d)}
 function addLv(d,v){if(!isFinite(v))return;const lv=fibLv(d);if(lv.some(L=>Math.abs(+L.v-v)<1e-9))return;
@@ -2194,4 +2226,15 @@ if(cv){
 window.UIS={open:openSheet,close:closeSheet,tab:setTab,groups:paintGroups,sync:syncBadges};
 })();
 
+
+// bar countdown + hideable toolbar
+function cdText(){if(!D||!D.ivMs||(typeof R!=='undefined'&&R&&R.on))return '';const iv=D.ivMs,now=Date.now();let left=Math.floor(now/iv)*iv+iv-now;if(left<0)left=0;const sec=Math.ceil(left/1000),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=sec%60,p=v=>String(v).padStart(2,'0');return h?h+':'+p(m)+':'+p(x):p(m)+':'+p(x)}
+let cdLast='';setInterval(()=>{if(document.hidden)return;const t=cdText();if(t!==cdLast){cdLast=t;try{draw()}catch(e){}}},1000);
+(function(){const K='bx_tb_hidden';const hb=document.createElement('button');hb.id='tbHide';hb.type='button';hb.title='Hide the top toolbar';hb.textContent='\u25B2';
+const sb=document.createElement('button');sb.id='tbShow';sb.type='button';sb.title='Show the toolbar';sb.textContent='\u25BC';
+const st=document.createElement('style');st.textContent='body.tbh #bar,body.tbh #bar2,body.tbh #rbar{display:none!important}#tbShow{display:none;position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:30;height:18px;min-width:44px;padding:0 14px;border:1px solid #38425a;border-top:0;border-radius:0 0 10px 10px;background:rgba(23,28,38,.85);color:#9fb0cc;font-size:10px;line-height:1;cursor:pointer;opacity:.75}#tbShow:hover{opacity:1}body.tbh #tbShow{display:block}#tbHide{margin-left:auto}';
+document.head.appendChild(st);document.body.appendChild(sb);const b2=document.getElementById('bar2');b2.appendChild(hb);
+function set(v){document.body.classList.toggle('tbh',v);try{localStorage.setItem(K,v?'1':'0')}catch(e){}setTimeout(()=>{try{resize()}catch(e){}},50)}
+hb.onclick=()=>set(true);sb.onclick=()=>set(false);let v=false;try{v=localStorage.getItem(K)==='1'}catch(e){}if(v)document.body.classList.add('tbh');
+})();
 </script></body></html>

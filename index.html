@@ -269,6 +269,29 @@ body.wls-off #wls{display:none}
  #wls .wl{scrollbar-width:none}#wls .wl::-webkit-scrollbar{display:none}
  #bar #wlT{width:38px;min-width:38px;padding:0;font-size:0!important}#bar #wlT::after{content:"\2605";font-size:16px;line-height:1}
 }
+/* ===== screener ===== */
+#bar #scrT{width:auto;min-width:0}
+#scrov{position:fixed;inset:0;z-index:85;background:rgba(5,8,14,.6);display:none;align-items:flex-start;justify-content:center;padding:44px 10px 10px}
+#scrov.on{display:flex}
+#scrp{background:#171c26;border:1px solid #2b3446;border-radius:12px;width:min(920px,100%);max-height:100%;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.6);overflow:hidden}
+#scrp .sh{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #2b3446}
+#scrp .sh b{font-size:15px;flex:1}
+#scrp button,#scrp select,#scrp input{background:#202737;color:#d6dbe4;border:1px solid #33405a;border-radius:6px;padding:5px 8px;font:inherit}
+#scrp button{cursor:pointer}#scrp button.pri{background:#2962ff;border-color:#2962ff;color:#fff}#scrp button:disabled{opacity:.5}
+#scrp input[type=number]{width:62px}
+#scrp .sb{overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+#scrp .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#scrp .cond{background:#121722;border:1px solid #2b3446;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px}
+#scrp .cond .t{font-weight:600;color:#8fa3c7;font-size:12px}
+#scrp label.f{display:flex;align-items:center;gap:4px;color:#9aa5b8;font-size:12px}
+#scrp .hint{color:#8d98ad;font-size:12px}
+#scrp table{width:100%;border-collapse:collapse}
+#scrp th{position:sticky;top:0;background:#171c26;text-align:left;color:#8d98ad;font-weight:500;font-size:12px;padding:4px 6px;border-bottom:1px solid #2b3446}
+#scrp td{padding:7px 6px;border-bottom:1px solid #222a3a;vertical-align:top}
+#scrp tr.hit{cursor:pointer}#scrp tr.hit:hover{background:#1d2535}
+#scrp td.r{text-align:right;white-space:nowrap}#scrp .up{color:#26a69a}#scrp .dn{color:#ef5350}#scrp .why{color:#9aa5b8;font-size:12px}
+#scrp .bar{height:4px;background:#222a3a;border-radius:2px;overflow:hidden}#scrp .bar i{display:block;height:100%;background:#2962ff;width:0}
+@media (max-width:640px){#scrov{padding:0}#scrp{border-radius:0;height:100%;max-height:100%;width:100%}#scrp th:nth-child(3),#scrp td:nth-child(3){display:none}#bar #scrT{padding:0 8px}}
 </style></head><body>
 <div id="bar">
  <span id="symw"><input id="sym" value="GOLD" autocomplete="off" placeholder="Symbol"><div id="sres"></div></span>
@@ -2772,6 +2795,122 @@ g.addEventListener('pointermove',e=>{if(!on)return;if(eff()==='bottom')S.ph=inne
 const end=()=>{if(on){on=false;save()}};g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
 addEventListener('resize',()=>{apply(false)});
 apply();
+})();
+</script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TFS=['1m','5m','15m','30m','1h','4h','1d'];
+const TYPES=[['dc','Price vs Donchian channel'],['st','Price vs Supertrend line'],['stDir','Supertrend direction (one timeframe)'],['rsi','RSI vs level']];
+const DEF={u:'top',n:50,kind:'all',closed:true,use2:false,use3:false,
+ A:{type:'dc',side:'long',tf:'5m',ref:'30m',mode:'fresh',len:20,atr:10,mult:3,k:1,lvl:50},
+ B:{type:'st',side:'long',tf:'5m',ref:'30m',mode:'fresh',len:20,atr:10,mult:3,k:1,lvl:50},
+ Cc:{type:'rsi',side:'long',tf:'5m',ref:'30m',mode:'state',len:14,atr:10,mult:3,k:1,lvl:50}};
+let C=JSON.parse(JSON.stringify(DEF));
+try{const s=JSON.parse(localStorage.getItem('bx_scr2')||'null');if(s){Object.assign(C,s);for(const k of['A','B','Cc'])C[k]=Object.assign({},DEF[k],s[k])}}catch(e){}
+const save=()=>{try{localStorage.setItem('bx_scr2',JSON.stringify(C))}catch(e){}};
+/* ---------- indicators ---------- */
+function donch(h,l,n){const up=[],lo=[];for(let i=0;i<h.length;i++){if(i<n){up.push(NaN);lo.push(NaN);continue}let a=-Infinity,b=Infinity;for(let j=i-n;j<i;j++){if(h[j]>a)a=h[j];if(l[j]<b)b=l[j]}up.push(a);lo.push(b)}return{up,lo}}
+function supertrend(h,l,c,p,m){const n=c.length,dir=new Array(n).fill(0),line=new Array(n).fill(NaN);if(n<p+2)return{dir,line};
+ const tr=[];for(let i=0;i<n;i++)tr.push(i?Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1])):h[i]-l[i]);
+ let atr=0;for(let i=1;i<=p;i++)atr+=tr[i];atr/=p;let fu=NaN,fl=NaN,d=0;
+ for(let i=p;i<n;i++){if(i>p)atr=(atr*(p-1)+tr[i])/p;const mid=(h[i]+l[i])/2;let ub=mid+m*atr,lb=mid-m*atr;
+  if(i>p){if(!(ub<fu||c[i-1]>fu))ub=fu;if(!(lb>fl||c[i-1]<fl))lb=fl}
+  if(i===p)d=c[i]>mid?1:-1;else if(d===1&&c[i]<fl)d=-1;else if(d===-1&&c[i]>fu)d=1;
+  fu=ub;fl=lb;dir[i]=d;line[i]=d===1?lb:ub}
+ return{dir,line}}
+function rsiArr(c,p){const n=c.length,r=new Array(n).fill(NaN);if(n<p+2)return r;let g=0,L=0;for(let i=1;i<=p;i++){const d=c[i]-c[i-1];if(d>0)g+=d;else L-=d}g/=p;L/=p;r[p]=L===0?100:100-100/(1+g/L);
+ for(let i=p+1;i<n;i++){const d=c[i]-c[i-1];g=(g*(p-1)+(d>0?d:0))/p;L=(L*(p-1)+(d<0?-d:0))/p;r[i]=L===0?100:100-100/(1+g/L)}return r}
+/* S = {t,h,l,c} signal bars (closed). Rf = {t,h,l,c} reference bars (all, forming bar may be last). Returns {ok,text} */
+function evalCond(cd,S,Rf){const n=S.c.length,L=cd.side==='long',k=Math.max(1,cd.k|0||1),fresh=cd.mode==='fresh';let b=null,desc='';
+ const tf=cd.tf;
+ if(cd.type==='rsi'){const len=Math.max(2,cd.len|0||14),r=rsiArr(S.c,len),lv=+cd.lvl;if(n<len+3)return null;b=r.map(v=>isNaN(v)?false:(L?v>lv:v<lv));desc='RSI('+len+') '+(L?'above ':'below ')+lv+' on '+tf+' (now '+r[n-1].toFixed(1)+')'}
+ else if(cd.type==='stDir'){const p=Math.max(2,cd.atr|0||10),m=+cd.mult||3;if(n<p+3)return null;const st=supertrend(S.h,S.l,S.c,p,m),w=L?1:-1;b=st.dir.map(d=>d===w);desc='Supertrend('+p+','+m+') '+(L?'up':'down')+' on '+tf}
+ else{if(!Rf||Rf.c.length<10)return null;const rt=Rf.t,M=rt.length;let line,desc0;
+  if(cd.type==='dc'){const len=Math.max(2,cd.len|0||20);if(M<len+3)return null;const d=donch(Rf.h,Rf.l,len);line=L?d.up:d.lo;desc0='Donchian('+len+') '+(L?'upper':'lower')+' '+cd.ref}
+  else{const p=Math.max(2,cd.atr|0||10),m=+cd.mult||3;let Mx=M;if(Rf.last_open)Mx=M-1;if(Mx<p+3)return null;const st=supertrend(Rf.h.slice(0,Mx),Rf.l.slice(0,Mx),Rf.c.slice(0,Mx),p,m);line=new Array(M).fill(NaN);for(let i=1;i<M;i++){const q=Math.min(i-1,Mx-1);line[i]=st.line[q]}desc0='Supertrend('+p+','+m+') '+cd.ref}
+  b=new Array(n).fill(false);let r=0;for(let j=0;j<n;j++){while(r+1<M&&rt[r+1]<=S.t[j])r++;if(rt[r]>S.t[j])continue;const lv=line[r];if(isNaN(lv))continue;b[j]=L?S.c[j]>lv:S.c[j]<lv}
+  desc=cd.tf+' close '+(L?'above ':'below ')+desc0}
+ if(!b[n-1]&&!fresh)return null;
+ if(!fresh)return desc+' (active)';
+ for(let j=n-1;j>=Math.max(1,n-k);j--){if(b[j]&&!b[j-1])return desc+' (fresh, '+(n-1-j?(n-1-j)+' bar(s) ago':'last closed bar')+')'}
+ return null}
+/* ---------- data ---------- */
+const CACHE={};let stop=false,running=false;
+function tfMs(tf){return IV[tf]||60000}
+async function klines(bx,tf,lim){const key=bx+'|'+tf,c=CACHE[key];if(c&&Date.now()-c.at<30000&&c.n>=lim)return c.rows;
+ let rows;try{rows=await fetchK(bx,tf,lim)}catch(e){if(/429|503|502/.test(e.message)){await new Promise(r=>setTimeout(r,2500));rows=await fetchK(bx,tf,lim)}else throw e}
+ CACHE[key]={at:Date.now(),n:lim,rows};return rows}
+function pack(rows,tf,dropOpen){let r=rows,open=false;if(r.length&&r[r.length-1].time+tfMs(tf)>Date.now()){open=true;if(dropOpen)r=r.slice(0,-1)}
+ const o={t:r.map(x=>x.time),h:r.map(x=>+x.high),l:r.map(x=>+x.low),c:r.map(x=>+x.close)};o.last_open=open&&!dropOpen;return o}
+async function universe(){const p=proxyPrefix();if(!p)throw new Error('no proxy');
+ let m={};try{const r=await fetch(p+encodeURIComponent('https://open-api.bingx.com/openApi/swap/v2/quote/ticker'));if(r.ok){const d=await r.json();for(const x of (Array.isArray(d.data)?d.data:[])){if(!x||!x.symbol)continue;const last=+x.lastPrice,qv=+(x.quoteVolume!=null?x.quoteVolume:(+x.volume||0)*last);const pc=x.priceChangePercent!=null?parseFloat(String(x.priceChangePercent).replace('%','')):null;m[x.symbol]={last:last,pct:isFinite(pc)?pc:null,qv:isFinite(qv)?qv:0}}}}catch(e){}
+ let list;
+ const ALLS=(typeof SYMS!=='undefined'&&SYMS.length)?SYMS:Object.keys(m);
+ if(C.u==='wl')list=(ST.wl||[]).map(w=>w.bx);
+ else if(C.u==='mine'){const set=new Set(ALLS),seen=new Set();list=[];for(const raw of String(C.list||'').toUpperCase().split(/[\s,;]+/)){if(!raw)continue;const t=raw.replace(/USDT$/,'').replace(/-$/,'');let hit=null;for(const c of [raw,t+'-USDT','NCSK'+t+'2USD-USDT','NCCO'+t+'2USD-USDT','NCFX'+t+'2USD-USDT'])if(set.has(c)){hit=c;break}if(!hit)hit=ALLS.find(x=>friendly(x)===t)||null;if(hit&&!seen.has(hit)){seen.add(hit);list.push(hit)}}}
+ else{const base=(typeof SYMS!=='undefined'&&SYMS.length)?SYMS.slice():Object.keys(m);list=base}
+ if(C.kind==='crypto')list=list.filter(s=>!/^NC/.test(s));else if(C.kind==='tradfi')list=list.filter(s=>/^NC/.test(s));
+ list.sort((a,b)=>((m[b]&&m[b].qv)||0)-((m[a]&&m[a].qv)||0));
+ if(C.u==='top')list=list.slice(0,Math.max(5,C.n|0||50));
+ return{list,m}}
+/* ---------- UI ---------- */
+function condHtml(id,t){const o=C[id];
+ const sel=(k,arr)=>'<select data-i="'+id+'" data-k="'+k+'">'+arr.map(a=>{const v=Array.isArray(a)?a[0]:a,t=Array.isArray(a)?a[1]:a;return '<option value="'+v+'"'+(v==o[k]?' selected':'')+'>'+t+'</option>'}).join('')+'</select>';
+ const num=(k,l,st)=>'<label class="f">'+l+'<input type="number" min="1" '+(st?'step="'+st+'" ':'')+'data-i="'+id+'" data-k="'+k+'" value="'+o[k]+'"></label>';
+ const lab=(l,x)=>'<label class="f">'+l+x+'</label>';const T=o.type,two=T==='dc'||T==='st';
+ let r2=sel('side',[['long',T==='rsi'?'Above (long)':'Long / above'],['short',T==='rsi'?'Below (short)':'Short / below']])+lab(two?'Close of ':'Timeframe ',sel('tf',TFS))+(two?lab('vs indicator on ',sel('ref',TFS)):'')+
+  (T==='dc'?num('len','Period'):T==='rsi'?num('len','Period')+num('lvl','Level'):num('atr','ATR')+num('mult','Mult','0.1'))+
+  sel('mode',[['fresh','Fresh (just happened)'],['state','Active now']])+(o.mode==='fresh'?num('k','within last bars'):'');
+ return '<div class="cond"><div class="t">'+t+'</div><div class="row">'+sel('type',TYPES)+'</div><div class="row">'+r2+'</div></div>'}
+function build(){const ov=document.createElement('div');ov.id='scrov';ov.innerHTML='<div id="scrp" role="dialog" aria-label="Screener"><div class="sh"><b>Screener</b><button type="button" id="scrX" title="Close (Esc)">Close</button></div><div class="sb"><div class="row">'+
+  '<label class="f">List<select id="scrU"><option value="top">Top by volume</option><option value="wl">My watchlist</option><option value="mine">My list (type below)</option><option value="all">All BingX symbols (slow)</option></select></label>'+
+  '<label class="f" id="scrNw">Count<select id="scrN">'+[20,30,50,100,200].map(x=>'<option>'+x+'</option>').join('')+'</select></label>'+
+  '<label class="f">Type<select id="scrK"><option value="all">All</option><option value="crypto">Crypto</option><option value="tradfi">Stocks / commodities</option></select></label>'+
+  '<label class="f"><input type="checkbox" id="scrC"> closed candles only</label></div>'+
+  '<div id="scrLw"><textarea id="scrL" rows="3" placeholder="Your symbols, separated by space, comma or new line. Example: BTC ETH MU NVDA GOLD" style="width:100%;background:#202737;color:#d6dbe4;border:1px solid #33405a;border-radius:6px;padding:6px;font:inherit"></textarea><div class="hint" id="scrLh"></div></div><div id="scrA"></div><label class="f"><input type="checkbox" id="scrU2"> Also require a second condition (both must match, different timeframe is fine)</label><div id="scrB"></div><label class="f" id="scrU3w"><input type="checkbox" id="scrU3"> Also require a third condition</label><div id="scrCc"></div>'+
+  '<div class="row"><button type="button" class="pri" id="scrGo">Scan</button><button type="button" id="scrSt" disabled>Stop</button><span class="hint" id="scrMsg"></span></div><div class="bar"><i id="scrPr"></i></div>'+
+  '<div id="scrR"><div class="hint">Pick conditions, press Scan. Tap a result to open its chart.</div></div></div></div>';
+ document.body.appendChild(ov);
+ ov.addEventListener('mousedown',e=>{if(e.target===ov)close()});$('scrX').onclick=close;
+ $('scrU').value=C.u;$('scrN').value=C.n;$('scrK').value=C.kind;$('scrC').checked=C.closed;$('scrL').value=C.list||'';$('scrU2').checked=C.use2;$('scrU3').checked=C.use3;
+ const upd=()=>{C.u=$('scrU').value;C.n=+$('scrN').value;C.kind=$('scrK').value;C.closed=$('scrC').checked;C.list=$('scrL').value;$('scrLw').style.display=C.u==='mine'?'':'none';C.use2=$('scrU2').checked;C.use3=$('scrU3').checked&&C.use2;$('scrU3w').style.display=C.use2?'':'none';$('scrCc').style.display=C.use3?'':'none';$('scrNw').style.display=C.u==='top'?'':'none';$('scrLh').textContent=C.u==='mine'?'Saved on this device. Names that BingX does not list are skipped.':'';$('scrB').style.display=C.use2?'':'none';save()};
+ ['scrU','scrN','scrK','scrC','scrU2','scrU3','scrL'].forEach(i=>$(i).onchange=upd);$('scrL').oninput=()=>{C.list=$('scrL').value;save()};upd();draw();
+ $('scrGo').onclick=scan;$('scrSt').onclick=()=>{stop=true}}
+function draw(){$('scrA').innerHTML=condHtml('A','Condition 1');$('scrB').innerHTML=condHtml('B','Condition 2');$('scrCc').innerHTML=condHtml('Cc','Condition 3');
+ ov().querySelectorAll('[data-i]').forEach(el=>el.onchange=()=>{const o=C[el.dataset.i],k=el.dataset.k;o[k]=el.type==='number'?(parseFloat(el.value)||1):el.value;save();if(k==='type')draw()});
+ $('scrB').style.display=C.use2?'':'none';$('scrCc').style.display=C.use3?'':'none'}
+const ov=()=>$('scrov');
+function open(){if(!$('scrov'))build();ov().classList.add('on')}
+function close(){if($('scrov'))ov().classList.remove('on')}
+async function scan(){if(running)return;running=true;stop=false;const msg=$('scrMsg'),R=$('scrR'),pr=$('scrPr');$('scrGo').disabled=true;$('scrSt').disabled=false;R.innerHTML='';
+ const conds=[C.A].concat(C.use2?[C.B]:[]).concat(C.use2&&C.use3?[C.Cc]:[]);const hits=[];let done=0,fails=0;
+ try{msg.textContent='loading list...';const U=await universe();const list=U.list;if(!list.length){msg.textContent='List is empty';throw 0}
+  const need={};const want=(tf,n)=>{need[tf]=Math.min(1000,Math.max(need[tf]||0,n))};
+  for(const c of conds){const ind=c.type==='dc'?(c.len|0)+30:c.type==='rsi'?(c.len|0)*4+20:(c.atr|0)*8+60,two=c.type==='dc'||c.type==='st';
+   if(two){want(c.tf,Math.max(40,(c.k|0)+6));want(c.ref,Math.max(120,ind+40))}else want(c.tf,Math.max(120,ind+(c.k|0)))}
+  let idx=0;
+  const work=async()=>{while(!stop){const i=idx++;if(i>=list.length)return;const bx=list[i];
+   try{const why=[];let ok=true;for(const cd of conds){const two=cd.type==='dc'||cd.type==='st';
+     const S=pack(await klines(bx,cd.tf,need[cd.tf]),cd.tf,C.closed);const Rf=two?pack(await klines(bx,cd.ref,need[cd.ref]),cd.ref,false):null;
+     const w=evalCond(cd,S,Rf);if(!w){ok=false;break}why.push(w)}
+    if(ok){const q=U.m[bx]||{};hits.push({bx,why,q});renderHits(hits)}}catch(e){fails++}
+   done++;pr.style.width=(100*done/list.length)+'%';msg.textContent='scanned '+done+'/'+list.length+' | matches '+hits.length+(fails?' | failed '+fails:'')}};
+  await Promise.all([work(),work(),work(),work()]);
+  msg.textContent=(stop?'stopped: ':'done: ')+done+'/'+list.length+' scanned, '+hits.length+' match'+(hits.length==1?'':'es')+(fails?', '+fails+' failed (no data)':'');
+  if(!hits.length)R.innerHTML='<div class="hint">No symbol matches right now. Try a longer "within last bars", a smaller period, or a bigger list.</div>';
+ }catch(e){if(e)msg.textContent='Error: '+e.message}
+ running=false;$('scrGo').disabled=false;$('scrSt').disabled=true}
+function renderHits(h){const fp=v=>typeof fmt==='function'?fmt(v):v;let s='<table><tr><th>Symbol</th><th class="r">Price</th><th class="r">24h</th><th>Why</th></tr>';
+ for(const x of h){const q=x.q,pc=q.pct==null?'-':(q.pct>0?'+':'')+q.pct.toFixed(2)+'%',cl=q.pct>0?'up':q.pct<0?'dn':'';
+  s+='<tr class="hit" data-bx="'+esc(x.bx)+'"><td><b>'+esc(friendly(x.bx))+'</b></td><td class="r">'+(q.last?fp(q.last):'-')+'</td><td class="r '+cl+'">'+pc+'</td><td class="why">'+x.why.map(esc).join('<br>')+'</td></tr>'}
+ $('scrR').innerHTML=s+'</table>';
+ $('scrR').querySelectorAll('tr.hit').forEach(tr=>tr.onclick=()=>{const bx=tr.dataset.bx,lab=friendly(bx).toUpperCase();try{PICKS[lab]=bx}catch(e){}$('sym').value=lab;if(innerWidth<=640)close();load()})}
+/* button + keys */
+const b=document.createElement('button');b.id='scrT';b.type='button';b.textContent='Scan';b.title='Screener: scan symbols for Donchian / Supertrend conditions';
+const ref=$('wlT');if(ref&&ref.parentNode)ref.parentNode.insertBefore(b,ref.nextSibling);b.onclick=open;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('scrov')&&ov().classList.contains('on'))close()});
 })();
 </script>
 </body></html>

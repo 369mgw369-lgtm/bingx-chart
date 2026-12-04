@@ -3482,8 +3482,8 @@ window.SESS={draw:draw,calc:calc,state:()=>S,set:(k,v)=>{S[k]=v;sv();calc.k=null
 /* ===== Square of 9 box (optional, off by default). Draws on the canvas only. Never touches drawings, orders, Gann table or SK. ===== */
 (function(){
 const K='bx_sq9_v1';
-const S={on:false,mode:'auto',bars:300,from:'high',cyc:100,snap:true,ang:true,tdiv:true,bands:true,box:true,cell:true,fan:false,circle:false,star:false,nodes:false,lbl:true,extra:'',man:{}};
-try{const o=JSON.parse(localStorage.getItem(K)||'null');if(o&&typeof o=='object')for(const k in S)if(o[k]!==undefined)S[k]=o[k]}catch(e){}
+const S={v:2,on:false,mode:'auto',bars:300,from:'high',cyc:0,space:1,ppb:0,diamond:false,snap:true,ang:true,tdiv:true,bands:true,box:true,cell:true,fan:false,circle:false,star:false,nodes:false,lbl:true,extra:'',man:{}};
+try{const o=JSON.parse(localStorage.getItem(K)||'null');if(o&&typeof o=='object')for(const k in S)if(o[k]!==undefined)S[k]=o[k];if(o.v!==2){S.cyc=0;S.v=2;for(const k in S.man){const m=S.man[k];if(m)m.t1=undefined}}}catch(e){}
 if(!S.man||typeof S.man!='object')S.man={};
 const sv=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const redraw=()=>{try{draw()}catch(e){}};
@@ -3495,10 +3495,15 @@ function angles(){const base=[0,45,90,135,180,225,270,315,360];const ex=[];
 function calc(){
  if(!D||!D.t||D.t.length<5)return{err:'no data'};
  const n=D.t.length,H=D.h,L=D.l;
- if(S.mode=='manual'){const m=S.man[symKey()];if(!m)return{err:'Pick start and end on the chart'};
-  const i0=xOfTime(m.t0),i1=xOfTime(m.t1);if(!(isFinite(i0)&&isFinite(i1))||i1<=i0||m.p0===m.p1)return{err:'start must be before end and prices must differ'};
-  return{i0,i1,p0:m.p0,p1:m.p1,t0:m.t0,t1:m.t1,txt:'MANUAL '+(m.p1<m.p0?'from top ':'from bottom ')+fmt(m.p0)}}
  const from=Math.max(20,Math.min(n,Math.round(S.bars)||300)),a=n-from;
+ let hiW=-Infinity,loW=Infinity;for(let i=a;i<n;i++){if(H[i]>hiW)hiW=H[i];if(L[i]<loW)loW=L[i]}
+ const ppbAuto=(hiW-loW)/from;
+ const cycOf=rng=>{const ppb=(S.ppb>0?S.ppb:ppbAuto)*(S.space>0?S.space:1);if(S.cyc>0)return Math.max(2,Math.round(S.cyc));return Math.max(2,Math.round(Math.abs(rng)/ppb))};
+ if(S.mode=='manual'){const m=S.man[symKey()];if(!m)return{err:'Pick the start point on the chart'};
+  const st=Math.max(0,Math.min(n-1,Math.round(xOfTime(m.t0))));const isH=m.hi;let p0,p1;
+  if(isH){p0=H[st];let mn=Infinity;for(let i=st;i<n;i++)mn=Math.min(mn,L[i]);p1=mn}else{p0=L[st];let mx=-Infinity;for(let i=st;i<n;i++)mx=Math.max(mx,H[i]);p1=mx}
+  if(!(Math.abs(p1-p0)>0))return{err:'no price range after the start bar'};
+  const cyc=cycOf(p1-p0);return{i0:st,i1:st+cyc,p0,p1,t0:D.t[st],t1:D.t[st]+cyc*D.ivMs,txt:'START '+(isH?'High ':'Low ')+fmt(p0)}}
  let iH=a,iL=a;for(let i=a;i<n;i++){if(H[i]>H[iH])iH=i;if(L[i]<L[iL])iL=i}
  let st=S.from=='low'?iL:S.from=='high'?iH:Math.min(iH,iL),isH=st==iH&&(S.from!='low');
  if(S.from=='auto')isH=iH<iL;
@@ -3506,7 +3511,7 @@ function calc(){
  if(isH){p0=H[st];let mn=Infinity;for(let i=st;i<n;i++)mn=Math.min(mn,L[i]);p1=mn}
  else{p0=L[st];let mx=-Infinity;for(let i=st;i<n;i++)mx=Math.max(mx,H[i]);p1=mx}
  if(!(Math.abs(p1-p0)>0))return{err:'no price range after the start bar'};
- const cyc=Math.max(2,Math.round(S.cyc)||100);
+ const cyc=cycOf(p1-p0);
  return{i0:st,i1:st+cyc,p0,p1,t0:D.t[st],t1:D.t[st]+cyc*D.ivMs,txt:'AUTO from '+(isH?'High ':'Low ')+fmt(p0)}}
 function levels(c){const A=angles(),out=[];
  for(const a of A.base)out.push({a,p:c.p0+(c.p1-c.p0)*a/360,kind:a%90==0?'main':'mid'});
@@ -3529,12 +3534,15 @@ function draw1(plotW,plotH){
  if(S.fan){for(const l of lv){const y=yOf(l.p);ln(X0,Y0,X1,y,'rgba(214,208,150,.6)',1,[4,3]);ln(X0,Y1,X1,y,'rgba(214,208,150,.6)',1,[4,3])}}
  if(S.box){ln(X0,Y0,X1,Y1,'#f5c542',2.4);ln(X0,Y1,X1,Y0,'#f5c542',2.4)}
  if(S.circle){ctx.strokeStyle='#29a8ff';ctx.lineWidth=1.8;ctx.beginPath();ctx.ellipse(xm,ym,Math.abs(W2)/2,Math.abs(yb-yt)/2,0,0,Math.PI*2);ctx.stroke()}
- if(S.star){const q=[[xm,yt],[X1,ym],[xm,yb],[X0,ym]];ctx.strokeStyle='#ffd37a';ctx.lineWidth=1.6;ctx.beginPath();q.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.stroke();ln(xm,yt,xm,yb,'#ffd37a',1.4);ln(X0,ym,X1,ym,'#ffd37a',1.4)}
+ if(S.star){const mid=[[xm,yt],[X1,ym],[xm,yb],[X0,ym]],cor=[[X0,yt],[X1,yt],[X1,yb],[X0,yb]];
+  for(let i=0;i<4;i++){const m=mid[i];for(const j of [(i+2)%4,(i+3)%4]){const c2=cor[j];ln(m[0],m[1],c2[0],c2[1],i%2?'#ff8a3d':'#ffd37a',1.5,i%2?[6,4]:[])}}
+  ln(xm,yt,xm,yb,'#ffd37a',1.4);ln(X0,ym,X1,ym,'#ffd37a',1.4)}
+ if(S.diamond){const q=[[xm,yt],[X1,ym],[xm,yb],[X0,ym]];ctx.strokeStyle='#ffd37a';ctx.lineWidth=1.6;ctx.setLineDash([]);ctx.beginPath();q.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.stroke()}
  if(S.nodes){ctx.fillStyle='#ff9100';const pts=[[X0,yt],[X1,yt],[X0,yb],[X1,yb],[xm,yt],[xm,yb],[X0,ym],[X1,ym],[xm,ym]];for(const p of pts){ctx.beginPath();ctx.arc(p[0],p[1],3.2,0,Math.PI*2);ctx.fill()}}
  if(S.ang){for(const l of lv){const y=yOf(l.p);const col=l.kind=='main'?'#ef6c3a':l.kind=='mid'?'rgba(222,216,150,.9)':'#4aa3ff';ln(X0,y,X1,y,col,l.kind=='main'?1.8:1.1,l.kind=='main'?[]:[4,3])}}
  ctx.setLineDash([]);ctx.font='10px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';
  if(S.ang&&S.lbl){for(const l of lv){const y=yOf(l.p);if(y<4||y>plotH-4)continue;const tx=l.a+'\u00b0 '+fmt(l.p);const tw=ctx.measureText(tx).width+6;const xx=Math.min(plotW-tw-2,X1+3);ctx.fillStyle='rgba(20,24,34,.85)';ctx.fillRect(xx,y-7,tw,14);ctx.fillStyle=l.kind=='main'?'#ff9a6a':l.kind=='mid'?'#ddd6a0':'#8cc4ff';ctx.fillText(tx,xx+3,y)}}
- if(S.lbl){ctx.textBaseline='top';const m1=c.txt,m2='END OF CYCLE '+dt(c.t1)+'  '+Math.round(c.i1-c.i0)+' bars  range '+fmt(Math.abs(c.p1-c.p0));
+ if(S.lbl){ctx.textBaseline='top';const m1=c.txt,m2='END OF CYCLE (calculated) '+dt(c.t1)+'  '+Math.round(c.i1-c.i0)+' bars  range '+fmt(Math.abs(c.p1-c.p0));
   const lab=(tx,x,y,right)=>{const tw=ctx.measureText(tx).width+8;const xx=right?x-tw:x;ctx.fillStyle='#1e88e5';ctx.fillRect(xx,y,tw,14);ctx.fillStyle='#fff';ctx.fillText(tx,xx+4,y+2)};
   const ly=Math.min(plotH-32,yb+4);lab(m1+'  '+dt(c.t0),Math.max(2,X0),ly,false);lab(m2,Math.min(plotW-2,Math.max(X1,150)),ly+16,true)}
  ctx.restore()}
@@ -3544,11 +3552,9 @@ const EV=['pointerdown','pointerup','mousedown','mouseup','click','touchstart','
 function swallow(e){if(!pick)return;e.stopImmediatePropagation();e.preventDefault();
  if(e.type!=='pointerdown')return;
  const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
- let t=Math.round(tOfX(x)),p=pOfY(y);
- if(S.snap){const idx=Math.max(0,Math.min(D.t.length-1,Math.round((x-bw()/2)/bw()+view.start)));if(x<xOf(D.t.length-1)+bw()){t=D.t[idx];p=Math.abs(D.h[idx]-p)<=Math.abs(D.l[idx]-p)?D.h[idx]:D.l[idx]}}
- if(pick==1){tmp={t0:t,p0:p};pick=2;note('Now click the END point (end of the cycle and the opposite price)')}
- else{if(t<=tmp.t0){note('End must be to the right of the start. Click the end point again.');return}
-  S.man[symKey()]={t0:tmp.t0,p0:tmp.p0,t1:t,p1:p};S.mode='manual';pick=0;sv();note('Saved. Manual box drawn.');sync();redraw()}}
+ let t=Math.round(tOfX(x)),p=pOfY(y),hi=true;
+ if(S.snap){const idx=Math.max(0,Math.min(D.t.length-1,Math.round((x-bw()/2)/bw()+view.start)));if(x<xOf(D.t.length-1)+bw()){t=D.t[idx];hi=Math.abs(D.h[idx]-p)<=Math.abs(D.l[idx]-p);p=hi?D.h[idx]:D.l[idx]}else hi=p>=((D.h[Math.max(0,Math.min(D.t.length-1,Math.round((x-bw()/2)/bw()+view.start)))]+D.l[Math.max(0,Math.min(D.t.length-1,Math.round((x-bw()/2)/bw()+view.start)))])/2)}
+ S.man[symKey()]={t0:t,p0:p,hi:hi};S.mode='manual';pick=0;sv();note('Start saved. The box ends by itself.');sync();redraw()}
 for(const n of EV)cv.addEventListener(n,swallow,true);
 let noteEl=null;const note=t=>{if(noteEl)noteEl.textContent=t;try{toast(t)}catch(e){}};
 let sync=()=>{};
@@ -3557,23 +3563,23 @@ function mount(P){const d=document.createElement('div');noteEl=null;
  const cb=(k,t,ind)=>'<label class="vn" style="display:flex;gap:6px;'+(ind?'margin-left:22px':'')+'"><input type="checkbox" data-q="'+k+'"'+(S[k]?' checked':'')+'> '+t+'</label>';
  d.innerHTML='<h4>Square of 9 box (optional, off by default)</h4><div class="vn">A price and time box. 0 degrees is the start price, 360 degrees is the other end of the range, levels every 45 degrees in between. Drawn on the chart only. Your drawings, Gann table and SK are not touched.</div>'+
  cb('on','Show the Square of 9 box')+
- '<div class="vn" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Mode <select data-q="mode" style="'+sel+'"><option value="auto">Auto</option><option value="manual">Manual (two points)</option></select>'+
+ '<div class="vn" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Mode <select data-q="mode" style="'+sel+'"><option value="auto">Auto</option><option value="manual">Manual (one start point)</option></select>'+
  ' Start from <select data-q="from" style="'+sel+'"><option value="high">Highest high</option><option value="low">Lowest low</option><option value="auto">Earlier of the two</option></select>'+
- ' Bars to read <input data-q="bars" type="number" min="20" max="5000" style="width:64px"> Cycle length (bars) <input data-q="cyc" type="number" min="2" max="5000" style="width:64px"></div>'+
- '<div class="vn" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button type="button" id="sqPk">Pick start and end on the chart</button><button type="button" id="sqClr">Clear manual points</button>'+cb('snap','Snap to candle high/low')+'</div>'+
+ ' Bars to read <input data-q="bars" type="number" min="20" max="5000" style="width:64px"> </div><div class="vn" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Cycle end is calculated: time = price range / price per bar. Space multiplier <input data-q="space" type="number" step="0.1" min="0.1" max="20" style="width:60px"> Price per bar (0 = auto) <input data-q="ppb" type="number" step="any" min="0" style="width:80px"> Fixed bars (0 = auto) <input data-q="cyc" type="number" min="0" max="5000" style="width:64px"></div>'+
+ '<div class="vn" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button type="button" id="sqPk">Pick start on the chart</button><button type="button" id="sqClr">Clear manual start</button>'+cb('snap','Snap to candle high/low')+'</div>'+
  cb('ang','Price angles (0 to 360 degrees, with prices)')+cb('lbl','Labels (angles, start, end of cycle)',1)+
  '<div class="vn" style="margin-left:22px">Extra angles (degrees, comma separated, for example 22.5, 105) <input data-q="extra" type="text" style="width:110px"></div>'+
  cb('tdiv','Time divisions (4 vertical)')+cb('bands','Shaded bands')+cb('box','Box diagonals (corner to corner)')+cb('cell','Diagonals in each time column')+cb('fan','Fan from the two start corners to every angle')+
- cb('circle','Circle (ellipse inside the box)')+cb('star','Star (diamond and centre cross)')+cb('nodes','Star nodes (dots)')+
+ cb('circle','Circle (ellipse inside the box)')+cb('star','Star (each side midpoint to the two far corners, plus centre cross)')+cb('diamond','Diamond (joins the four side midpoints)')+cb('nodes','Star nodes (dots)')+
  '<div class="vn" id="sqNote"></div>';
  const q=k=>d.querySelector('[data-q="'+k+'"]');noteEl=d.querySelector('#sqNote');
- q('mode').value=S.mode;q('from').value=S.from;q('bars').value=S.bars;q('cyc').value=S.cyc;q('extra').value=S.extra;
+ q('mode').value=S.mode;q('from').value=S.from;q('bars').value=S.bars;q('cyc').value=S.cyc;q('space').value=S.space;q('ppb').value=S.ppb;q('extra').value=S.extra;
  sync=()=>{q('mode').value=S.mode;const c=S.on?calc():null;noteEl.textContent=c&&c.err?'Not drawn: '+c.err:''};
  d.querySelectorAll('input[type=checkbox][data-q]').forEach(c=>c.onchange=()=>{S[c.dataset.q]=c.checked;sv();sync();redraw()});
  d.querySelectorAll('select[data-q]').forEach(c=>c.onchange=()=>{S[c.dataset.q]=c.value;sv();sync();redraw()});
- d.querySelectorAll('input[type=number][data-q]').forEach(c=>c.onchange=()=>{S[c.dataset.q]=c.dataset.q=='bars'?num(c.value,300,20,5000):num(c.value,100,2,5000);c.value=S[c.dataset.q];sv();sync();redraw()});
+ d.querySelectorAll('input[type=number][data-q]').forEach(c=>c.onchange=()=>{const k=c.dataset.q;S[k]=k=='bars'?num(c.value,300,20,5000):k=='cyc'?(+c.value>0?num(c.value,0,2,5000):0):k=='space'?num(c.value,1,0.1,20):num(c.value,0,0,1e9);c.value=S[c.dataset.q];sv();sync();redraw()});
  q('extra').onchange=function(){S.extra=this.value;sv();redraw()};
- d.querySelector('#sqPk').onclick=()=>{S.on=true;q('on').checked=true;pick=1;sv();try{VIEWS.close()}catch(e){}note('Click the START point on the chart, then the END point')};
+ d.querySelector('#sqPk').onclick=()=>{S.on=true;q('on').checked=true;pick=1;sv();try{VIEWS.close()}catch(e){}note('Click the START point on the chart (a high or a low). The end of the 360 cycle is calculated for you.')};
  d.querySelector('#sqClr').onclick=()=>{delete S.man[symKey()];pick=0;sv();sync();redraw()};
  P.appendChild(d);sync()}
 const om=window.BXBK&&BXBK.mount;

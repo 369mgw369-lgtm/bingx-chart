@@ -45,6 +45,8 @@ table.t{border-collapse:collapse;margin:4px 0}table.t td,table.t th{border:1px s
 .ib textarea{width:100%;height:70px;font-family:monospace;cursor:text}
 .indrow{display:flex;gap:8px;align-items:center;margin:3px 0}.indrow i{display:inline-block;width:14px;height:4px}
 .inded{margin:2px 0 8px 22px;padding:6px 8px;background:#141a26;border-radius:8px}
+.indrow.bad{background:#2a1518;border-radius:7px;padding:2px 5px;flex-wrap:wrap}
+.inderr{color:#ef5350;font-size:11.5px;line-height:1.3}
 .cfg input[type=color]{width:56px;height:24px;padding:0}
 .ib label{display:flex;gap:5px;align-items:center;color:#9aa5b8;font-size:12px}
 .tr{display:flex;gap:6px;align-items:center;padding:3px 0;border-bottom:1px solid #1f2634;font-size:12px}
@@ -1147,11 +1149,85 @@ function htfBuild(ms){const n=D.t.length;if(!n)return null;const b0=Math.floor(D
 function htfMap(H,v){const n=D.t.length,r=new Array(n).fill(NaN),lastJ=H.t.length-1;
  for(let i=0;i<n;i++){const k=Math.floor(D.t[i]/H.ms)-H.b0;if(k<0)continue;const j=k>=lastJ?lastJ:k-1;if(j>=0)r[i]=v[j]}
  return r}
+function jsShort(code){const t=String(code||'').replace(/\/\/[^\n]*/g,' ').replace(/\s+/g,' ').trim().replace(/^return\s+/,'').replace(/;+$/,'');
+ return t?(t.length>24?t.slice(0,24)+'...':t):'empty'}
 function indName(ind){const t=IND_TYPES[ind.type]||ind.type;
- if(ind.type=='js')return t;
+ if(ind.type=='js')return 'Custom formula ('+jsShort(ind.code)+')';
  if(ind.type=='vwap')return t+' ('+({day:'daily',week:'weekly',month:'monthly'}[ind.anchor]||'daily')+')';
  const mtf=ind.itf&&IV[ind.itf]&&D&&IV[ind.itf]>D.ivMs;
  return t+' ('+(ind.period||20)+(ind.type=='bb'||ind.type=='st'?', '+(ind.mult!=null?ind.mult:(ind.type=='st'?3:2)):'')+(mtf?', '+ind.itf:'')+')'}
+// ===== Custom formula sandbox (out42) =====
+// Custom JavaScript indicators (ind.type=='js') never run on the chart thread any more. Each formula
+// runs in a worker that is thrown away and rebuilt if it crashes, closes itself or runs too long.
+// A broken formula can therefore only lose its own line: the chart, the drawings, the Gann work and
+// the order code keep running. It is a crash/loop guard, not a security sandbox.
+const JS_LIMIT_MS=2000;      // one formula may run this long, then it is stopped
+const JS_MAX_POINTS=400000;  // a formula may not return more values than this
+const JS_WORKER_SRC=[
+ "var __post=null;try{__post=self.postMessage.bind(self)}catch(e){}try{self.close=function(){}}catch(e){}",
+ "function __sma(a,p){var r=new Array(a.length),s=0,i;for(i=0;i<a.length;i++)r[i]=NaN;for(i=0;i<a.length;i++){s+=a[i];if(i>=p)s-=a[i-p];if(i>=p-1)r[i]=s/p}return r}",
+ "function __ema(a,p){var r=new Array(a.length),k=2/(p+1),e=NaN,s=0,i,j;for(i=0;i<a.length;i++)r[i]=NaN;for(i=0;i<a.length;i++){if(i==p-1){s=0;for(j=0;j<p;j++)s+=a[j];e=s/p;r[i]=e}else if(i>=p){e=a[i]*k+e*(1-k);r[i]=e}}return r}",
+ "self.onmessage=function(ev){var d=ev.data;if(!d||d.kind!=='calc')return;if(!__post)return;",
+ "try{",
+ "var f=new Function('o','h','l','c','t','sma','ema','close',d.code);",
+ "var r=f(d.o,d.h,d.l,d.c,d.t,__sma,__ema,function(){});",
+ "var arrs=(Array.isArray(r)&&Array.isArray(r[0]))?r:[r];var out=[];",
+ "for(var k=0;k<arrs.length;k++){var v=arrs[k];",
+ "if(v===null||v===undefined||typeof v.length!=='number')throw new Error('the code must return an array of numbers, or an array of arrays');",
+ "var n=v.length;if(n>d.max)throw new Error('the code returned '+n+' values, the limit is '+d.max);",
+ "var a=new Array(n);for(var i=0;i<n;i++){var x=v[i];a[i]=(typeof x==='number')?x:NaN}out.push(a)}",
+ "__post({kind:'done',id:d.id,lines:out,ms:Date.now()-d.t0})",
+ "}catch(err){__post({kind:'done',id:d.id,err:String((err&&err.message)||err)})}}"
+].join('\n');
+let JSW=null,JSWtry=0,JSWbusy=null,JSWtimer=0,JSWseq=0;const JSWqueue=[],JSS={};
+function jsMsg(e){return String((e&&e.message)||e||'unknown error')}
+function jsState(ind){const k=String(ind.id);let s=JSS[k];if(!s)s=JSS[k]={key:'',code:'',lines:[],err:'',pending:false,dead:false,shown:''};return s}
+function jsForget(ind){const s=jsState(ind);s.key='';s.code='';s.err='';s.lines=[];s.pending=false;s.dead=false;s.shown=''}
+function jsWorker(){if(JSW)return JSW;if(JSWtry>2)return null;
+ try{const u=URL.createObjectURL(new Blob([JS_WORKER_SRC],{type:'text/javascript'}));const w=new Worker(u);
+  try{URL.revokeObjectURL(u)}catch(e){}
+  w.onmessage=jsDone;w.onerror=jsWorkerErr;JSW=w;return w}
+ catch(e){JSWtry++;return null}}
+function jsDrop(){clearTimeout(JSWtimer);JSWtimer=0;try{if(JSW)JSW.terminate()}catch(e){}JSW=null;JSWbusy=null}
+function jsNotify(ind,msg){const s=jsState(ind);const sig=(ind.code||'')+'|'+msg;if(s.shown===sig)return;s.shown=sig;
+ try{toast('Indicator "'+indName(ind)+'" is not working: '+msg+' The chart keeps running.',1)}catch(e){}}
+function jsFinish(job,err,lines){const s=job.s,before=s.err;s.pending=false;s.key=job.key;s.code=job.code;
+ if(err){s.err=err;s.lines=[];jsNotify(job.ind,err)}
+ else{s.err='';s.lines=(lines||[]).map((v,i)=>({v:v,col:i?job.ind.col+'aa':job.ind.col}));s.dead=false}
+ job.ind.err=s.err||'';
+ if(s.err!==before){try{renderIndList()}catch(e){}}
+ try{recompute()}catch(e){try{drawSoon()}catch(_){}}}
+function jsDone(ev){const m=ev.data||{};if(!m||m.kind!=='done')return;const job=JSWbusy;clearTimeout(JSWtimer);JSWtimer=0;JSWbusy=null;
+ if(job&&m.id===job.id)jsFinish(job,m.err!=null?String(m.err):'',m.lines);
+ jsPump()}
+function jsWorkerErr(ev){const job=JSWbusy;jsDrop();
+ if(job)jsFinish(job,'the formula crashed its sandbox'+(ev&&ev.message?': '+ev.message:''),[]);
+ jsPump()}
+function jsTimeout(job){const busy=(JSWbusy===job);jsDrop();
+ if(busy){job.s.dead=true;jsFinish(job,'the formula ran for more than '+(JS_LIMIT_MS/1000)+' seconds and was stopped',[])}
+ jsPump()}
+function jsCalcSync(ind){const s=jsState(ind);
+ try{const f=new Function('o','h','l','c','t','sma','ema',ind.code);const r=f(D.o,D.h,D.l,D.c,D.t,smaA,emaA);
+  const arrs=Array.isArray(r)&&Array.isArray(r[0])?r:[r];
+  const lines=arrs.map((v,i)=>({v:Array.from(v,x=>typeof x=='number'?x:NaN),col:i?ind.col+'aa':ind.col}));
+  s.err='';return lines}
+ catch(e){s.err=jsMsg(e);s.lines=[];jsNotify(ind,s.err);return []}}
+function jsPump(){
+ if(JSWbusy||!JSWqueue.length)return;
+ if(!jsWorker()){while(JSWqueue.length){const j=JSWqueue.shift();j.s.pending=false;j.s.key=j.key;j.s.code=j.code;j.s.lines=jsCalcSync(j.ind)}
+  try{renderIndList()}catch(e){}try{drawSoon()}catch(e){}return}
+ const job=JSWqueue.shift();JSWbusy=job;
+ try{JSW.postMessage({kind:'calc',id:job.id,code:job.code,o:job.o,h:job.h,l:job.l,c:job.c,t:job.t,t0:Date.now(),max:JS_MAX_POINTS})}
+ catch(e){JSWbusy=null;jsFinish(job,'could not be sent to the sandbox: '+jsMsg(e),[]);jsPump();return}
+ JSWtimer=setTimeout(()=>jsTimeout(job),JS_LIMIT_MS)}
+// called from computeInds: returns at once, the line is drawn when the sandbox answers
+function jsRequest(ind,key){const s=jsState(ind);if(s.pending)return;
+ if(s.dead&&s.code!==ind.code)s.dead=false;
+ if(s.key===key&&s.code===ind.code)return;
+ if(s.dead&&s.code===ind.code)return;
+ s.pending=true;JSWseq++;
+ JSWqueue.push({id:JSWseq,ind:ind,s:s,key:key,code:ind.code,o:D.o,h:D.h,l:D.l,c:D.c,t:D.t});
+ jsPump()}
 // Indicator lines on a given bar series S ({o,h,l,c,t,v}). js formulas always run on the chart series D.
 function indCalc(ind,S,p){
  if(ind.type=='sma')return[{v:smaA(S.c,p),col:ind.col}];
@@ -1162,12 +1238,13 @@ function indCalc(ind,S,p){
  if(ind.type=='don'){const u=[],l=[],mid=[];for(let i=0;i<S.c.length;i++){if(i<p-1){u.push(NaN);l.push(NaN);mid.push(NaN);continue}let hi=-Infinity,lo=Infinity;for(let j=i-p+1;j<=i;j++){hi=Math.max(hi,S.h[j]);lo=Math.min(lo,S.l[j])}u.push(hi);l.push(lo);mid.push((hi+lo)/2)}return[{v:u,col:ind.col},{v:l,col:ind.col},{v:mid,col:ind.col,dash:[2,3]}]}
  if(ind.type=='st'){const r=stA(S.h,S.l,S.c,p,+ind.mult||3);return[{v:r.up,col:ind.col||'#26a69a'},{v:r.dn,col:ind.col2||'#ef5350'}]}
  if(ind.type=='vwap')return[{v:vwapA(S.h,S.l,S.c,S.v,S.t,ind.anchor||'day'),col:ind.col}];
- if(ind.type=='js'){const f=new Function('o','h','l','c','t','sma','ema',ind.code);const r=f(D.o,D.h,D.l,D.c,D.t,smaA,emaA);
-  const arrs=Array.isArray(r)&&Array.isArray(r[0])?r:[r];ind.err='';return arrs.map((v,i)=>({v:Array.from(v,x=>typeof x=='number'?x:NaN),col:i?ind.col+'aa':ind.col}))}
+ if(ind.type=='js')return jsCalcSync(ind); /* only reached when the browser refuses to make the sandbox worker */
  return[]}
 function computeInds(){const out=[];if(!D)return out;const hc={};
  for(const ind of ST.inds){if(ind.off)continue;const p=Math.max(1,ind.period|0||20);let lines=[];
   const ms=IND_TF_TYPES[ind.type]&&ind.itf&&IV[ind.itf]?IV[ind.itf]:0,useMtf=ms>D.ivMs;
+  if(ind.type=='js'){const n=D.c.length,key=n+'|'+D.t[n-1]+'|'+D.c[n-1];jsRequest(ind,key);const s=jsState(ind);
+   ind.err=s.err||'';out.push({ind,lines:s.lines||[]});continue}
   try{
    let S=D,H=null;
    if(useMtf){H=hc[ind.itf]||(hc[ind.itf]=htfBuild(ms));
@@ -1180,7 +1257,7 @@ function computeInds(){const out=[];if(!D)return out;const hc={};
   out.push({ind,lines})}
  return out}
 function drawInds(plotW){if(!D)return;const i0=Math.max(0,Math.floor(view.start)-1),i1=Math.min(D.c.length-1,Math.ceil(view.start+view.n));
- for(const o of IR)for(const ln of o.lines){ctx.strokeStyle=ln.col;ctx.lineWidth=1.5;ctx.setLineDash(ln.dash||[]);ctx.beginPath();let on=false;
+ for(const o of IR)for(const ln of o.lines){if(!ln||!ln.v)continue;ctx.strokeStyle=ln.col;ctx.lineWidth=1.5;ctx.setLineDash(ln.dash||[]);ctx.beginPath();let on=false;
   for(let i=i0;i<=i1;i++){const v=ln.v[i];if(v==null||isNaN(v)){on=false;continue}const x=xOf(i),y=yOf(v);if(on)ctx.lineTo(x,y);else{ctx.moveTo(x,y);on=true}}ctx.stroke()}
  ctx.setLineDash([])}
 const JS_EXAMPLE="// o,h,l,c,t are arrays (open, high, low, close, time). sma(arr,n) and ema(arr,n) are available.\\n// Return one array (a line) or an array of arrays (several lines), one value per bar.\\nreturn ema(c,9);";
@@ -1192,7 +1269,7 @@ function buildIndUI(){const el=$('indUI');
  '<label id="iTFL">Timeframe <select id="iTF">'+tfOpts+'</select></label>'+
  '<input id="iCol" type="color" value="#ffb74d" title="Line colour"><input id="iCol2" type="color" value="#ef5350" title="Down colour (Supertrend)" style="display:none"><button id="iAdd">Add indicator</button></div>'+
  '<textarea id="iCode" style="display:none">'+JS_EXAMPLE.replace(/\\n/g,'\\n')+'</textarea>';
- h+='<div id="iList"></div><div class="note">Added indicators draw on the price chart and update with the live price. Timeframe = calculate on another timeframe (e.g. a 1h EMA on a 15m chart); it uses only closed higher-timeframe bars, so history never repaints, while the still-open higher bar updates live. VWAP resets at midnight local time (Monday for weekly). Custom formula: only paste code you wrote or trust, it runs in your browser.</div>';
+ h+='<div id="iList"></div><div class="note">Added indicators draw on the price chart and update with the live price. Timeframe = calculate on another timeframe (e.g. a 1h EMA on a 15m chart); it uses only closed higher-timeframe bars, so history never repaints, while the still-open higher bar updates live. VWAP resets at midnight local time (Monday for weekly). Custom formula: your code runs in a separate sandbox, so a broken or endless formula shows "Indicator not working" on that line only and the chart keeps running (a formula is stopped after 2 seconds and you can press Retry). Only paste code you wrote or trust.</div>';
  el.innerHTML=h;$('iCode').value=JS_EXAMPLE.replace(/\\n/g,'\n');
  const sync=()=>{const t=$('iType').value,tfOk=!!IND_TF_TYPES[t];
   $('iCode').style.display=t=='js'?'block':'none';
@@ -1217,7 +1294,10 @@ function renderIndList(){const el=$('iList');el.innerHTML='';
   const ed=document.createElement('button');ed.textContent=ind.edit?'Close':'Edit';ed.onclick=()=>{ind.edit=!ind.edit;renderIndList()};
   const del=document.createElement('button');del.textContent='Remove';del.onclick=()=>{ST.inds=ST.inds.filter(x=>x!==ind);save();renderIndList();renderTree();recompute()};
   r.appendChild(tgl);r.appendChild(ed);r.appendChild(del);
-  if(ind.err){const e=document.createElement('span');e.style.color='#ef5350';e.textContent='Error: '+ind.err;r.appendChild(e)}
+  if(ind.err){r.classList.add('bad');const e=document.createElement('span');e.className='inderr';
+   e.textContent=(ind.type=='js'?'\u26a0 Indicator not working: ':'Error: ')+ind.err;r.appendChild(e);
+   if(ind.type=='js'){const rb=document.createElement('button');rb.textContent='Retry';rb.title='Run the formula again';
+    rb.onclick=()=>{jsForget(ind);recompute();renderIndList()};r.appendChild(rb)}}
   el.appendChild(r);
   if(ind.edit){const box=document.createElement('div');box.className='ib inded';buildIndEditor(box,ind);el.appendChild(box)}}}
 function buildIndEditor(box,ind){
@@ -1228,6 +1308,9 @@ function buildIndEditor(box,ind){
  if(ind.type=='bb'||ind.type=='st')addNum('Mult','mult',ind.mult!=null?ind.mult:(ind.type=='st'?3:2),'0.1');
  if(ind.type=='vwap'){const la=document.createElement('label');la.innerHTML='<span>Resets</span>';const s=document.createElement('select');[['day','Every day'],['week','Every week'],['month','Every month']].forEach(o=>{const op=document.createElement('option');op.value=o[0];op.textContent=o[1];s.appendChild(op)});s.value=ind.anchor||'day';s.onchange=()=>{ind.anchor=s.value;upd()};la.appendChild(s);box.appendChild(la)}
  if(IND_TF_TYPES[ind.type]){const la=document.createElement('label');la.innerHTML='<span>Timeframe</span>';const s=document.createElement('select');const o0=document.createElement('option');o0.value='';o0.textContent='Chart timeframe';s.appendChild(o0);for(const k of Object.keys(IV)){const op=document.createElement('option');op.value=k;op.textContent=k;s.appendChild(op)}s.value=ind.itf||'';s.onchange=()=>{if(s.value)ind.itf=s.value;else delete ind.itf;upd()};la.appendChild(s);box.appendChild(la)}
+ if(ind.type=='js'){const la=document.createElement('label');la.style.width='100%';la.innerHTML='<span>Formula</span>';
+  const ta=document.createElement('textarea');ta.rows=6;ta.style.width='100%';ta.spellcheck=false;ta.value=ind.code||'';
+  ta.onchange=()=>{ind.code=ta.value;jsForget(ind);upd()};la.appendChild(ta);box.appendChild(la)}
  addCol(ind.type=='st'?'Up colour':'Colour','col','#ffb74d');
  if(ind.type=='st')addCol('Down colour','col2','#ef5350')}
 // ===== interaction =====
@@ -3312,8 +3395,8 @@ window.BXTOOLS={register:o=>{if(!items.find(i=>i.id==o.id))items.push(o)},open,c
 <script>
 /* ===== Backup: export / import of the page's own settings. No secrets: trading login/password, proxy address, order SL/TP plans and caches are never exported or overwritten. ===== */
 (function(){
-const INC=['bx_chart_v1','bx_scr2','bx_views_v1','bx_wl_ui','bx_picks','bx_calc_v1','bx_ui_v2','bx_dock_v1','bx_tb_hidden','bx_journal_v1','bx_jpos_v1','bx_scan_tg','bx_jx_v1','bx_sess_v1','bx_sq9_v1','bx_ell_v1'];
-const LBL={bx_chart_v1:'chart, drawings, Gann table, watchlist, alerts, indicators',bx_sq9_v1:'Square of 9 settings',bx_ell_v1:'Elliott Wave points and settings',bx_scr2:'screener',bx_views_v1:'view templates',bx_wl_ui:'watchlist display',bx_picks:'symbol picks',bx_calc_v1:'calculator',bx_ui_v2:'panels layout',bx_dock_v1:'panel dock',bx_tb_hidden:'toolbar state',bx_journal_v1:'journal',bx_jpos_v1:'journal positions',bx_scan_tg:'Telegram scan settings',bx_jx_v1:'journal R and fee tags',bx_sess_v1:'session overlay settings'};
+const INC=['bx_chart_v1','bx_scr2','bx_views_v1','bx_wl_ui','bx_picks','bx_calc_v1','bx_ui_v2','bx_dock_v1','bx_tb_hidden','bx_journal_v1','bx_jpos_v1','bx_scan_tg','bx_jx_v1','bx_sess_v1','bx_sq9_v1','bx_ell_v1','bx_layout_v1'];
+const LBL={bx_chart_v1:'chart, drawings, Gann table, watchlist, alerts, indicators',bx_sq9_v1:'Square of 9 settings',bx_ell_v1:'Elliott Wave points and settings',bx_scr2:'screener',bx_views_v1:'view templates',bx_wl_ui:'watchlist display',bx_picks:'symbol picks',bx_calc_v1:'calculator',bx_ui_v2:'panels layout',bx_dock_v1:'panel dock',bx_tb_hidden:'toolbar state',bx_journal_v1:'journal',bx_jpos_v1:'journal positions',bx_scan_tg:'Telegram scan settings',bx_jx_v1:'journal R and fee tags',bx_sess_v1:'session overlay settings',bx_layout_v1:'panel rail and full screen'};
 function build(){const o={app:'bx-chart-backup',v:1,at:new Date().toISOString(),data:{}};
  for(const k of INC){let r=null;try{r=localStorage.getItem(k)}catch(e){}if(r==null)continue;
   if(k=='bx_chart_v1'){try{const j=JSON.parse(r);if(j&&j.cfg)delete j.cfg.proxy;r=JSON.stringify(j)}catch(e){}}
@@ -3855,4 +3938,156 @@ window.ELL={picking:()=>pick,draw:draw1,analyze,state:()=>E,set:(k,v)=>{E[k]=v;s
 (function(){const om=window.BXBK&&BXBK.mount;if(om)BXBK.mount=function(P){om(P);const d=document.createElement('div');d.innerHTML='<h4>Square of 9 and Elliott Wave</h4><div class="vn">These moved to the Tools button at the top. Your saved settings are kept.</div><div class="vr"><button class="ap" id="vwTl" type="button">Open Tools</button></div>';P.appendChild(d);d.querySelector('#vwTl').onclick=()=>{try{VIEWS.close()}catch(e){}BXTOOLS.open()}}})();
 </script>
 <script>window.__redraw=function(){try{draw()}catch(e){}};</script>
+
+<script>
+/* ===== out43: small arrow handles, the panel rail, full screen =====
+   Nothing here replaces an existing control. It adds handles that hide chrome,
+   a rail that opens one section of the panel, and one saved state object. */
+(function(){
+const $=id=>document.getElementById(id);
+const KEY='bx_layout_v1';
+let S={rail:false,fs:false};
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&typeof j=='object'){if(typeof j.rail==='boolean')S.rail=j.rail;if(typeof j.fs==='boolean')S.fs=j.fs}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const has=c=>document.body.classList.contains(c);
+
+const st=document.createElement('style');st.id='bxLayoutCss';
+st.textContent=[
+'#pnA{position:fixed;z-index:62;width:15px;height:56px;padding:0;border:1px solid #38425a;border-right:0;border-radius:9px 0 0 9px;background:rgba(24,30,42,.96);color:#a8b4c8;font:11px/1 system-ui;display:none;align-items:center;justify-content:center;cursor:pointer}',
+'#pnA:hover{background:#243149;color:#dce6fb}',
+'#pnrail{position:fixed;right:6px;top:50%;transform:translateY(-50%);z-index:39;display:none;flex-direction:column;gap:4px;padding:5px;border:1px solid #33405a;border-radius:13px;background:rgba(18,23,33,.95);box-shadow:0 8px 22px rgba(0,0,0,.5)}',
+'body.pnrail #pnrail{display:flex}',
+'body.pnrail #wls{margin-right:44px}',
+'@media (max-width:640px){#pnrail{right:auto;left:4px}body.pnrail #wls{margin-right:0}}',
+'#pnrail button{width:32px;height:30px;border-radius:8px;border:1px solid #2b3547;background:#151b26;color:#b9c4d6;font:10.5px/1 system-ui;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;letter-spacing:.02em}',
+'#pnrail button:hover{background:#1d2740;color:#e6ebf6}',
+'#pnrail button.op{color:#8fb4ff;border-color:#3a4a6b}',
+'#fsx{height:26px;padding:0 9px;border:1px solid #2b3547;background:#151b26;border-radius:7px;color:#dbe2ee;font:inherit;font-size:11.5px;cursor:pointer;margin-left:6px}',
+'#fsx:hover{background:#1d2740}',
+'#fsShow{position:fixed;right:8px;top:8px;z-index:60;display:none;align-items:center;justify-content:center;width:34px;height:26px;padding:0;border:1px solid #38425a;border-radius:8px;background:rgba(23,28,38,.9);color:#a8b4c8;font:12px/1 system-ui;cursor:pointer}',
+'#fsShow:hover{background:#243149;color:#e6ebf6}',
+'body.fsx #bar,body.fsx #bar2,body.fsx #rbar,body.fsx #status,body.fsx #wls,body.fsx #drawer,body.fsx #pnrail,body.fsx #tbShow,body.fsx #pnA{display:none!important}',
+'body.fsx #fsShow{display:flex}',
+'#drawer #dtabs .dt .dtc{display:inline-block;margin-left:4px;font-size:9px;line-height:13px;padding:0 4px;border-radius:8px;background:#2b3852;color:#b9c8e2;vertical-align:1px}'
+].join('\n');
+document.head.appendChild(st);
+
+/* ---- arrow on the panel edge: hides the panel, leaves the rail ---- */
+const pa=document.createElement('button');pa.id='pnA';pa.type='button';pa.textContent='\u25C0';
+pa.title='Hide the panel (leaves a strip of icons on the right)';
+document.body.appendChild(pa);
+pa.onclick=()=>setRail(true);
+
+function placeArrow(){
+ if(!pa)return;
+ const dr=$('drawer');
+ const open=has('panels')&&!S.rail&&!has('fsx');
+ if(!open||!dr){pa.style.display='none';return}
+ const r=dr.getBoundingClientRect();
+ pa.style.display='flex';
+ pa.style.left=Math.max(0,r.left-15)+'px';
+ pa.style.top=Math.max(2,r.top+10)+'px';
+}
+function placeSoon(){placeArrow();setTimeout(placeArrow,120);setTimeout(placeArrow,260)}
+
+/* ---- rail: one click opens one section of the panel ---- */
+const rail=document.createElement('div');rail.id='pnrail';
+rail.setAttribute('aria-label','Open one panel section');
+const SEC=[['\u25B6','Open the panel',null],['W','Watchlist','wlD'],['I','Indicators','indD'],['D','Drawing tools','dtD'],['A','Alerts','alD'],['S','Settings','setG']];
+SEC.forEach(([lab,title,id],i)=>{
+ const b=document.createElement('button');b.type='button';b.textContent=lab;b.title=title;
+ if(i===0)b.className='op';
+ b.onclick=()=>{ if(!id){openPanel(null)} else {openPanel(id)} };
+ rail.appendChild(b);
+});
+document.body.appendChild(rail);
+
+function openPanel(sectionId){
+ S.rail=false;document.body.classList.remove('pnrail');
+ try{if(window.setPanels)setPanels(true)}catch(e){}
+ if(sectionId){
+  const d=$(sectionId);
+  if(d){const g=d.closest('.dgrp');
+   try{if(g&&window.UIS)UIS.tab(g.dataset.g,true)}catch(e){}
+   d.open=true;
+   setTimeout(()=>{try{const dr=$('drawer');if(dr&&typeof d.offsetTop==='number')dr.scrollTop=Math.max(0,d.offsetTop-56)}catch(e){}},80)}
+ }
+ save();placeSoon();
+}
+function setRail(on){
+ S.rail=!!on;save();
+ document.body.classList.toggle('pnrail',S.rail);
+ if(S.rail){try{if(window.setPanels)setPanels(false)}catch(e){}}
+ placeSoon();
+}
+/* opening the panel any other way (Panels button, P, a tab) leaves rail mode */
+try{
+ const _sp=window.setPanels;
+ if(typeof _sp==='function')window.setPanels=function(on){_sp(on);if(on&&S.rail){S.rail=false;document.body.classList.remove('pnrail');save()}placeSoon()};
+}catch(e){}
+
+/* ---- full screen: one arrow hides all the chrome ---- */
+let prev=null;
+const fx=document.createElement('button');fx.id='fsx';fx.type='button';fx.textContent='\u2922';
+fx.title='Full screen: hide the top bars, the watchlist and the panel';
+const fsxShow=document.createElement('button');fsxShow.id='fsShow';fsxShow.type='button';fsxShow.textContent='\u2921';
+fsxShow.title='Back to the normal screen';
+document.body.appendChild(fsxShow);
+const b2=$('bar2');if(b2)b2.appendChild(fx);
+
+function setFs(on){
+ if(on){
+  prev={panels:has('panels'),rail:S.rail,tb:has('tbh'),wl:!has('wls-off')};
+  document.body.classList.add('fsx');
+  S.rail=false;document.body.classList.remove('pnrail');
+  try{if(window.setPanels)setPanels(false)}catch(e){}
+  try{if(prev.wl&&window.wlShow)wlShow(false)}catch(e){}
+  try{if(!has('tbh')&&window.tbToggle)window.tbToggle()}catch(e){}
+ }else{
+  document.body.classList.remove('fsx');
+  const p=prev||{panels:false,rail:false,tb:false,wl:true};
+  try{if(!p.tb&&has('tbh')&&window.tbToggle)window.tbToggle()}catch(e){}
+  try{if(window.wlShow)wlShow(p.wl)}catch(e){}
+  S.rail=p.rail;document.body.classList.toggle('pnrail',S.rail);
+  try{if(p.panels&&window.setPanels)setPanels(true)}catch(e){}
+  prev=null;
+ }
+ S.fs=!!on;save();placeSoon();
+}
+fx.onclick=()=>setFs(true);
+fsxShow.onclick=()=>setFs(false);
+
+/* ---- counts on the panel tabs ---- */
+function num(v){return (v&&v.length)||0}
+function paintCounts(){
+ const tabs=[].slice.call(document.querySelectorAll('#dtabs .dt'));if(!tabs.length)return;
+ const n={trade:0,chart:0,tools:0,alerts:0,settings:0};
+ try{n.chart=num(window.myDraws&&myDraws())}catch(e){}
+ try{n.alerts=num(ST&&ST.alerts)}catch(e){}
+ try{n.tools=num(ST&&ST.inds)+num(ST&&ST.wl)}catch(e){}
+ tabs.forEach(t=>{
+  const k=t.dataset.t,v=n[k]||0;
+  let e=t.querySelector('.dtc');
+  if(!v){if(e)e.remove();return}
+  if(!e){e=document.createElement('span');e.className='dtc';t.appendChild(e)}
+  const tx=String(v);if(e.textContent!==tx)e.textContent=tx;
+ });
+}
+setInterval(()=>{if(document.hidden)return;try{paintCounts()}catch(e){}},2500);
+setTimeout(paintCounts,900);
+
+/* ---- restore the saved state ---- */
+window.addEventListener('resize',()=>{placeSoon()});
+document.addEventListener('keydown',e=>{
+ if(!e||e.ctrlKey||e.metaKey||e.altKey)return;
+ const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName||''))return;
+ if(e.key===']'){e.preventDefault();setRail(!S.rail)}
+ if(e.key==='\\'){e.preventDefault();setFs(!S.fs)}
+});
+window.BXLAYOUT={state:()=>({rail:S.rail,fs:S.fs}),setRail,setFs,open:openPanel};
+setTimeout(()=>{
+ try{if(S.rail)setRail(true);else if(S.fs)setFs(true);else placeSoon()}catch(e){}
+},700);
+})();
+</script>
 </body></html>

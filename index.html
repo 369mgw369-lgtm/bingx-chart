@@ -476,7 +476,8 @@ body.wls-off #wls{display:none}
 </div>
 <div class="dgrp" data-g="chart">
 <details id="infoD"><summary>Gann status and touch statistics</summary><div id="info"></div></details>
-<details id="indD"><summary>Indicators (add your own)</summary><div id="indUI"></div></details>
+<div class="note" id="indMoved">Indicators moved to Tools (SMA, EMA, VWAP, custom formula). <button type="button" id="indMovedB">Open Tools</button></div>
+<div id="indHome" hidden><div id="tlIndW"><h4 style="margin:10px 0 4px;color:#8fb4ff;font-size:13px">My indicators <span style="font-weight:400;color:#8b94a7;font-size:11px">SMA, EMA, VWAP, custom formula</span></h4><details id="indD" open><summary>Indicators (add your own)</summary><div id="indUI"></div></details></div></div>
 <details id="treeD" open><summary>Objects on chart (drawings and indicators)</summary><div id="tree"></div></details>
 <details id="setD"><summary>Settings: drawings</summary>
 <div class="note">Selected drawing (Cursor tool, then tap it on the chart):</div><div id="dsel"></div>
@@ -1859,7 +1860,7 @@ function hitInd(p){if(!D||!IR)return null;const i0=Math.floor(view.start)-1,i1=M
   const dx=x2-x1,dy=y2-y1,L2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((p.x-x1)*dx+(p.y-y1)*dy)/L2)),d=Math.hypot(p.x-(x1+t*dx),p.y-(y1+t*dy));
   if(d<bd){bd=d;best=o.ind}}}}return best}
 window.__indHit=p=>{const i=hitInd(p);return i?indName(i):null};
-function openIndEdit(ind){const UI=window.UIS||{};if(UI.close)UI.close();setPanels(true);const dg=$('indD')&&$('indD').closest('.dgrp');if(dg&&UI.tab)UI.tab(dg.dataset.g,false);if($('indD'))$('indD').open=true;
+function openIndEdit(ind){const UI=window.UIS||{};if(UI.close)UI.close();setPanels(true);if($('indD'))$('indD').open=true;try{if(window.BXTOOLS)BXTOOLS.open()}catch(e){}try{const _i=$('indD');if(_i)setTimeout(function(){_i.scrollIntoView({block:'nearest'})},90)}catch(e){}
  ST.inds.forEach(x=>x.edit=(x===ind));renderIndList();
  setTimeout(()=>{const r=$('iList');if(r&&r.scrollIntoView)r.scrollIntoView({block:'center'})},80)}
 function hitSK(p){if(!SKR||!SKR.lines)return false;for(const l of SKR.lines){if(isNaN(l.y1)||isNaN(l.y2))continue;if(Math.abs(yOf(l.y1)-p.y)>7)continue;const a1=xOf(l.x1),b1=xOf(l.x2);if(p.x>=Math.min(a1,b1)-8&&p.x<=Math.max(a1,b1)+8)return true}return false}
@@ -3271,6 +3272,20 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const KINDS={ind:'Indicator views',draw:'Drawing views',combo:'Combined views'};
 function capInd(){return ST.inds.map(i=>{const c=clone(i);delete c.id;return c})}
+function capTools(){const o={};
+ try{if(window.SQ9){const st=SQ9.state(),c=clone(st);delete c.man;delete c.v;
+  c.manAt=(st.mode==='manual'&&st.man)?(st.man[symKey()]||null):null;o.sq9=c}}catch(e){}
+ try{if(window.ELL){const st=ELL.state(),c=clone(st);delete c.pts;delete c.v;o.ell=c}}catch(e){}
+ return o}
+function applyTools(o){if(!o)return;let n=0;
+ try{if(o.sq9&&window.SQ9){const q=o.sq9;for(const k in q){if(k==='manAt')continue;SQ9.set(k,q[k]);n++}
+  if(q.mode==='manual'&&q.manAt)SQ9.setManual(q.manAt)}}catch(e){}
+ try{if(o.ell&&window.ELL){const q=o.ell;for(const k in q){ELL.set(k,q[k]);n++}}}catch(e){}
+ try{if(window.BXTOOLS&&BXTOOLS.refresh)BXTOOLS.refresh()}catch(e){}}
+function toolTxt(t){const o=t&&t.tools;if(!o)return '';const a=[];
+ if(o.sq9){const q=o.sq9;a.push('Square of 9 '+(q.on?'on':'off')+(q.cyc?' | cycle '+q.cyc:' | auto cycle')+(q.box?' | box':'')+(q.kind&&q.kind!='gann'?' | '+q.kind:''))}
+ if(o.ell)a.push('Elliott '+(o.ell.on?'on':'off')+' ('+(o.ell.kind=='imp'?'impulse':'correction')+')');
+ return a.length?' | '+a.join(' ; '):''}
 function dlab(d,i){const nm=d.nm?d.nm+' ':'';const p=d.p||[];const f=x=>{try{return fmt(x)}catch(e){return String(x)}};
  let t=(DNAME[d.type]||d.type);if(d.type=='hline'&&p[0])t+=' @ '+f(p[0].p);else if(p[0]&&p[1]&&p[0].p!=null&&p[1].p!=null)t+=' '+f(p[0].p)+' to '+f(p[1].p);return nm+t+' #'+(i+1)}
 function mineTxt(){const a=myDraws().filter(d=>!d.hid&&!VH[d.type]);return a.length+' of '+myDraws().length+' drawings visible'+(a.length&&a.length<=8?': '+a.map(d=>dlab(d,myDraws().indexOf(d))).join('; '):'')}
@@ -3284,7 +3299,7 @@ window.VFILT=function(){const h=HK()[symKey()]||[];if(!h.length)return;const H=n
  if(window.SKRALL){const k=window.SKRALL;SKR=Object.assign({},k,{lines:k.lines.filter(l=>!H.has(sk_(l))),boxes:k.boxes.filter(l=>!H.has(sk_(l)))})}};
 function applyInd(t){let n=0,add=0;const left=t.inds.map(x=>({x:x,sg:sig(x)}));
  for(const ind of ST.inds){const k=left.findIndex(q=>q.sg==sig(ind));
-  if(k>=0){ind.off=!!left[k].x.off;left.splice(k,1)}else ind.off=true;n++}
+  if(k>=0){const src=left[k].x;ind.off=!!src.off;if(src.col)ind.col=src.col;if(src.col2)ind.col2=src.col2;left.splice(k,1)}else ind.off=true;n++}
  for(const q of left){const c=clone(q.x);c.id=Date.now()+add++;ST.inds.push(c)}
  return add}
 function applyDraw(t){VH={};for(const x of t.types||[])VH[x]=true;V.vh=VH;
@@ -3294,29 +3309,30 @@ function applyDraw(t){VH={};for(const x of t.types||[])VH[x]=true;V.vh=VH;
  for(const[id,k]of[['tSK','showSK'],['tGN','showGN']]){const b=document.getElementById(id);if(b)b.classList.toggle('on',!!ST[k])}
  if(typeof selId!=='undefined'&&selId){const d=myDraws().find(q=>q.id===selId);if(d&&(d.hid||VH[d.type]))selId=null}}
 function refresh(){save();try{renderIndList()}catch(e){}try{renderTree()}catch(e){}try{renderDSel()}catch(e){}try{recompute()}catch(e){}try{draw()}catch(e){}}
-function snap(){return{ind:capInd(),dr:capDraw()}}
-function back(){if(!V.prev){try{toast('No previous view yet',1)}catch(e){}return}const cur=snap(),p=V.prev;applyInd({inds:p.ind});applyDraw(p.dr);V.prev=cur;V.act={};vsave();refresh();render();try{toast('Back to your previous view (press Back again to return)')}catch(e){}}
+function snap(){return{ind:capInd(),dr:capDraw(),tools:capTools()}}
+function back(){if(!V.prev){try{toast('No previous view yet',1)}catch(e){}return}const cur=snap(),p=V.prev;applyInd({inds:p.ind});applyDraw(p.dr);if(p.tools)applyTools(p.tools);V.prev=cur;V.act={};vsave();refresh();render();try{toast('Back to your previous view (press Back again to return)')}catch(e){}}
 function apply(kind,id){const t=V[kind].find(x=>x.id===id);if(!t)return;let msg='';V.prev=snap();
  if(kind=='ind'||kind=='combo'){const a=applyInd(t.ind?{inds:t.ind}:t);if(a)msg=' (+'+a+' indicator'+(a>1?'s':'')+' re-added)'}
  if(kind=='draw')applyDraw(t);
  if(kind=='combo')applyDraw(t.dr);
+ if(t.tools)applyTools(t.tools);
  V.act[kind]=id;if(kind=='combo'){V.act.ind=null;V.act.draw=null}else V.act.combo=null;
  vsave();refresh();render();try{toast('View: '+t.name+msg)}catch(e){}}
 function showAll(){VH={};V.vh=VH;V.hk={};for(const k in ST.draws)for(const d of ST.draws[k])d.hid=false;for(const i of ST.inds)i.off=false;ST.showSK=true;ST.showGN=true;
  for(const id of['tSK','tGN']){const b=document.getElementById(id);if(b)b.classList.add('on')}
  V.act={};vsave();refresh();render();try{toast('Everything visible again')}catch(e){}}
-function mk(kind,name){const t={id:nid(),name:name};
+function mk(kind,name){const t={id:nid(),name:name};t.tools=capTools();
  if(kind=='ind')t.inds=capInd();else if(kind=='draw')Object.assign(t,capDraw());else{t.ind=capInd();t.dr=capDraw()}return t}
 function dsc(kind,t){const ci=a=>{const on=a.filter(i=>!i.off).length;return on+' of '+a.length+' indicators on'};
  const cd=d=>(d.sk?'SK ':'')+(d.gn?'Gann ':'')+(d.types.length?'| hidden: '+d.types.map(x=>DL[x]).join(', '):'')+(d.hid.length?' | '+d.hid.length+' single hidden':'')+((d.hk||[]).length?' | '+d.hk.length+' lines hidden ('+d.hk.slice(0,6).map(x=>x.slice(2)).join(', ')+')':'');
- return kind=='ind'?ci(t.inds):kind=='draw'?cd(t):ci(t.ind)+' ; '+cd(t.dr)}
+ return (kind=='ind'?ci(t.inds):kind=='draw'?cd(t):ci(t.ind)+' ; '+cd(t.dr))+toolTxt(t)}
 function quick(){const S=document.getElementById('vwS'),B=document.getElementById('vwBk');if(!S)return;let h='<option value="">View...</option>';
  for(const k of['combo','ind','draw']){if(!V[k].length)continue;h+='<optgroup label="'+(k=='combo'?'Combined':k=='ind'?'Indicators':'Drawings')+'">'+V[k].map(t=>'<option value="'+k+':'+t.id+'"'+(V.act[k]===t.id?' selected':'')+'>'+esc(t.name)+'</option>').join('')+'</optgroup>'}
  S.innerHTML=h;if(!['combo','ind','draw'].some(k=>V.act[k]))S.value='';B.disabled=!V.prev}
 function render(){quick();const P=document.getElementById('vwP');if(!P)return;
  const keep=P.querySelector('input[data-k]');const typed={};P.querySelectorAll('input[data-k]').forEach(x=>typed[x.dataset.k]=x.value);
  let h='<div class="vh"><b>View templates</b><button id="vwX" type="button">Close</button></div>';
- h+='<div class="vn">Switching a view only shows or hides indicators and drawing layers. Your drawings and Gann table are never deleted.</div>';
+ h+='<div class="vn">A view remembers your indicators (SMA/EMA/VWAP/formula, shown or hidden) and your Square of 9 / Elliott settings (on, box, cycle), and puts them back. Your drawings and Gann table are never deleted.</div>';
  h+='<div class="vr"><button class="ap" id="vwBack" type="button"'+(V.prev?'':' disabled')+'>Back to previous view</button><button class="ap" id="vwAll" type="button">Show everything</button></div>';
  for(const kind of['ind','draw','combo']){
   h+='<h4>'+KINDS[kind]+'</h4>';
@@ -3367,9 +3383,9 @@ try{draw()}catch(e){}
 const KEY='bx_tools_v1';let sel='';try{sel=(JSON.parse(localStorage.getItem(KEY)||'{}')||{}).sel||''}catch(e){}
 const items=[];
 function P(){return document.getElementById('tlP')}
-function body(){const p=P();p.innerHTML='<div class="vh"><b style="color:#8fb4ff;font-size:14px">Tools</b><button id="tlX" type="button" title="Close">\u00d7</button></div>'+
- '<div class="vn">Optional indicators. Pick one from the list. Everything here is off until you turn it on.</div>'+
- '<div class="vr"><select id="tlSel" style="flex:1;background:#222a38;color:#e6e9ef;border:1px solid #38425a;border-radius:6px;padding:6px 8px;font-size:13px"><option value="">Choose an indicator...</option>'+items.map(i=>'<option value="'+i.id+'">'+i.name+'</option>').join('')+'</select></div><div id="tlBody"></div>';
+function body(){const p=P();const keep=p.querySelector('#tlIndW');p.innerHTML='<div class="vh"><b style="color:#8fb4ff;font-size:14px">Tools</b><button id="tlX" type="button" title="Close">\u00d7</button></div>'+
+ '<div class="vn">Ready-made tools. Pick one from the list. Your own indicators are below. Everything here is off until you turn it on.</div>'+
+ '<div class="vr"><select id="tlSel" style="flex:1;background:#222a38;color:#e6e9ef;border:1px solid #38425a;border-radius:6px;padding:6px 8px;font-size:13px"><option value="">Choose an indicator...</option>'+items.map(i=>'<option value="'+i.id+'">'+i.name+'</option>').join('')+'</select></div><div id="tlBody"></div>';if(keep)p.appendChild(keep);
  const s=p.querySelector('#tlSel');if(!items.find(i=>i.id==sel))sel='';s.value=sel;
  s.onchange=()=>{sel=s.value;try{localStorage.setItem(KEY,JSON.stringify({sel}))}catch(e){}fill()};
  p.querySelector('#tlX').onclick=close;fill()}
@@ -3389,7 +3405,7 @@ function unmark(){stopFn=null;const b=document.getElementById('bxStop');if(b)b.s
 function stopAll(msg){const f=stopFn;stopFn=null;unmark();if(f){try{f()}catch(e){}if(msg){try{toast(msg)}catch(e){}}}return !!f}
 {const o0=open;open=function(id){stopAll('Marking stopped');return o0(id)}}
 const oSet=window.setTool;if(typeof oSet==='function')window.setTool=function(){stopAll('Marking stopped');return oSet.apply(this,arguments)};
-window.BXTOOLS={register:o=>{if(!items.find(i=>i.id==o.id))items.push(o)},open,close,items:()=>items.map(i=>i.id),mark,unmark,stopAll,marking:()=>!!stopFn};
+window.BXTOOLS={register:o=>{if(!items.find(i=>i.id==o.id))items.push(o)},open,close,refresh:()=>{try{if(P().classList.contains('on'))fill()}catch(e){}},items:()=>items.map(i=>i.id),mark,unmark,stopAll,marking:()=>!!stopFn};
 })();
 </script>
 <script>
@@ -3993,7 +4009,7 @@ function placeSoon(){placeArrow();setTimeout(placeArrow,120);setTimeout(placeArr
 /* ---- rail: one click opens one section of the panel ---- */
 const rail=document.createElement('div');rail.id='pnrail';
 rail.setAttribute('aria-label','Open one panel section');
-const SEC=[['\u25B6','Open the panel',null],['W','Watchlist','wlD'],['I','Indicators','indD'],['D','Drawing tools','dtD'],['A','Alerts','alD'],['S','Settings','setG']];
+const SEC=[['\u25B6','Open the panel',null],['W','Watchlist','wlD'],['I','Indicators (under Tools)','indD'],['D','Drawing tools','dtD'],['A','Alerts','alD'],['S','Settings','setG']];
 SEC.forEach(([lab,title,id],i)=>{
  const b=document.createElement('button');b.type='button';b.textContent=lab;b.title=title;
  if(i===0)b.className='op';
@@ -4003,6 +4019,7 @@ SEC.forEach(([lab,title,id],i)=>{
 document.body.appendChild(rail);
 
 function openPanel(sectionId){
+ if(sectionId==='indD'){S.rail=false;document.body.classList.remove('pnrail');try{if(window.BXTOOLS)BXTOOLS.open()}catch(e){}const di=$('indD');if(di){di.open=true;setTimeout(function(){try{const pp=document.getElementById('tlP');if(pp&&typeof di.offsetTop==='number')pp.scrollTop=Math.max(0,di.offsetTop-10);else di.scrollIntoView({block:'nearest'})}catch(e){}},90)}save();placeSoon();return}
  S.rail=false;document.body.classList.remove('pnrail');
  try{if(window.setPanels)setPanels(true)}catch(e){}
  if(sectionId){
@@ -4088,6 +4105,19 @@ window.BXLAYOUT={state:()=>({rail:S.rail,fs:S.fs}),setRail,setFs,open:openPanel}
 setTimeout(()=>{
  try{if(S.rail)setRail(true);else if(S.fs)setFs(true);else placeSoon()}catch(e){}
 },700);
+})();
+</script>
+<script>
+/* ===== out44: every indicator lives under the Tools button, one place ===== */
+(function(){
+ function openToolsInd(){
+  try{if(window.BXTOOLS)BXTOOLS.open()}catch(e){}
+  const d=document.getElementById('indD');
+  if(d){d.open=true;setTimeout(function(){try{const pp=document.getElementById('tlP');if(pp&&typeof d.offsetTop==='number')pp.scrollTop=Math.max(0,d.offsetTop-10);else d.scrollIntoView({block:'nearest'})}catch(e){}},100)}
+ }
+ try{const w=document.getElementById('tlIndW'),p=document.getElementById('tlP');if(w&&p){p.appendChild(w);const h=document.getElementById('indHome');if(h&&h.parentNode)h.parentNode.removeChild(h)}}catch(e){}
+ const b=document.getElementById('indMovedB');if(b)b.onclick=openToolsInd;
+ window.BXIND={open:openToolsInd};
 })();
 </script>
 </body></html>

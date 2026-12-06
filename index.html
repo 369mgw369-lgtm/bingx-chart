@@ -512,6 +512,7 @@ function runSK(D,S){
  let st=0,dir=0,v0=null,vA=null,vB=null,i0=null,iA=null,iB=null,vC=null,iC=null;
  let bxB=null,bxC=null,bxW=null,chainBoxes=[],tpIdx=1,tpLoP=null,tpHiP=null,baseP=null,legL=null,pullX=null;
  let lnOA=null,lnAB=null,lnBC=null,lnStop=null,lbl0,lblA,lblB,lblC,lblS=null,fibLines=[];
+ let pv=[];const pvDrop=()=>{for(const o of pv)o.dead=true;pv=[]};
  const BUY='#26a69a',SELL='#ef5350',YEL='#ffeb3b',ORG='#ff9800',GRY='#9e9e9e';
  const retP=(p0,p1,r)=>p1-r*(p1-p0), extP=(p0,p1,pb,e)=>pb+e*(p1-p0);
  const gbg='rgba(158,158,158,0.10)';
@@ -541,6 +542,15 @@ function runSK(D,S){
      if(leg>0&&sB>s0&&retr>=S.minB){
       if(st==2||st==3)fadeSeq();
       st=1;dir=d;v0=p0;vA=pA;vB=pB;i0=pBar[m-3];iA=pBar[m-2];iB=pBar[m-1];
+      pvDrop();
+      {const dc=d==1?BUY:SELL,dl=dc+'55',pcol='rgba(120,130,150,.55)',pbg='rgba(90,100,120,.45)';
+       const P1=nl({k:'0-A preview',x1:i0,y1:v0,x2:iA,y2:vA,col:dl,w:1,dash:[4,4]});
+       const P2=nl({k:'A-B preview',x1:iA,y1:vA,x2:iB,y2:vB,col:dl,w:1,dash:[4,4]});
+       const Q0=nlb({x:i0,y:v0,text:'0',up:d==1,col:pbg,tc:'#cfd6e4',small:true});
+       const QA=nlb({x:iA,y:vA,text:'A',up:d!=1,col:pbg,tc:'#cfd6e4',small:true});
+       const QB=nlb({x:iB,y:vB,text:'B',up:d==1,col:pbg,tc:'#cfd6e4',small:true});
+       const QW=nlb({x:bi,y:vB,text:'waiting for C',up:d==1,col:'rgba(90,100,120,.30)',tc:pcol,small:true});
+       pv=[P1,P2,Q0,QA,QB,QW];}
      }}}}
   if(st==1){
    const brkA=dir==1?(S.useClose?close>vA:high>vA):(S.useClose?close<vA:low<vA);
@@ -548,8 +558,9 @@ function runSK(D,S){
    const brk0=dir==1?close<v0:close>v0;
    const clr0=dir==1?close<v0-atr*S.clearAtr:close>v0+atr*S.clearAtr;
    const pendInv=S.v1Mode?(brkB||brk0):(S.clearMode?clr0:brk0);
-   if(pendInv&&bi>iB+pivLen){st=0}
+   if(pendInv&&bi>iB+pivLen){st=0;pvDrop()}
    else if(brkA&&bi>iB+pivLen){
+    pvDrop();
     st=2;vC=dir==1?high:low;iC=bi;bxW=null;
     const col=dir==1?BUY:SELL;
     const bzA=retP(v0,vA,S.zLo),bzB=retP(v0,vA,S.zHi);
@@ -569,7 +580,7 @@ function runSK(D,S){
     const inZone=retB>=S.zLo&&retB<=S.zHi;
     nlb({x:iB,y:vB,text:inZone?'B \u2713':'B',up:dir==1,col:col,tc:'#fff'});
     lblC=nlb({x:bi,y:vC,text:'C',up:dir!=1,col:YEL,tc:'#000'});
-    lblS=nlb({x:iB,y:stopP,text:'SL',up:dir==1,col:GRY,tc:'#fff',small:true});
+    lblS=nlb({x:iB,y:stopP,text:S.stopRef=='B'?'SL B':'SL 0',up:dir==1,col:GRY,tc:'#fff',small:true});
     if(S.showFibs){
      for(const l of fibLines)l.dead=true;fibLines=[];
      for(const r of [0.382,0.5,0.559,0.618,0.667,0.786,0.882]){
@@ -586,6 +597,7 @@ function runSK(D,S){
    const zeroInv=S.v1Mode?(invalid||inv0):(S.clearMode?clr0a:inv0);
    if(zeroInv||over2){
     lblS.text='X';lblS.col='#000';lnBC.col='rgba(158,158,158,.5)';
+    nlb({x:bi,y:(over2&&!zeroInv?close:v0),text:over2&&!zeroInv?'ended (2.0 ext)':'SL hit - ended',up:dir==1,col:'rgba(239,83,80,.85)',tc:'#fff',small:true});
     bxB.bg=gbg;bxB.border=GRY;if(bxW){bxW.bg=gbg}bxC.bg=gbg;st=0;
    }else{
     const newExt=dir==1?high>vC:low<vC;
@@ -618,7 +630,12 @@ function runSK(D,S){
      if(done&&S.wclEnds&&!promoted)st=0;
     }}}
  }
- return {boxes:boxes.filter(b=>!b.dead),lines:lines.filter(l=>!l.dead),labels:labels.filter(l=>!l.dead),state:st};
+ return {boxes:boxes.filter(b=>!b.dead),lines:lines.filter(l=>!l.dead),labels:labels.filter(l=>!l.dead),state:st,
+  plan:st?(function(){const sb=S.stopRef=='B'?vB:v0,sp=(lnStop?lnStop.y1:sb-dir*atrA[n-1]*S.atrMult);
+    const zA=retP(v0,vA,S.zLo),zB=retP(v0,vA,S.zHi),ent=(zA+zB)/2;
+    const tp=tpLoP!=null?tpLoP:null;const risk=Math.abs(ent-sp),rew=tp!=null?Math.abs(tp-ent):null;
+    return {dir:dir,v0:v0,vA:vA,vB:vB,stop:sp,stopRef:S.stopRef,entry:(zA+zB)/2,zoneLo:Math.min(zA,zB),zoneHi:Math.max(zA,zB),tp:tp,
+      rr:(risk>0&&rew!=null?rew/risk:null),stage:st==1?'candidate':'active'}})():null};
 }
 // ===== Gann Square of 9 v15: port (drawn on the last bar, as in Pine) =====
 const EL=[
@@ -806,7 +823,7 @@ function runGann(D,S,keys){
 const SCH={
 G:[['limit','Bars to load (max 1440)','n',1440],['oldOn','Load older candles when you drag to the left edge','b',true],['proxy','Proxy prefix (empty = auto)','s',''],['future','Empty bars to the right','n',60],['xhColor','Crosshair colour','c','#9aa5b8'],['lastLine','Current price line (follows the last price)','b',true],['xhSnap','Crosshair snaps to candle (off = exactly under the mouse)','b',false],['xhStyle','Crosshair line style','sel','Dashed',['Solid','Dashed','Dotted']],['autoOn','Auto-refresh','b',true],['autoSec','Full reload every (seconds, min 5)','n',60],['liveOn','Live price (poll last 2 candles)','b',true],['liveSec','Live poll every (seconds, 1-60)','n',2],['alertHidSec','Alert check while tab is hidden (seconds)','n',20]],
 V:[['scaleAuto','Price scale auto','b',true],['logScale','Logarithmic price scale','b',false],['showGrid','Grid','b',true],['upCol','Candle up colour','c','#26a69a'],['dnCol','Candle down colour','c','#ef5350'],['bgCol','Chart background','c','#0f1218']],
-S:[['pivLen','Pivot bars each side','n',5],['useClose','Break by candle close (off = wick)','b',true],['minB','Min B retrace','n',0.382],['zLo','Entry zone from','n',0.5],['zHi','Entry zone to','n',0.667],['cLo','C zone from (extension)','n',1.618],['cHi','C zone to (extension)','n',2.0],['stopRef','Stop beyond','sel','B',['B','0']],['v1Mode','Use v1 invalidation','b',false],['use559','Add 0.559 to entry levels','b',true],['clearMode','Invalidate only when 0 is clearly exceeded','b',true],['clearAtr','Clearly = beyond 0 by ATR x','n',0.25],['inv20','Invalidate if price exceeds 2.0 extension','b',true],['postC','After C: 0-to-C correction (v2)','b',false],['chainOn','v4: TP/WCL chain','b',true],['maxTP','v4: max TP boxes','n',5],['tpPrefix','v4: target box name','s','TP'],['wclPrefix','v4: pullback box name','s','WCL '],['tpRatLo','v4: next TP from','n',1.618],['tpRatHi','v4: next TP to','n',2.0],['wclEnds','v4: close beyond WCL ends sequence','b',true],['oppOn','v5: opposite sequence can start during active chain','b',true],['atrLen','ATR length','n',14],['atrMult','ATR buffer multiplier','n',0.25],['showBuy','Show buy sequences','b',true],['showSell','Show sell sequences','b',true],['showFibs','Show all fib lines','b',true]],
+S:[['pivLen','Pivot bars each side','n',5],['useClose','Break by candle close (off = wick)','b',true],['minB','Min B retrace','n',0.382],['zLo','Entry zone from','n',0.5],['zHi','Entry zone to','n',0.667],['cLo','C zone from (extension)','n',1.618],['cHi','C zone to (extension)','n',2.0],['stopRef','Stop at (plan ends when a candle closes beyond 0)','sel','0',['0','B']],['v1Mode','Use v1 invalidation','b',false],['use559','Add 0.559 to entry levels','b',true],['clearMode','Invalidate only when 0 is clearly exceeded','b',true],['clearAtr','Clearly = beyond 0 by ATR x','n',0.25],['inv20','Invalidate if price exceeds 2.0 extension','b',true],['postC','After C: 0-to-C correction (v2)','b',false],['chainOn','v4: TP/WCL chain','b',true],['maxTP','v4: max TP boxes','n',5],['tpPrefix','v4: target box name','s','TP'],['wclPrefix','v4: pullback box name','s','WCL '],['tpRatLo','v4: next TP from','n',1.618],['tpRatHi','v4: next TP to','n',2.0],['wclEnds','v4: close beyond WCL ends sequence','b',true],['oppOn','v5: opposite sequence can start during active chain','b',true],['atrLen','ATR length','n',14],['atrMult','ATR buffer multiplier','n',0.25],['showBuy','Show buy sequences','b',true],['showSell','Show sell sequences','b',true],['showFibs','Show all fib lines','b',true]],
 N:[['gTable','','hidden',"AAPL,230.00,up\nXAUUSD,2650.00,up\nTSLA,240.00,down\nBTCUSDT,90000,down,0.01,0.001"],
  ['#','2) Angles'],['useCardinal','Cardinal (90/180/270/360)','b',true],['useDiagonal','Diagonal (45/135/225/315)','b',true],['useMinor','Minor (22.5/67.5/...)','b',false],
  ['styCardinal','Cardinal line style','sel','Solid',['Solid','Dashed','Dotted']],['styDiagonal','Diagonal line style','sel','Dashed',['Solid','Dashed','Dotted']],['styMinor','Minor line style','sel','Dotted',['Solid','Dashed','Dotted']],
@@ -2825,8 +2842,8 @@ function paint(){
  if(kvOk===false){setTxt('Phone alerts: Worker has no KV (see INSTRUCTIONS-AR.md)');return}
  let s='Phone alerts: synced '+(ST.alerts||[]).length+' alert(s)';
  s+=tgOk?' | Telegram set':' | Telegram NOT set (secrets missing)';
- if(lastRun)s+=' | cron seen '+Math.max(0,Math.round((Date.now()-lastRun)/60000))+' min ago';
- else s+=' | cron not seen yet (needs up to 10 min after you add it)';
+ if(lastRun)s+=' | cron seen '+Math.max(0,Math.round((Date.now()-lastRun)/60000))+' min ago (heartbeat every 30 min)';
+ else s+=' | cron not seen yet (it writes a heartbeat every 30 min, so give it up to 30 min)';
  setTxt(s)}
 async function call(body){
  const b=__tw.base();if(!b||!__tw.pw())throw new Error('not connected');
@@ -3420,8 +3437,8 @@ window.BXTOOLS={register:o=>{if(!items.find(i=>i.id==o.id))items.push(o)},open,c
 <script>
 /* ===== Backup: export / import of the page's own settings. No secrets: trading login/password, proxy address, order SL/TP plans and caches are never exported or overwritten. ===== */
 (function(){
-const INC=['bx_chart_v1','bx_scr2','bx_views_v1','bx_wl_ui','bx_picks','bx_calc_v1','bx_ui_v2','bx_dock_v1','bx_tb_hidden','bx_journal_v1','bx_jpos_v1','bx_scan_tg','bx_jx_v1','bx_sess_v1','bx_sq9_v1','bx_ell_v1','bx_hm_v1','bx_layout_v1'];
-const LBL={bx_chart_v1:'chart, drawings, Gann table, watchlist, alerts, indicators',bx_sq9_v1:'Square of 9 settings',bx_ell_v1:'Elliott Wave points and settings',bx_hm_v1:'Harmonic pattern settings',bx_scr2:'screener',bx_views_v1:'view templates',bx_wl_ui:'watchlist display',bx_picks:'symbol picks',bx_calc_v1:'calculator',bx_ui_v2:'panels layout',bx_dock_v1:'panel dock',bx_tb_hidden:'toolbar state',bx_journal_v1:'journal',bx_jpos_v1:'journal positions',bx_scan_tg:'Telegram scan settings',bx_jx_v1:'journal R and fee tags',bx_sess_v1:'session overlay settings',bx_layout_v1:'panel rail and full screen'};
+const INC=['bx_chart_v1','bx_scr2','bx_views_v1','bx_wl_ui','bx_picks','bx_calc_v1','bx_ui_v2','bx_dock_v1','bx_tb_hidden','bx_journal_v1','bx_jpos_v1','bx_scan_tg','bx_jx_v1','bx_sess_v1','bx_sq9_v1','bx_ell_v1','bx_hm_v1','bx_layout_v1','bx_sect_v1'];
+const LBL={bx_sect_v1:'panel sections open or closed',bx_chart_v1:'chart, drawings, Gann table, watchlist, alerts, indicators',bx_sq9_v1:'Square of 9 settings',bx_ell_v1:'Elliott Wave points and settings',bx_hm_v1:'Harmonic pattern settings',bx_scr2:'screener',bx_views_v1:'view templates',bx_wl_ui:'watchlist display',bx_picks:'symbol picks',bx_calc_v1:'calculator',bx_ui_v2:'panels layout',bx_dock_v1:'panel dock',bx_tb_hidden:'toolbar state',bx_journal_v1:'journal',bx_jpos_v1:'journal positions',bx_scan_tg:'Telegram scan settings',bx_jx_v1:'journal R and fee tags',bx_sess_v1:'session overlay settings',bx_layout_v1:'panel rail and full screen'};
 function build(){const o={app:'bx-chart-backup',v:1,at:new Date().toISOString(),data:{}};
  for(const k of INC){let r=null;try{r=localStorage.getItem(k)}catch(e){}if(r==null)continue;
   if(k=='bx_chart_v1'){try{const j=JSON.parse(r);if(j&&j.cfg)delete j.cfg.proxy;r=JSON.stringify(j)}catch(e){}}
@@ -4436,6 +4453,174 @@ setTimeout(()=>{
  if(typeof _l2==='function')window.load2=async function(){const r=await _l2.apply(this,arguments);try{if(!D)return r;if(EXT.key&&EXT.key!==key()){EXT={key:'',rows:[],done:false}}else if(EXT.rows.length){const n=attach();if(n){recompute();try{$('status').textContent=D.label+' '+D.tf+' | '+D.c.length+' bars | '+n+' older candles kept | last '+fmt(D.c[D.c.length-1])}catch(e){}}}}catch(e){}return r};
  window.BXOLD={load:loadOlder,maybe:maybeOlder,key:()=>EXT.key,curkey:()=>key(),count:()=>EXT.rows.length,done:()=>!!(EXT.key===key()&&EXT.done),reset:()=>{EXT={key:'',rows:[],done:false}}};
  const b=document.getElementById('ldo');if(b)b.onclick=function(){loadOlder()};
+})();
+</script>
+<script>
+/* ===== out48: stop at 0 by default, early 0/A/B preview, plan-ended marking ===== */
+(function(){
+ function $(i){return document.getElementById(i)}
+ try{if(!ST.cfg.stopMig48){ST.cfg.stopRef='0';ST.cfg.stopMig48=1;if(typeof save==='function')save()}}catch(e){}
+ try{
+  const box=$('cfgS');if(box&&!$('skStopNote')){
+   const n=document.createElement('div');n.id='skStopNote';n.className='note';
+   n.innerHTML='<b>Stop at 0</b> is wider than a stop beyond B, so the same plan risks more per unit and its R/R is lower than the same plan measured from B. '+
+    'The plan stays alive while 0 is not closed beyond, even if price trades under B; the entry zone and the TP boxes still come from B. '+
+    'It ends when a candle closes beyond 0 (plus the ATR buffer while "Invalidate only when 0 is clearly exceeded" is on): the SL label turns into X and the chart says "SL hit - ended". '+
+    'From the moment the three swings exist the chart shows a dim dashed 0 / A / B preview with "waiting for C", and it turns solid when A breaks.';
+   box.appendChild(n);
+  }
+ }catch(e){}
+ window.BXSK48={plan:function(){try{return (window.SKRALL&&window.SKRALL.plan)||null}catch(e){return null}},
+  state:function(){try{return window.SKRALL?window.SKRALL.state:null}catch(e){return null}},
+  preview:function(){try{var L=window.SKRALL?window.SKRALL.labels:[];return L.filter(function(l){return l.text==='waiting for C'}).length>0}catch(e){return false}},
+  setStop:function(v){ST.cfg.stopRef=v;save();recompute()}};
+})();
+</script>
+<script>
+/* ===== out50: one panel with collapsible sections and badges, and top menus that jump to them ===== */
+(function(){
+ function $(i){return document.getElementById(i)}
+ const KEY='bx_sect_v1';
+ let SS={open:{trade:true,chart:true,tools:false,watch:true,draw:false,alerts:true,settings:false}};
+ try{const j=JSON.parse(localStorage.getItem(KEY)||'{}');if(j&&j.open)SS.open=Object.assign(SS.open,j.open)}catch(e){}
+ const saveSS=()=>{try{localStorage.setItem(KEY,JSON.stringify(SS))}catch(e){}};
+
+ const st=document.createElement('style');
+ st.textContent=[
+  '#sects{padding:2px 0 4px}',
+  '#sects .sec{margin:7px 6px;border:1px solid #232c3c;border-radius:10px;background:#131926;overflow:hidden}',
+  '#sects .secH{width:100%;display:flex;align-items:center;gap:8px;padding:10px 11px;background:#161d2b;border:0;color:#c3d0e4;font:600 12.5px/1.2 system-ui;cursor:pointer;text-align:left}',
+  '#sects .secH:hover{background:#1a2231}',
+  '#sects .sec.on .secH{border-bottom:1px solid #232c3c}',
+  '#sects .secH .secc{margin-left:auto;min-width:18px;height:16px;padding:0 5px;border-radius:8px;background:#2b3852;color:#c9d6ea;font:10.5px/16px system-ui;text-align:center}',
+  '#sects .secH .secc[hidden]{display:none}',
+  '#sects .secH .ch{width:7px;height:7px;border-right:2px solid #7d8aa0;border-bottom:2px solid #7d8aa0;transform:rotate(-45deg);transition:transform .2s;flex:none}',
+  '#sects .sec.on .secH .ch{transform:rotate(45deg)}',
+  '#sects .secB{display:none;padding:2px 0 6px}',
+  '#sects .sec.on .secB{display:block}',
+  '#sects .secB>.ib{margin:8px 8px 0}',
+  '#drawer .dgrp{display:block!important}',
+  '#dtabs{display:none!important}',
+  '.tmenu{position:fixed;z-index:70;display:none;min-width:190px;padding:5px;border:1px solid #33405a;border-radius:10px;background:#151b26;box-shadow:0 10px 26px rgba(0,0,0,.55)}',
+  '.tmenu.on{display:block}',
+  '.tmenu button{display:block;width:100%;text-align:left;padding:7px 9px;border:0;border-radius:7px;background:transparent;color:#dbe2ee;font:12.5px/1.3 system-ui;cursor:pointer}',
+  '.tmenu button:hover{background:#222c40}',
+  '.tmenu .th{padding:5px 9px 3px;color:#8b94a7;font:10.5px system-ui;text-transform:uppercase;letter-spacing:.04em}',
+  '#bar .mb{position:relative}',
+  '#bar .mb .cr{font-size:9px;opacity:.7;margin-left:3px}'
+ ].join('\n');
+ document.head.appendChild(st);
+
+ const drawer=$('drawer');if(!drawer)return;
+ const sects=document.createElement('div');sects.id='sects';
+ const dhead=drawer.querySelector('.dhead');
+ if(dhead)dhead.insertAdjacentElement('afterend',sects);else drawer.insertBefore(sects,drawer.firstChild);
+
+ const DEF=[['trade','Trade',null],['chart','Chart',['infoD','setV']],['tools','Indicators and tools',['cD','jD','setS','setN']],
+  ['watch','Watchlist',['wlD']],['draw','Drawings',['dtD','treeD','setD','tplD']],['alerts','Alerts',['alD']],['settings','Settings',['setG']]];
+ const secOf={};
+ DEF.forEach(function(d){
+  const k=d[0],sec=document.createElement('section');sec.className='sec';sec.dataset.s=k;
+  sec.innerHTML='<button type="button" class="secH"><span class="secT">'+d[1]+'</span><span class="secc" hidden></span><i class="ch"></i></button><div class="secB"></div>';
+  sects.appendChild(sec);secOf[k]=sec;
+ });
+ // move the existing blocks into their section (listeners travel with the nodes)
+ DEF.forEach(function(d){
+  const k=d[0],body=secOf[k].querySelector('.secB');
+  if(k==='trade'){const g=drawer.querySelector('.dgrp[data-g="trade"]');if(g)body.appendChild(g);}
+  for(const id of (d[2]||[])){const el=$(id);if(el)body.appendChild(el);}
+ });
+ // a way into the indicators panel from the tools section
+ (function(){
+  const body=secOf.tools.querySelector('.secB');
+  const row=document.createElement('div');row.className='ib';
+  row.innerHTML='<button type="button" id="o50Ind">Open the indicators panel (SMA, EMA, VWAP, custom formula)</button>';
+  body.insertBefore(row,body.firstChild);
+  const b=$('o50Ind');if(b)b.onclick=function(){try{if(window.BXTOOLS)BXTOOLS.open()}catch(e){}try{const d=$('indD');if(d)d.open=true}catch(e){}};
+ })();
+
+ function expand(k,scroll){
+  const s=secOf[k];if(!s)return false;
+  if(!s.classList.contains('on')){s.classList.add('on');SS.open[k]=true;saveSS();}
+  if(scroll){try{s.scrollIntoView({block:'start'})}catch(e){}}
+  return true;
+ }
+ function collapse(k){const s=secOf[k];if(!s)return;s.classList.remove('on');SS.open[k]=false;saveSS()}
+ DEF.forEach(function(d){
+  const k=d[0],h=secOf[k].querySelector('.secH');
+  h.onclick=function(){if(secOf[k].classList.contains('on'))collapse(k);else expand(k,false)};
+  if(SS.open[k])secOf[k].classList.add('on');
+ });
+ document.querySelectorAll('#sects details').forEach(function(d){
+  d.addEventListener('toggle',function(){if(!d.open)return;const s=d.closest('.sec');if(s)expand(s.dataset.s,false)});
+ });
+
+ // counts on the section headers
+ function badge(k,v){
+  const s=secOf[k];if(!s)return;const b=s.querySelector('.secc');
+  if(!v){b.hidden=true;b.textContent='';return}
+  b.hidden=false;const tx=String(v);if(b.textContent!==tx)b.textContent=tx;
+ }
+ function paint(){
+  let dw=0;try{dw=(window.myDraws&&myDraws().length)||0}catch(e){}
+  let al=0;try{al=(ST.alerts||[]).length}catch(e){}
+  let wl=0;try{wl=(ST.wl||[]).length}catch(e){}
+  let ind=0;try{ind=(ST.inds||[]).length}catch(e){}
+  let pos=0;try{pos=(window.CP&&CP.length)||0}catch(e){}
+  badge('draw',dw);badge('chart',dw);badge('alerts',al);badge('watch',wl);badge('tools',ind+wl);badge('trade',pos);
+ }
+ setInterval(function(){if(!document.hidden){try{paint()}catch(e){}}},2500);
+ setTimeout(paint,800);
+
+ // the old tab API keeps working: it now expands the matching section
+ const TABMAP={trade:'trade',tools:'tools',chart:'chart',alerts:'alerts',settings:'settings',draw:'draw',watch:'watch',calc:'tools',journal:'tools',objects:'draw'};
+ try{if(window.UIS&&typeof window.UIS.tab==='function')window.UIS.tab=function(k,scroll){expand(TABMAP[k]||k,!!scroll)}}catch(e){}
+ // the rail buttons and BXLAYOUT.open expand the section that holds the block they open
+ const railMap=[null,'watch','tools','draw','alerts','settings'];
+ Array.prototype.forEach.call(document.querySelectorAll('#pnrail button'),function(b,i){
+  const k=railMap[i];if(!k)return;const old=b.onclick;
+  b.onclick=function(e){if(old)old.call(this,e);expand(k,false)};
+ });
+ try{
+  const bo=window.BXLAYOUT&&window.BXLAYOUT.open;
+  if(bo)window.BXLAYOUT.open=function(id){bo(id);if(id){const el=$(id);const s=el&&el.closest&&el.closest('.sec');if(s)expand(s.dataset.s,false)}};
+ }catch(e){}
+
+ // top menus: Views / Tools / Scan / Alerts jump to their section in the panel
+ function mkMenu(btn,items){
+  if(!btn)return;
+  const m=document.createElement('div');m.className='tmenu';document.body.appendChild(m);
+  m.innerHTML=items.map(function(it,i){return it.h?'<div class="th">'+it.h+'</div>':'<button type="button" data-i="'+i+'">'+it.t+'</button>'}).join('');
+  m.querySelectorAll('button[data-i]').forEach(function(b){
+   b.onclick=function(){m.classList.remove('on');const it=items[+b.dataset.i];try{if(it.f)it.f()}catch(e){}};
+  });
+  btn.addEventListener('click',function(e){
+   if(e&&e.target&&e.target.closest&&e.target.closest('.cr'))return;
+   if(m.classList.contains('on')){m.classList.remove('on');return}
+   document.querySelectorAll('.tmenu.on').forEach(function(x){x.classList.remove('on')});
+   const r=btn.getBoundingClientRect();m.style.top=Math.round(r.bottom+4)+'px';m.style.left=Math.max(6,Math.min(r.left,innerWidth-210))+'px';
+   m.classList.add('on');
+  });
+  return m;
+ }
+ function openPanel(){try{setPanels(true)}catch(e){}}
+ const vw=$('vwB'),tl=$('tlB'),sc=$('scrT'),wb=$('wlT');
+ mkMenu(vw,[{h:'Views'},{t:'Open the views window',f:function(){if(window.VIEWS)VIEWS.open()}},{t:'Drawings and objects section',f:function(){openPanel();expand('draw',true)}},{t:'Chart section',f:function(){openPanel();expand('chart',true)}}]);
+ mkMenu(tl,[{h:'Tools'},{t:'Indicators panel',f:function(){openPanel();expand('tools',true);try{if(window.BXTOOLS)BXTOOLS.open()}catch(e){}}},{t:'Indicators and tools section',f:function(){openPanel();expand('tools',true)}},{t:'SK v5 settings',f:function(){openPanel();expand('tools',true);const d=$('setS');if(d)d.open=true}}]);
+ mkMenu(sc,[{h:'Scan'},{t:'Open the screener',f:function(){if(sc)sc.click()}},{t:'Telegram scan settings',f:function(){openPanel();expand('tools',true);const d=$('cD');if(d)d.open=true}}]);
+ // Alerts gets a top button of its own (there was none)
+ if(wb&&!$('alB')){
+  const al=document.createElement('button');al.id='alB';al.type='button';al.textContent='Alerts';al.title='Alerts: the list in the panel, or put one on the chart';
+  wb.parentNode.insertBefore(al,wb);
+  mkMenu(al,[{h:'Alerts'},{t:'Alerts section',f:function(){openPanel();expand('alerts',true)}},{t:'Put an alert on the chart (A)',f:function(){const b=$('d_alert');if(b)b.click()}}]);
+ }
+ document.addEventListener('pointerdown',function(e){
+  if(e.target&&e.target.closest&&(e.target.closest('.tmenu')||e.target.closest('.mb')))return;
+  document.querySelectorAll('.tmenu.on').forEach(function(x){x.classList.remove('on')});
+ },true);
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')document.querySelectorAll('.tmenu.on').forEach(function(x){x.classList.remove('on')})});
+
+ window.BXSECT={expand:expand,collapse:collapse,state:function(){return JSON.parse(JSON.stringify(SS.open))},paint:paint};
 })();
 </script>
 </body></html>

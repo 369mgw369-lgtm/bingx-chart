@@ -309,7 +309,7 @@ body.wls-off #wls{display:none}
  <button id="go" type="button" title="Reload the candles">Refresh</button>
  <button id="pn" type="button" title="Panels: trade, drawings, alerts and settings (P)">Panels</button>
  <button id="vwB" type="button" title="View templates: save, switch and manage views">Views</button><select id="vwS" title="Switch view with one tap (indicator, drawing and combined templates)"><option value="">View...</option></select><button id="vwBk" type="button" title="Go back to the view you had before the last switch (press again to return)" disabled>Back</button>
- <button id="tlB" type="button" title="Tools: optional indicators (Square of 9, Elliott Wave). Pick one from the list.">Tools</button>
+ <button id="tlB" type="button" title="Tools: optional indicators (Square of 9, Elliott Wave, Harmonic patterns). Pick one from the list.">Tools</button>
  <button id="wlT" type="button" title="Show or hide the watchlist strip next to the chart (W)">Watch</button>
  <span id="px" class="note"></span>
 </div>
@@ -340,6 +340,7 @@ body.wls-off #wls{display:none}
    <button id="zo" type="button" title="Zoom out (-)">-</button>
    <button id="rs" type="button" title="Reset view (0)">Reset view</button>
    <button id="sa" type="button" title="Price scale back to auto fit (same as double-click on the price axis)">Auto scale</button>
+   <button id="ldo" type="button" title="Load 1000 older candles from BingX. One request at a time, about one per second (BingX limit).">Load older</button>
    <button id="fs" type="button" title="Full screen on/off">Full screen</button>
    <button id="rp" type="button" title="Candle Replay (R)">Replay</button>
    <button id="tAU" class="on" type="button" title="Auto-refresh on/off. Interval is in Settings: general / data">Auto 30s</button>
@@ -803,7 +804,7 @@ function runGann(D,S,keys){
 }
 // ===== settings schema =====
 const SCH={
-G:[['limit','Bars to load (max 1000)','n',1000],['proxy','Proxy prefix (empty = auto)','s',''],['future','Empty bars to the right','n',60],['xhColor','Crosshair colour','c','#9aa5b8'],['lastLine','Current price line (follows the last price)','b',true],['xhSnap','Crosshair snaps to candle (off = exactly under the mouse)','b',false],['xhStyle','Crosshair line style','sel','Dashed',['Solid','Dashed','Dotted']],['autoOn','Auto-refresh','b',true],['autoSec','Full reload every (seconds, min 5)','n',60],['liveOn','Live price (poll last 2 candles)','b',true],['liveSec','Live poll every (seconds, 1-60)','n',2],['alertHidSec','Alert check while tab is hidden (seconds)','n',20]],
+G:[['limit','Bars to load (max 1440)','n',1440],['oldOn','Load older candles when you drag to the left edge','b',true],['proxy','Proxy prefix (empty = auto)','s',''],['future','Empty bars to the right','n',60],['xhColor','Crosshair colour','c','#9aa5b8'],['lastLine','Current price line (follows the last price)','b',true],['xhSnap','Crosshair snaps to candle (off = exactly under the mouse)','b',false],['xhStyle','Crosshair line style','sel','Dashed',['Solid','Dashed','Dotted']],['autoOn','Auto-refresh','b',true],['autoSec','Full reload every (seconds, min 5)','n',60],['liveOn','Live price (poll last 2 candles)','b',true],['liveSec','Live poll every (seconds, 1-60)','n',2],['alertHidSec','Alert check while tab is hidden (seconds)','n',20]],
 V:[['scaleAuto','Price scale auto','b',true],['logScale','Logarithmic price scale','b',false],['showGrid','Grid','b',true],['upCol','Candle up colour','c','#26a69a'],['dnCol','Candle down colour','c','#ef5350'],['bgCol','Chart background','c','#0f1218']],
 S:[['pivLen','Pivot bars each side','n',5],['useClose','Break by candle close (off = wick)','b',true],['minB','Min B retrace','n',0.382],['zLo','Entry zone from','n',0.5],['zHi','Entry zone to','n',0.667],['cLo','C zone from (extension)','n',1.618],['cHi','C zone to (extension)','n',2.0],['stopRef','Stop beyond','sel','B',['B','0']],['v1Mode','Use v1 invalidation','b',false],['use559','Add 0.559 to entry levels','b',true],['clearMode','Invalidate only when 0 is clearly exceeded','b',true],['clearAtr','Clearly = beyond 0 by ATR x','n',0.25],['inv20','Invalidate if price exceeds 2.0 extension','b',true],['postC','After C: 0-to-C correction (v2)','b',false],['chainOn','v4: TP/WCL chain','b',true],['maxTP','v4: max TP boxes','n',5],['tpPrefix','v4: target box name','s','TP'],['wclPrefix','v4: pullback box name','s','WCL '],['tpRatLo','v4: next TP from','n',1.618],['tpRatHi','v4: next TP to','n',2.0],['wclEnds','v4: close beyond WCL ends sequence','b',true],['oppOn','v5: opposite sequence can start during active chain','b',true],['atrLen','ATR length','n',14],['atrMult','ATR buffer multiplier','n',0.25],['showBuy','Show buy sequences','b',true],['showSell','Show sell sequences','b',true],['showFibs','Show all fib lines','b',true]],
 N:[['gTable','','hidden',"AAPL,230.00,up\nXAUUSD,2650.00,up\nTSLA,240.00,down\nBTCUSDT,90000,down,0.01,0.001"],
@@ -849,7 +850,7 @@ function candidates(label){const u=label.trim().toUpperCase();if(ALIAS[u])return
  const b=u.replace(/USDT$/,'');return[b+'-USDT','NCSK'+b+'2USD-USDT']}
 const DEFAULT_PROXY='https://bingx-proxy.369mgw369.workers.dev/?url=';
 function proxyPrefix(){let p=(ST.cfg.proxy||'').trim();if(!p&&location.protocol.startsWith('http')&&/^(localhost|127\.|192\.168\.|10\.|172\.)/.test(location.hostname))p='/api?url=';if(!p&&/^https?:$/.test(location.protocol))p=DEFAULT_PROXY;return p}
-async function fetchK(bx,tf,lim,extra){const target=BASE+'?symbol='+bx+'&interval='+tf+'&limit='+(lim||Math.min(1000,Math.max(50,ST.cfg.limit|0)))+(extra||'');
+async function fetchK(bx,tf,lim,extra){const target=BASE+'?symbol='+bx+'&interval='+tf+'&limit='+(lim||Math.min(1440,Math.max(50,ST.cfg.limit|0)))+(extra||'');
  const p=proxyPrefix();const url=p?p+encodeURIComponent(target):target;let r;
  try{r=await fetch(url)}catch(e){throw new Error(p?'proxy unreachable':'No proxy set. Open Settings > general / data and put your Cloudflare Worker address in Proxy prefix (https://NAME.workers.dev/?url=), or run serve.py and open http://localhost:8765')}
  if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();const rows=(d.data||[]).slice().sort((a,b)=>a.time-b.time);
@@ -984,7 +985,7 @@ function draw(){if(!W)return;if(!D){drawFatal(fatalMsg);return}const DV=dispSeri
  // SK labels
  if(SKR){ctx.textAlign='center';ctx.textBaseline='middle';for(const l of SKR.labels){const x=xOf(l.x),y=yOf(l.y);if(x<-10||x>plotW+10)continue;ctx.font=(l.small?'9':'11')+'px system-ui';const tw=ctx.measureText(l.text).width+8,off=l.up?12:-12,yy=y+off;
   ctx.fillStyle=l.col;ctx.fillRect(x-tw/2,yy-8,tw,16);ctx.fillStyle=l.tc;ctx.fillText(l.text,x,yy+.5)}}
- drawInds(plotW);try{if(window.SESS)window.SESS.draw(plotW,plotH)}catch(e){}try{if(window.SQ9)window.SQ9.draw(plotW,plotH)}catch(e){}try{if(window.ELL)window.ELL.draw(plotW,plotH)}catch(e){}drawDraws(plotW,plotH);drawAlerts(plotW,plotH);drawMeasure(plotW,plotH);
+ drawInds(plotW);try{if(window.SESS)window.SESS.draw(plotW,plotH)}catch(e){}try{if(window.SQ9)window.SQ9.draw(plotW,plotH)}catch(e){}try{if(window.ELL)window.ELL.draw(plotW,plotH)}catch(e){}try{if(window.HM)window.HM.draw(plotW,plotH)}catch(e){}drawDraws(plotW,plotH);drawAlerts(plotW,plotH);drawMeasure(plotW,plotH);
  ctx.restore();
  // axes
  ctx.fillStyle='#171c26';ctx.fillRect(plotW,0,AXR,Hh);ctx.fillRect(0,plotH,W,AXB);ctx.fillStyle='#9aa5b8';ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';
@@ -1432,7 +1433,7 @@ cv.addEventListener('pointermove',e=>{
   if(xhLock){hv={x:p.x,y:p.y,in:true};const i=Math.round((p.x-bw()/2)/bw()+view.start);if(i>=0&&i<D.c.length)showOHLC(i);drawSoon();return}
   if(moved&&tool=='cur'){
    if(drag.axis=='y'){vPan(dy-drag.ly);drag.ly=dy;draw()}
-   else{view.start=drag.s-dx/bw();clampView();draw()}}
+   else{view.start=drag.s-dx/bw();clampView();draw();try{if(window.BXOLD)BXOLD.maybe()}catch(e2){}}}
   else if(moved&&tool!='cur'&&pend){hover=p;draw()}
   return}
  if(pend&&D){hover=p;draw()}
@@ -1454,7 +1455,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientR
   const k=e.deltaY>0?1.15:0.87,frac=Math.max(0,Math.min(1,1-cy/plotH)),tM=yMin+frac*(yMax-yMin);
   let a=uP(tM-(tM-tP(ST.yr[0]))*k),b=uP(tM+(tP(ST.yr[1])-tM)*k);
   if(ST.cfg.logScale&&a<=0)a=1e-9;if(b<=a)b=a+1e-9;ST.yr=[a,b];save();draw();return}
- const idx=view.start+cx/bw();view.n=Math.max(15,Math.min(2000,view.n*(e.deltaY>0?1.15:0.87)));view.start=idx-cx/bw();clampView();draw()},{passive:false});
+ const idx=view.start+cx/bw();view.n=Math.max(15,Math.min(2000,view.n*(e.deltaY>0?1.15:0.87)));view.start=idx-cx/bw();clampView();draw();try{if(window.BXOLD)BXOLD.maybe()}catch(e2){}},{passive:false});
 $('zi').onclick=()=>{const idx=view.start+view.n;view.n=Math.max(15,view.n*0.8);view.start=idx-view.n;clampView();draw()};
 $('zo').onclick=()=>{const idx=view.start+view.n;view.n=Math.min(2000,view.n*1.25);view.start=idx-view.n;clampView();draw()};
 $('rs').onclick=resetView;$('sa').onclick=()=>{ST.cfg.scaleAuto=true;ST.yr=null;save();buildCfg('V','cfgV');draw()};$('go').onclick=load;
@@ -3281,15 +3282,18 @@ function capTools(){const o={};
     cf:bx.cf&&bx.cf.how?{how:bx.cf.how,ang:bx.cf.ang,lvl:bx.cf.lvl,bars:bx.cf.bars,tiT:(bx.cf.ti!=null&&D&&D.t?D.t[bx.cf.ti]:null)}:null}}}catch(e){}}
   o.sq9=c}}catch(e){}
  try{if(window.ELL){const st=ELL.state(),c=clone(st);delete c.pts;delete c.v;o.ell=c}}catch(e){}
+ try{if(window.HM){const st=HM.state(),c=clone(st);delete c.v;o.hm=c}}catch(e){}
  return o}
 function applyTools(o){if(!o)return;let n=0;
  try{if(o.sq9&&window.SQ9){const q=o.sq9;for(const k in q){if(k==='manAt')continue;SQ9.set(k,q[k]);n++}
   if(q.mode==='manual'&&q.manAt)SQ9.setManual(q.manAt);SQ9.setFrozen(q.box2||null)}}catch(e){}
  try{if(o.ell&&window.ELL){const q=o.ell;for(const k in q){ELL.set(k,q[k]);n++}}}catch(e){}
+ try{if(o.hm&&window.HM){const q=o.hm;for(const k in q){if(k==='pats'&&q.pats&&typeof q.pats==='object'){const t=HM.state().pats;for(const pk in t)if(q.pats[pk]!==undefined)t[pk]=!!q.pats[pk];HM.set('pats',t)}else HM.set(k,q[k]);n++}}}catch(e){}
  try{if(window.BXTOOLS&&BXTOOLS.refresh)BXTOOLS.refresh()}catch(e){}}
 function toolTxt(t){const o=t&&t.tools;if(!o)return '';const a=[];
  if(o.sq9){const q=o.sq9;a.push('Square of 9 '+(q.on?'on':'off')+(q.box?' | box':'')+(q.box2?' | saved box '+new Date(q.box2.t0).toISOString().slice(0,10)+' to '+new Date(q.box2.t1).toISOString().slice(0,10):'')+(q.cyc?' | cycle '+q.cyc:' | auto cycle')+(q.kind&&q.kind!='gann'?' | '+q.kind:''))}
  if(o.ell)a.push('Elliott '+(o.ell.on?'on':'off')+' ('+(o.ell.kind=='imp'?'impulse':'correction')+')');
+ if(o.hm){const n2=Object.keys(o.hm.pats||{}).filter(k=>o.hm.pats[k]).length;a.push('Harmonic '+(o.hm.on?'on':'off')+' ('+n2+' pattern'+(n2==1?'':'s')+')')}
  return a.length?' | '+a.join(' ; '):''}
 function dlab(d,i){const nm=d.nm?d.nm+' ':'';const p=d.p||[];const f=x=>{try{return fmt(x)}catch(e){return String(x)}};
  let t=(DNAME[d.type]||d.type);if(d.type=='hline'&&p[0])t+=' @ '+f(p[0].p);else if(p[0]&&p[1]&&p[0].p!=null&&p[1].p!=null)t+=' '+f(p[0].p)+' to '+f(p[1].p);return nm+t+' #'+(i+1)}
@@ -3337,7 +3341,7 @@ function quick(){const S=document.getElementById('vwS'),B=document.getElementByI
 function render(){quick();const P=document.getElementById('vwP');if(!P)return;
  const keep=P.querySelector('input[data-k]');const typed={};P.querySelectorAll('input[data-k]').forEach(x=>typed[x.dataset.k]=x.value);
  let h='<div class="vh"><b>View templates</b><button id="vwX" type="button">Close</button></div>';
- h+='<div class="vn">A view remembers your indicators (SMA/EMA/VWAP/formula, shown or hidden) and your Square of 9 / Elliott settings (on, box, cycle), and puts them back. Your drawings and Gann table are never deleted.</div>';
+ h+='<div class="vn">A view remembers your indicators (SMA/EMA/VWAP/formula, shown or hidden) and your Square of 9 / Elliott / Harmonic settings (on, box, cycle, patterns), and puts them back. Your drawings and Gann table are never deleted.</div>';
  h+='<div class="vr"><button class="ap" id="vwBack" type="button"'+(V.prev?'':' disabled')+'>Back to previous view</button><button class="ap" id="vwAll" type="button">Show everything</button></div>';
  for(const kind of['ind','draw','combo']){
   h+='<h4>'+KINDS[kind]+'</h4>';
@@ -3416,8 +3420,8 @@ window.BXTOOLS={register:o=>{if(!items.find(i=>i.id==o.id))items.push(o)},open,c
 <script>
 /* ===== Backup: export / import of the page's own settings. No secrets: trading login/password, proxy address, order SL/TP plans and caches are never exported or overwritten. ===== */
 (function(){
-const INC=['bx_chart_v1','bx_scr2','bx_views_v1','bx_wl_ui','bx_picks','bx_calc_v1','bx_ui_v2','bx_dock_v1','bx_tb_hidden','bx_journal_v1','bx_jpos_v1','bx_scan_tg','bx_jx_v1','bx_sess_v1','bx_sq9_v1','bx_ell_v1','bx_layout_v1'];
-const LBL={bx_chart_v1:'chart, drawings, Gann table, watchlist, alerts, indicators',bx_sq9_v1:'Square of 9 settings',bx_ell_v1:'Elliott Wave points and settings',bx_scr2:'screener',bx_views_v1:'view templates',bx_wl_ui:'watchlist display',bx_picks:'symbol picks',bx_calc_v1:'calculator',bx_ui_v2:'panels layout',bx_dock_v1:'panel dock',bx_tb_hidden:'toolbar state',bx_journal_v1:'journal',bx_jpos_v1:'journal positions',bx_scan_tg:'Telegram scan settings',bx_jx_v1:'journal R and fee tags',bx_sess_v1:'session overlay settings',bx_layout_v1:'panel rail and full screen'};
+const INC=['bx_chart_v1','bx_scr2','bx_views_v1','bx_wl_ui','bx_picks','bx_calc_v1','bx_ui_v2','bx_dock_v1','bx_tb_hidden','bx_journal_v1','bx_jpos_v1','bx_scan_tg','bx_jx_v1','bx_sess_v1','bx_sq9_v1','bx_ell_v1','bx_hm_v1','bx_layout_v1'];
+const LBL={bx_chart_v1:'chart, drawings, Gann table, watchlist, alerts, indicators',bx_sq9_v1:'Square of 9 settings',bx_ell_v1:'Elliott Wave points and settings',bx_hm_v1:'Harmonic pattern settings',bx_scr2:'screener',bx_views_v1:'view templates',bx_wl_ui:'watchlist display',bx_picks:'symbol picks',bx_calc_v1:'calculator',bx_ui_v2:'panels layout',bx_dock_v1:'panel dock',bx_tb_hidden:'toolbar state',bx_journal_v1:'journal',bx_jpos_v1:'journal positions',bx_scan_tg:'Telegram scan settings',bx_jx_v1:'journal R and fee tags',bx_sess_v1:'session overlay settings',bx_layout_v1:'panel rail and full screen'};
 function build(){const o={app:'bx-chart-backup',v:1,at:new Date().toISOString(),data:{}};
  for(const k of INC){let r=null;try{r=localStorage.getItem(k)}catch(e){}if(r==null)continue;
   if(k=='bx_chart_v1'){try{const j=JSON.parse(r);if(j&&j.cfg)delete j.cfg.proxy;r=JSON.stringify(j)}catch(e){}}
@@ -3971,6 +3975,257 @@ window.ELL={picking:()=>pick,draw:draw1,analyze,state:()=>E,set:(k,v)=>{E[k]=v;s
 })();
 </script>
 <script>
+/* ===== Harmonic patterns: rule-based detection on swing points. Core (no DOM) + Tools panel + chart drawing. ===== */
+(function(root){
+'use strict';
+/* ---------------- core: swings, ratios, patterns ---------------- */
+const PAT={
+ gartley:{label:'Gartley',b:[0.55,0.68],c:[0.382,0.886],cd:[1.13,1.618],d:[0.74,0.85],ref:{b:0.618,c:0.618,cd:1.44,d:0.786}},
+ bat:{label:'Bat',b:[0.35,0.52],c:[0.382,0.886],cd:[1.618,2.618],d:[0.83,0.94],ref:{b:0.5,c:0.618,cd:2.0,d:0.886}},
+ butterfly:{label:'Butterfly',b:[0.72,0.82],c:[0.382,0.886],cd:[1.618,2.24],d:[1.20,1.70],ref:{b:0.786,c:0.618,cd:2.0,d:1.272},ext:true},
+ crab:{label:'Crab',b:[0.35,0.65],c:[0.382,0.886],cd:[2.24,3.618],d:[1.55,1.72],ref:{b:0.5,c:0.618,cd:3.0,d:1.618},ext:true},
+ cypher:{label:'Cypher',b:[0.382,0.618],c:[1.13,1.414],cd:null,d:[0.75,0.85],ref:{b:0.5,c:1.272,d:0.786},cy:true},
+ shark:{label:'Shark',shark:true,a:[0.382,0.618],b:[1.13,1.618],c:[1.618,2.24],x0:[0.75,1.35],ref:{a:0.5,b:1.272,c:1.618,x0:1.0}}
+};
+/* swing pivots: a bar whose high (or low) is the extreme of the L bars on each side */
+function pivots(bars,L){
+ const out=[],n=bars.length;
+ for(let i=L;i<n-L;i++){
+  let hi=true,lo=true;
+  for(let j=i-L;j<=i+L;j++){
+   if(j===i)continue;
+   if(bars[j].h>=bars[i].h)hi=false;
+   if(bars[j].l<=bars[i].l)lo=false;
+   if(!hi&&!lo)break;
+  }
+  if(hi)out.push({i,p:bars[i].h,k:1});
+  else if(lo)out.push({i,p:bars[i].l,k:-1});
+ }
+ return out;
+}
+/* keep one alternating sequence, dropping swings smaller than minPct percent */
+function zigzag(bars,L,minPct){
+ const pv=pivots(bars,L),z=[];
+ for(const q of pv){
+  if(!z.length){z.push(q);continue}
+  const last=z[z.length-1];
+  if(q.k===last.k){if(q.k>0?q.p>last.p:q.p<last.p)z[z.length-1]=q;continue}
+  const d=Math.abs(q.p-last.p)/Math.max(1e-12,Math.abs(last.p))*100;
+  if(d>=minPct)z.push(q);
+ }
+ return z;
+}
+const inb=(v,r,tol)=>v>=r[0]-tol&&v<=r[1]+tol;
+function fitOf(pairs){
+ let s=0;for(const pr of pairs){const r=pr[1],mid=(r[0]+r[1])/2,half=Math.max(1e-9,(r[1]-r[0])/2);s+=Math.min(2,Math.abs(pr[0]-mid)/half)}
+ return pairs.length?s/pairs.length:1;
+}
+function detect(bars,opt){
+ opt=opt||{};
+ const L=Math.max(1,Math.round(opt.piv||4)),minPct=Math.max(0,+opt.minPct||0);
+ const tol=Math.max(0,opt.tol==null?0.05:+opt.tol),maxN=Math.max(1,Math.round(opt.maxN||4));
+ const on=opt.pats||{};
+ const n=bars.length;
+ if(n<20)return{list:[],z:[],err:'not enough bars'};
+ const z=zigzag(bars,L,minPct);
+ if(z.length<5)return{list:[],z,err:'only '+z.length+' swing points found (strength '+L+')'};
+ const raw=[];
+ for(let i=4;i<z.length;i++){
+  const q0=z[i-4],q1=z[i-3],q2=z[i-2],q3=z[i-1],q4=z[i];
+  const dir=q4.k<0?1:-1;              /* 1 = bullish: the last point is a low */
+  const u=p=>dir*p;
+  const P0=u(q0.p),P1=u(q1.p),P2=u(q2.p),P3=u(q3.p),P4=u(q4.p);
+  const XA=P1-P0;if(!(XA>0))continue;
+  const AB=P1-P2,BC=P3-P2,CD=P3-P4;
+  if(!(AB>0)||!(BC>0)||!(CD>0))continue;
+  const rB=AB/XA,rC=BC/AB,rD=(P1-P4)/XA,rCD=CD/BC;
+  const pts=[{i:q0.i,p:q0.p,t:bars[q0.i].t},{i:q1.i,p:q1.p,t:bars[q1.i].t},{i:q2.i,p:q2.p,t:bars[q2.i].t},{i:q3.i,p:q3.p,t:bars[q3.i].t},{i:q4.i,p:q4.p,t:bars[q4.i].t}];
+  const base={dir,pts,at:i,d:q4.i,t:q4.p,p:q4.p};
+  /* --- the X-A-B-C-D family --- */
+  for(const name of ['gartley','bat','butterfly','crab','cypher']){
+   if(!on[name])continue;
+   const sp=PAT[name];
+   if(!inb(rB,sp.b,tol))continue;
+   let ok=false,extra={};
+   if(sp.cy){
+    const rCx=(P3-P0)/XA,rDx=(P3-P4)/(P3-P0);
+    if(!inb(rCx,sp.c,tol)||!inb(rDx,sp.d,tol))continue;
+    extra={cExt:rCx,dOnXC:rDx};ok=true;
+   }else{
+    if(!inb(rC,sp.c,tol)||!inb(rD,sp.d,tol))continue;
+    if(sp.cd&&!inb(rCD,sp.cd,tol))continue;
+    ok=true;
+   }
+   if(!ok)continue;
+   const checks=sp.cy?[[rB,sp.b],[extra.cExt,sp.c],[extra.dOnXC,sp.d]]:[[rB,sp.b],[rC,sp.c],[rD,sp.d]].concat(sp.cd?[[rCD,sp.cd]]:[]);
+   const fit=fitOf(checks);
+   const prz=sp.cy?bandOf(P3-(sp.d[0])*(P3-P0),P3-(sp.d[1])*(P3-P0),dir):bandOf(P1-sp.d[1]*XA,P1-sp.d[0]*XA,dir);
+   raw.push(mk(name,sp,base,{b:rB,c:sp.cy?extra.cExt:rC,d:sp.cy?extra.dOnXC:rD,cd:sp.cd?rCD:null},fit,prz,sp.ext));
+  }
+  /* --- Shark: 0-X-A-B-C, B extends past X, the last point is the trade point --- */
+  if(on.shark){
+   const sp=PAT.shark;
+   const l0X=P1-P0;if(!(l0X>0))continue;
+   const rA=(P1-P2)/l0X,rBb=(P3-P2)/(P1-P2),rCb=(P3-P4)/(P3-P2),rX0=(P2-P4)/(P2-P0);
+   if(inb(rA,sp.a,tol)&&inb(rBb,sp.b,tol)&&inb(rCb,sp.c,tol)&&inb(rX0,sp.x0,tol)){
+    const fit=fitOf([[rA,sp.a],[rBb,sp.b],[rCb,sp.c],[rX0,sp.x0]]);
+    const prz=bandOf(P3-sp.c[0]*(P3-P2),P3-sp.c[1]*(P3-P2),dir);
+    raw.push(mk('shark',sp,base,{a:rA,b:rBb,c:rCb,x0:rX0},fit,prz,false));
+   }
+  }
+ }
+ /* best pattern per trade point, newest first */
+ const byPt=new Map();
+ for(const r of raw){const cur=byPt.get(r.d);if(!cur||r.score>cur.score)byPt.set(r.d,r)}
+ const list=[...byPt.values()].sort((a,b)=>b.d-a.d).slice(0,maxN);
+ return{list,z,err:''};
+ function bandOf(u1,u2,dir){const a=dir*u1,b=dir*u2;return{lo:Math.min(a,b),hi:Math.max(a,b)}}
+ function mk(name,sp,base,ratios,fit,prz,ext){
+  const {dir,pts}=base,X=pts[0].p,A=pts[1].p,C=pts[3].p,Dp=pts[4].p;
+  const entry=Dp;
+  const stop=dir>0?Math.min(Dp,X)-0.05*Math.abs(A-X):Math.max(Dp,X)+0.05*Math.abs(A-X);
+  const t1=Dp+0.382*(C-Dp),t2=Dp+0.618*(C-Dp);
+  const risk=Math.abs(entry-stop);
+  return{name,label:sp.label,dir,ext:!!ext,pts,at:base.at,d:base.d,t:base.t,p:base.p,ratios,prz,entry,stop,t1,t2,
+   rr1:risk>0?Math.abs(t1-entry)/risk:0,rr2:risk>0?Math.abs(t2-entry)/risk:0,score:Math.round(100*Math.max(0,Math.min(1,1-fit/1.4)))};
+ }
+}
+root.HMCORE={PAT,pivots,zigzag,detect};
+if(typeof document==='undefined')return;
+
+/* ---------------- page side: settings, drawing, Tools panel ---------------- */
+const K='bx_hm_v1';
+const S={v:1,on:false,tol:0.05,piv:4,minPct:0.3,maxN:4,lbl:true,ratios:true,plan:true,
+ pats:{gartley:true,bat:true,butterfly:true,crab:true,shark:true,cypher:true}};
+try{
+ const o=JSON.parse(localStorage.getItem(K)||'null');
+ if(o&&typeof o==='object'){
+  for(const k in S){if(k==='pats')continue;if(o[k]!==undefined)S[k]=o[k]}
+  if(o.pats&&typeof o.pats==='object')for(const k in S.pats)if(o.pats[k]!==undefined)S.pats[k]=!!o.pats[k];
+ }
+}catch(e){}
+const sv=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const redraw=()=>{try{draw()}catch(e){}};
+const fmtp=x=>{try{return fmt(x)}catch(e){return String(x)}};
+const dt=t=>{try{return new Date(t).toISOString().slice(0,16).replace('T',' ')}catch(e){return ''}};
+let CACHE=null,CKEY='';
+function barsOf(){const n=D.t.length,a=new Array(n);for(let i=0;i<n;i++)a[i]={t:D.t[i],o:D.o[i],h:D.h[i],l:D.l[i],c:D.c[i]};return a}
+function scan(){
+ if(!D||!D.t||D.t.length<30)return{list:[],z:[],err:'no candles loaded'};
+ const key=[D.t.length,D.t[D.t.length-1],(typeof symKey==='function'?symKey():''),S.tol,S.piv,S.minPct,S.maxN,JSON.stringify(S.pats)].join('|');
+ if(CACHE&&CKEY===key)return CACHE;
+ let r;try{r=HMCORE.detect(barsOf(),{tol:S.tol,piv:S.piv,minPct:S.minPct,maxN:S.maxN,pats:S.pats})}catch(e){r={list:[],z:[],err:'scan failed: '+e.message}}
+ CACHE=r;CKEY=key;return r;
+}
+function draw1(plotW,plotH){
+ if(!S.on||!D||!D.t||D.t.length<30)return;
+ const R=scan();if(!R.list||!R.list.length)return;
+ ctx.save();ctx.beginPath();ctx.rect(0,0,plotW,plotH);ctx.clip();
+ for(const pt of R.list)one(pt,plotW,plotH);
+ ctx.restore();
+}
+function one(pt,plotW,plotH){
+ const X=i=>xOf(i),Y=p=>yOf(p);
+ const xs=pt.pts.map(q=>X(q.i));
+ if(Math.max.apply(null,xs)<-40||Math.min.apply(null,xs)>plotW+40)return;
+ const bull=pt.dir>0,col=bull?'#26e6a0':'#ef5350',dcol=bull?'rgba(38,230,160,.14)':'rgba(239,83,80,.14)';
+ const xd=X(pt.pts[4].i);
+ ctx.setLineDash([]);
+ /* the projection zone (PRZ): where the D point is expected */
+ if(S.plan){
+  const y1=Y(pt.prz.lo),y2=Y(pt.prz.hi),x2=Math.min(plotW,xd+Math.max(60,bw()*10));
+  ctx.fillStyle=dcol;ctx.fillRect(xd,Math.min(y1,y2),x2-xd,Math.max(2,Math.abs(y2-y1)));
+  ctx.strokeStyle=col;ctx.globalAlpha=.5;ctx.lineWidth=1;ctx.strokeRect(xd,Math.min(y1,y2),x2-xd,Math.max(2,Math.abs(y2-y1)));ctx.globalAlpha=1;
+ }
+ /* legs */
+ ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();
+ pt.pts.forEach((q,j)=>j?ctx.lineTo(X(q.i),Y(q.p)):ctx.moveTo(X(q.i),Y(q.p)));
+ ctx.stroke();
+ /* entry / stop / targets to the right edge */
+ if(S.plan){
+  const hl=(p,c,dash,tx,w)=>{const y=Y(p);if(y<-20||y>plotH+20)return;
+   ctx.strokeStyle=c;ctx.lineWidth=w||1.3;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(Math.max(0,xd),y);ctx.lineTo(plotW,y);ctx.stroke();ctx.setLineDash([]);
+   if(y>8&&y<plotH-2){ctx.font='10px system-ui';ctx.textAlign='right';ctx.textBaseline='bottom';const w2=ctx.measureText(tx).width+6;ctx.fillStyle='rgba(15,18,24,.8)';ctx.fillRect(plotW-w2-2,y-13,w2,13);ctx.fillStyle=c;ctx.fillText(tx,plotW-5,y-1)}};
+  hl(pt.entry,col,[5,3],'D / entry '+fmtp(pt.entry),1.6);
+  hl(pt.stop,'#ff9800',[3,3],'stop idea '+fmtp(pt.stop),1.2);
+  hl(pt.t1,'#69f0ae',[2,4],'TP1 '+fmtp(pt.t1)+' (0.382 of CD)',1.1);
+  hl(pt.t2,'#69f0ae',[2,4],'TP2 '+fmtp(pt.t2)+' (0.618 of CD)',1.1);
+ }
+ /* ratio labels on the legs */
+ if(S.ratios){
+  ctx.font='10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+  const put=(a,b,tx,good)=>{const x=(X(pt.pts[a].i)+X(pt.pts[b].i))/2,y=(Y(pt.pts[a].p)+Y(pt.pts[b].p))/2;if(x<-20||x>plotW+20)return;
+   const w=ctx.measureText(tx).width+6;ctx.fillStyle='rgba(15,18,24,.85)';ctx.fillRect(x-w/2,y-7,w,14);ctx.fillStyle=good?'#9ee493':'#c9d1e0';ctx.fillText(tx,x,y)};
+  if(pt.name==='shark'){put(0,1,'A '+pt.ratios.a.toFixed(2)+' 0X',true);put(1,2,'AB '+pt.ratios.b.toFixed(2)+' XA',true);put(2,3,'BC '+pt.ratios.c.toFixed(2)+' AB',true)}
+  else{put(0,1,'B '+pt.ratios.b.toFixed(2)+' XA',true);put(1,2,'C '+pt.ratios.c.toFixed(2)+' AB',true);put(3,4,'D '+(pt.ratios.d!=null?pt.ratios.d.toFixed(2):'-')+(pt.name==='cypher'?' XC':' XA'),true)}
+ }
+ /* point letters */
+ const LET=pt.name==='shark'?['0','X','A','B','C']:['X','A','B','C','D'];
+ ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+ pt.pts.forEach((q,j)=>{const x=X(q.i),y=Y(q.p);if(x<-20||x>plotW+20)return;
+  ctx.fillStyle='#0f1218';ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#fff';ctx.fillText(LET[j],x,y+0.5)});
+ /* name plate near D */
+ if(S.lbl){
+  const tx=pt.label+' '+(bull?'bullish':'bearish')+'  D '+fmtp(pt.p)+'  '+dt(pt.pts[4].t)+(pt.ratios.d!=null?'  D '+pt.ratios.d.toFixed(2)+' XA':'')+'  score '+pt.score;
+  ctx.font='10px system-ui';ctx.textAlign='left';ctx.textBaseline='top';
+  const w=ctx.measureText(tx).width+8,x=Math.max(2,Math.min(plotW-w-2,xd-30)),y=Math.max(2,Math.min(plotH-16,Y(pt.p)+(bull?16:-30)));
+  ctx.fillStyle='rgba(15,18,24,.9)';ctx.fillRect(x,y,w,15);ctx.strokeStyle=col;ctx.lineWidth=1;ctx.strokeRect(x,y,w,15);ctx.fillStyle=col;ctx.fillText(tx,x+4,y+3);
+ }
+}
+let noteEl=null,sync=()=>{};
+function mount(P){
+ const d=document.createElement('div');noteEl=null;
+ const sel='background:#222a38;color:#e6e9ef;border:1px solid #38425a;border-radius:6px;padding:4px';
+ const cb=(k,t)=>'<label class="vn" style="display:flex;gap:6px"><input type="checkbox" data-h="'+k+'"'+(S[k]?' checked':'')+'> '+t+'</label>';
+ const pc=(k,t)=>'<label class="vn" style="display:inline-flex;gap:4px;align-items:center;margin-right:10px"><input type="checkbox" data-p="'+k+'"'+(S.pats[k]?' checked':'')+'> '+t+'</label>';
+ d.innerHTML='<h4>Harmonic patterns (auto, off by default)</h4>'+
+ '<div class="vn">It reads the swing points on the loaded candles and marks the shapes whose ratios fit the textbook windows. Rule-based detection only: a pattern is a place to look, not a prediction or a signal, and not advice. Check every line yourself. It draws on the chart and never places orders or touches your drawings, Gann table or journal.</div>'+
+ cb('on','Show harmonic patterns on the chart')+
+ '<div class="vn" style="margin-top:6px"><b>Patterns to look for</b></div><div>'+
+ pc('gartley','Gartley')+pc('bat','Bat')+pc('butterfly','Butterfly')+pc('crab','Crab')+pc('shark','Shark')+pc('cypher','Cypher')+'</div>'+
+ '<div class="vn" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px">Ratio tolerance <select data-h="tol" style="'+sel+'"><option value="0.02">0.02 (strict)</option><option value="0.03">0.03</option><option value="0.05">0.05 (normal)</option><option value="0.08">0.08 (loose)</option><option value="0.12">0.12 (very loose)</option></select></div>'+
+ '<div class="vn" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Swing strength (bars each side) <input data-h="piv" type="number" min="2" max="30" style="width:56px"> Smallest swing to count (%) <input data-h="minPct" type="number" step="0.05" min="0" max="20" style="width:64px"> Patterns drawn <input data-h="maxN" type="number" min="1" max="12" style="width:52px"></div>'+
+ cb('lbl','Name plate at D (pattern, direction, ratio, score)')+cb('ratios','Show the ratios on each leg')+cb('plan','Show the entry zone, the stop idea and the two targets')+
+ '<div class="vn" id="hmNote" style="margin-top:6px"></div>';
+ P.appendChild(d);
+ const q=k=>d.querySelector('[data-h="'+k+'"]');noteEl=d.querySelector('#hmNote');
+ q('tol').value=String(S.tol);q('piv').value=S.piv;q('minPct').value=S.minPct;q('maxN').value=S.maxN;
+ sync=()=>{
+  let h='';
+  if(!S.on){h='<b>Off.</b> Nothing is drawn on the chart.'}
+  else{
+   const R=scan();
+   if(R.err)h='<b style="color:#ffb74d">'+R.err+'</b>';
+   else if(!R.list.length)h='<b style="color:#9fd1ff">No pattern right now</b> with this tolerance ('+R.z.length+' swing points, '+R.list.length+' patterns). Loosen the tolerance or lower the swing strength to see more.';
+   else{
+    h='<b style="color:#26e6a0">'+R.list.length+' pattern'+(R.list.length>1?'s':'')+'</b> on '+symKey()+' ('+R.z.length+' swing points):';
+    for(const pt of R.list){
+     const rt=pt.name==='shark'?('A '+pt.ratios.a.toFixed(2)+', AB '+pt.ratios.b.toFixed(2)+', BC '+pt.ratios.c.toFixed(2))
+       :('B '+pt.ratios.b.toFixed(2)+', C '+pt.ratios.c.toFixed(2)+', D '+(pt.ratios.d!=null?pt.ratios.d.toFixed(2):'-')+(pt.ratios.cd!=null?', CD/BC '+pt.ratios.cd.toFixed(2):''));
+     h+='<div style="margin:4px 0;padding:4px 6px;border-left:3px solid '+(pt.dir>0?'#26e6a0':'#ef5350')+';background:rgba(255,255,255,.03)">'+
+      '<b>'+pt.label+' '+(pt.dir>0?'bullish':'bearish')+'</b> score '+pt.score+'<br>D '+fmtp(pt.p)+' at '+dt(pt.pts[4].t)+'<br>'+rt+
+      '<br>Zone '+fmtp(pt.prz.lo)+' to '+fmtp(pt.prz.hi)+' | stop idea '+fmtp(pt.stop)+' | TP1 '+fmtp(pt.t1)+' (R/R '+pt.rr1.toFixed(2)+') | TP2 '+fmtp(pt.t2)+' (R/R '+pt.rr2.toFixed(2)+')</div>';
+    }
+    h+='<div style="color:#8b94a7">Score under 50 means the ratios sit near the edge of the window: treat it as a weak fit. Suggestion to check, not advice. A drawn pattern does not mean price will turn there.</div>';
+   }
+  }
+  noteEl.innerHTML=h;
+ };
+ d.querySelectorAll('input[type=checkbox][data-h]').forEach(c=>c.onchange=()=>{S[c.dataset.h]=c.checked;sv();sync();redraw()});
+ d.querySelectorAll('input[type=checkbox][data-p]').forEach(c=>c.onchange=()=>{S.pats[c.dataset.p]=c.checked;sv();sync();redraw()});
+ q('tol').onchange=function(){S.tol=Math.min(0.3,Math.max(0,+this.value||0.05));sv();sync();redraw()};
+ q('piv').onchange=function(){S.piv=Math.min(30,Math.max(2,Math.round(+this.value)||4));this.value=S.piv;sv();sync();redraw()};
+ q('minPct').onchange=function(){S.minPct=Math.min(20,Math.max(0,+this.value||0));this.value=S.minPct;sv();sync();redraw()};
+ q('maxN').onchange=function(){S.maxN=Math.min(12,Math.max(1,Math.round(+this.value)||4));this.value=S.maxN;sv();sync();redraw()};
+ sync();
+}
+if(root.BXTOOLS)root.BXTOOLS.register({id:'hm',name:'Harmonic patterns (auto)',mount});
+root.HM={draw:draw1,scan,state:()=>S,set:(k,v)=>{S[k]=v;sv();try{redraw()}catch(e){}},refresh:()=>{CACHE=null;try{sync()}catch(e){}try{redraw()}catch(e){}}};
+})(typeof window!=='undefined'?window:globalThis);
+
+</script>
+<script>
 (function(){const om=window.BXBK&&BXBK.mount;if(om)BXBK.mount=function(P){om(P);const d=document.createElement('div');d.innerHTML='<h4>Square of 9 and Elliott Wave</h4><div class="vn">These moved to the Tools button at the top. Your saved settings are kept.</div><div class="vr"><button class="ap" id="vwTl" type="button">Open Tools</button></div>';P.appendChild(d);d.querySelector('#vwTl').onclick=()=>{try{VIEWS.close()}catch(e){}BXTOOLS.open()}}})();
 </script>
 <script>window.__redraw=function(){try{draw()}catch(e){}};</script>
@@ -4138,6 +4393,49 @@ setTimeout(()=>{
  try{const w=document.getElementById('tlIndW'),p=document.getElementById('tlP');if(w&&p){p.appendChild(w);const h=document.getElementById('indHome');if(h&&h.parentNode)h.parentNode.removeChild(h)}}catch(e){}
  const b=document.getElementById('indMovedB');if(b)b.onclick=openToolsInd;
  window.BXIND={open:openToolsInd};
+})();
+</script>
+<script>
+/* ===== out46: 1440 bars per load, and older candles loaded on demand ===== */
+(function(){
+ const MAXT=20000,PAGE=1000;
+ let EXT={key:'',rows:[],done:false},busyO=false,lastAt=0,timerO=0;
+ const key=()=>D?D.bx+'|'+D.tf+'|'+D.label:'';
+ function st(t){try{$('status').textContent=t}catch(e){}}
+ try{if(!ST.cfg.limitMig46){if(!ST.cfg.limit||+ST.cfg.limit===1000)ST.cfg.limit=1440;ST.cfg.limitMig46=1;save()}}catch(e){}
+ function attach(){
+  if(!D||!EXT.rows.length||EXT.key!==key())return 0;
+  const rows=EXT.rows.filter(r=>+r.time<D.t[0]);if(!rows.length)return 0;
+  const t=rows.map(r=>+r.time),o=rows.map(r=>+r.open),h=rows.map(r=>+r.high),l=rows.map(r=>+r.low),c=rows.map(r=>+r.close),v=rows.map(r=>+(r.volume||r.vol||0));
+  D.t=t.concat(D.t);D.o=o.concat(D.o);D.h=h.concat(D.h);D.l=l.concat(D.l);D.c=c.concat(D.c);if(D.v)D.v=v.concat(D.v);
+  view.start+=rows.length;return rows.length}
+ async function loadOlder(){
+  if(busyO||!D)return false;
+  const k0=key();
+  if(EXT.key===k0&&EXT.done)return false;
+  if(Date.now()-lastAt<1200)return false;
+  if(D.t.length>=MAXT){EXT.key=k0;EXT.done=true;st(D.label+' '+D.tf+' | '+D.c.length+' bars | older history stopped at '+MAXT+' bars');return false}
+  busyO=true;lastAt=Date.now();
+  const t0=D.t[0];
+  st('Loading older candles before '+new Date(t0).toLocaleString()+' ...');
+  let rows=null,bad='';
+  try{rows=await fetchK(D.bx,D.tf,PAGE,'&endTime='+(t0-1))}
+  catch(e){bad=String((e&&e.message)||e);if(!/no data/.test(bad)){busyO=false;st(D.label+' '+D.tf+' | '+D.c.length+' bars | older candles failed: '+bad);try{toast('Could not load older candles',1)}catch(_){}return false}}
+  busyO=false;
+  if(key()!==k0)return false;
+  const older=(rows||[]).filter(r=>+r.time<t0);
+  if(!older.length){EXT.key=k0;EXT.done=true;st(D.label+' '+D.tf+' | '+D.c.length+' bars | BingX has no older candles than '+new Date(t0).toLocaleDateString());try{toast('BingX has no older candles than '+new Date(t0).toLocaleDateString())}catch(_){}return false}
+  if(EXT.key!==k0){EXT.key=k0;EXT.rows=[];EXT.done=false}
+  EXT.rows=older.concat(EXT.rows);
+  const n=attach();
+  try{recompute()}catch(e){}
+  st(D.label+' '+D.tf+' | '+D.c.length+' bars | '+n+' older candles added | last '+fmt(D.c[D.c.length-1]));
+  return true}
+ function maybeOlder(){try{if(!ST.cfg.oldOn||!D)return;if(view.start>1)return;clearTimeout(timerO);timerO=setTimeout(function(){loadOlder()},300)}catch(e){}}
+ const _l2=window.load2;
+ if(typeof _l2==='function')window.load2=async function(){const r=await _l2.apply(this,arguments);try{if(!D)return r;if(EXT.key&&EXT.key!==key()){EXT={key:'',rows:[],done:false}}else if(EXT.rows.length){const n=attach();if(n){recompute();try{$('status').textContent=D.label+' '+D.tf+' | '+D.c.length+' bars | '+n+' older candles kept | last '+fmt(D.c[D.c.length-1])}catch(e){}}}}catch(e){}return r};
+ window.BXOLD={load:loadOlder,maybe:maybeOlder,key:()=>EXT.key,curkey:()=>key(),count:()=>EXT.rows.length,done:()=>!!(EXT.key===key()&&EXT.done),reset:()=>{EXT={key:'',rows:[],done:false}}};
+ const b=document.getElementById('ldo');if(b)b.onclick=function(){loadOlder()};
 })();
 </script>
 </body></html>

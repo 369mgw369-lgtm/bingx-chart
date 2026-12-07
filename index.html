@@ -825,7 +825,7 @@ function runGann(D,S,keys){
 }
 // ===== settings schema =====
 const SCH={
-G:[['limit','Bars to load (max 1440)','n',1440],['oldOn','Load older candles when you drag to the left edge','b',true],['proxy','Proxy prefix (empty = auto)','s',''],['future','Empty bars to the right','n',60],['xhColor','Crosshair colour','c','#9aa5b8'],['lastLine','Current price line (follows the last price)','b',true],['xhSnap','Crosshair snaps to candle (off = exactly under the mouse)','b',false],['xhStyle','Crosshair line style','sel','Dashed',['Solid','Dashed','Dotted']],['autoOn','Auto-refresh','b',true],['autoSec','Full reload every (seconds, min 5)','n',60],['liveOn','Live price (poll last 2 candles)','b',true],['liveSec','Live poll every (seconds, 1-60)','n',2],['alertHidSec','Alert check while tab is hidden (seconds)','n',20]],
+G:[['limit','Bars to load (max 1440)','n',1440],['oldOn','Load older candles when you drag to the left edge','b',true],['proxy','Proxy prefix (empty = auto)','s',''],['future','Empty bars to the right','n',60],['xhColor','Crosshair colour','c','#9aa5b8'],['lastLine','Current price line (follows the last price)','b',true],['xhSnap','Crosshair snaps to candle (off = exactly under the mouse)','b',false],['xhStyle','Crosshair line style','sel','Dashed',['Solid','Dashed','Dotted']],['autoOn','Auto-refresh','b',true],['autoSec','Full reload every (seconds, min 5)','n',60],['liveOn','Live price (poll last 2 candles)','b',true],['liveSec','Live poll every (seconds, 1-60)','n',2],['alertHidSec','Alert check while tab is hidden (seconds)','n',20],['magMode','Magnet strength (Weak snaps only when you are near a level)','sel','Weak',['Weak','Strong']],['magPx','Magnet distance in pixels (Weak only)','n',6]],
 V:[['scaleAuto','Price scale auto','b',true],['logScale','Logarithmic price scale','b',false],['showGrid','Grid','b',true],['upCol','Candle up colour','c','#26a69a'],['dnCol','Candle down colour','c','#ef5350'],['bgCol','Chart background','c','#0f1218']],
 S:[['pivLen','Pivot bars each side','n',5],['useClose','Break by candle close (off = wick)','b',true],['minB','Min B retrace','n',0.382],['zLo','Entry zone from','n',0.5],['zHi','Entry zone to','n',0.667],['cLo','C zone from (extension)','n',1.618],['cHi','C zone to (extension)','n',2.0],['stopRef','Stop at (plan ends when a candle closes beyond 0)','sel','0',['0','B']],['v1Mode','Use v1 invalidation','b',false],['use559','Add 0.559 to entry levels','b',true],['clearMode','Invalidate only when 0 is clearly exceeded','b',true],['clearAtr','Clearly = beyond 0 by ATR x','n',0.25],['inv20','Invalidate if price exceeds 2.0 extension','b',true],['postC','After C: 0-to-C correction (v2)','b',false],['chainOn','v4: TP/WCL chain','b',true],['maxTP','v4: max TP boxes','n',5],['tpPrefix','v4: target box name','s','TP'],['wclPrefix','v4: pullback box name','s','WCL '],['tpRatLo','v4: next TP from','n',1.618],['tpRatHi','v4: next TP to','n',2.0],['wclEnds','v4: close beyond WCL ends sequence','b',true],['oppOn','v5: opposite sequence can start during active chain','b',true],['atrLen','ATR length','n',14],['atrMult','ATR buffer multiplier','n',0.25],['showBuy','Show buy sequences','b',true],['showSell','Show sell sequences','b',true],['showFibs','Show all fib lines','b',true],['showTPSL','Show the TP and SL lines on the chart (L): TP boxes, WCL boxes, stop line. Order SL/TP lines are not affected','b',true]],
 N:[['gTable','','hidden',"AAPL,230.00,up\nXAUUSD,2650.00,up\nTSLA,240.00,down\nBTCUSDT,90000,down,0.01,0.001"],
@@ -1100,11 +1100,27 @@ function drawDraws(plotW,plotH){if(!D)return;const list=myDraws().filter(d=>!d.h
 let meas=null;
 function span(ms){const m=Math.round(ms/60000);if(m<60)return m+'m';const h=Math.floor(m/60),mm=m%60;if(h<24)return h+'h'+(mm?' '+mm+'m':'');const dd=Math.floor(h/24);return dd+'d'+(h%24?' '+(h%24)+'h':'')}
 function magnetOn(){return ST.magnet===true}
-function snapQ(x,y){const i=Math.round((x-bw()/2)/bw()+view.start);
- if(!D||i<0||i>=D.c.length)return{t:Math.round(tOfX(x)),p:pOfY(y)};
- const DV2=dispSeries()||D;const c=[DV2.o[i],DV2.h[i],DV2.l[i],DV2.c[i]];let best=c[0],bd=Infinity;
- for(const v of c){const d=Math.abs(yOf(v)-y);if(d<bd){bd=d;best=v}}
- return {t:D.t[i],p:best}}
+function snapQ(x,y){
+ const i=Math.round((x-bw()/2)/bw()+view.start);
+ const raw={t:Math.round(tOfX(x)),p:pOfY(y)};
+ if(!D||i<0||i>=D.c.length)return raw;
+ const DV2=dispSeries()||D;
+ const strong=(ST.cfg.magMode==='Strong');
+ const lim=Math.max(1,Math.min(40,+ST.cfg.magPx||6));
+ const cands=[];
+ const add=(bar,price)=>{if(price==null||!isFinite(price))return;cands.push({i:bar,p:price})};
+ for(const b of (strong?[i]:[i-1,i,i+1])){if(b<0||b>=DV2.c.length)continue;add(b,DV2.o[b]);add(b,DV2.h[b]);add(b,DV2.l[b]);add(b,DV2.c[b])}
+ if(!strong){
+  try{for(const d of myDraws()){if(!d||d.hid||(typeof VH!=='undefined'&&VH[d.type]))continue;
+   for(const q of (d.p||[]))if(q&&isFinite(q.p))add(-1,q.p)}}catch(e){}
+  try{const sk=symKey();for(const a of (ST.alerts||[])){if(a&&a.sym===sk&&isFinite(a.price))add(-1,a.price)}}catch(e){}
+ }
+ let best=null,bd=Infinity;
+ for(const c of cands){const dy=Math.abs(yOf(c.p)-y);if(dy<bd){bd=dy;best=c}}
+ if(!best)return raw;
+ if(!strong&&bd>lim)return raw;
+ const bar=best.i>=0?best.i:i;
+ return {t:(D.t[bar]!=null?D.t[bar]:raw.t),p:best.p}}
 function mkQ(x,y){return magnetOn()?snapQ(x,y):{t:Math.round(tOfX(x)),p:pOfY(y)}}
 function drawMeasure(plotW,plotH){
  if(!meas||!D)return;
@@ -1490,7 +1506,7 @@ function tg(id,key){const b=$(id);b.classList.toggle('on',ST[key]);b.onclick=()=
 tg('tSK','showSK');tg('tGN','showGN');
 $('d_mag').classList.toggle('on',magnetOn());
 function toggleMagnet(){ST.magnet=!magnetOn();save();$('d_mag').classList.toggle('on',magnetOn());
- $('dhint').textContent=magnetOn()?'Magnet on: drawing points snap to the nearest open, high, low or close.':'Magnet off.';syncDrawTools()}
+ $('dhint').textContent=magnetOn()?('Magnet on ('+((ST.cfg.magMode==='Strong')?'Strong':'Weak, '+Math.max(1,Math.min(40,+ST.cfg.magPx||6))+' px')+'): snaps to the nearest open, high, low, close, drawing point or alert level'+(ST.cfg.magMode==='Strong'?'.':' when you are close.')):'Magnet off.';syncDrawTools()}
 $('d_mag').onclick=toggleMagnet;
 $('d_xh').classList.toggle('on',xhOn());
 function toggleXH(){ST.xh=!xhOn();save();$('d_xh').classList.toggle('on',xhOn());if(!xhOn())hv=null;syncDrawTools();draw()}

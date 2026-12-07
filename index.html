@@ -1036,23 +1036,30 @@ function dXR(d){return d.xr!=null?!!d.xr:(d.type=='trend'?ST.cfg.dExtend!==false
 function dXL(d){return !!d.xl}
 function lineEnds(d,x0,y0,x1,y1){const dx=x1-x0,dy=y1-y0,l=dXL(d),r=dXR(d);return {ax:l?x0-dx*EXK:x0,ay:l?y0-dy*EXK:y0,bx:r?x1+dx*EXK:x1,by:r?y1+dy*EXK:y1}}
 function rectBox(d,X,Y,plotW){let l=Math.min(X[0],X[1]),r=Math.max(X[0],X[1]);if(dXL(d))l=Math.min(l,0);if(dXR(d))r=Math.max(r,plotW);return {l:l,r:r,t:Math.min(Y[0],Y[1]),b:Math.max(Y[0],Y[1])}}
-function dHandles(d,plotW){if(!d.p||d.p.length<2)return [];const X=d.p.map(q=>xOf(xOfTime(q.t))),Y=d.p.map(q=>yOf(q.p)),H=[];
- if(d.type=='rect'){const l=Math.min(X[0],X[1]),r=Math.max(X[0],X[1]),m=(Y[0]+Y[1])/2;
-  H.push({x:X[0],y:Y[0],i:0},{x:X[1],y:Y[1],i:1},{x:l,y:m,i:Math.abs(X[0]-l)<=Math.abs(X[1]-l)?0:1,xo:1,mid:1},{x:r,y:m,i:Math.abs(X[0]-r)<=Math.abs(X[1]-r)?0:1,xo:1,mid:1})}
+function dHandles(d,plotW){if(!d.p||!d.p.length)return [];const X=d.p.map(q=>xOf(xOfTime(q.t))),Y=d.p.map(q=>yOf(q.p)),H=[];
+ if(d.type=='hline'){H.push({x:plotW*0.5,y:Y[0],pi:0});return H}
+ if(d.p.length<2)return [];
+ if(d.type=='rect'){const l=Math.min(X[0],X[1]),r=Math.max(X[0],X[1]),t=Math.min(Y[0],Y[1]),b=Math.max(Y[0],Y[1]);
+  const iL=X[0]<=X[1]?0:1,iR=1-iL,iT=Y[0]<=Y[1]?0:1,iB=1-iT;
+  H.push({x:l,y:t,ti:iL,pi:iT},{x:r,y:t,ti:iR,pi:iT},{x:l,y:b,ti:iL,pi:iB},{x:r,y:b,ti:iR,pi:iB})}
  else if(d.type=='chan'){const dx=X[1]-X[0],dy=Y[1]-Y[0],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,off=X.length>2?((X[2]-X[0])*nx+(Y[2]-Y[0])*ny):0;
-  H.push({x:X[0],y:Y[0],i:0},{x:X[1],y:Y[1],i:1});if(X.length>2)H.push({x:X[0]+nx*off+dx/2,y:Y[0]+ny*off+dy/2,i:2,w:1})}
- else if(d.type=='trend'||d.type=='fib'){H.push({x:X[0],y:Y[0],i:0},{x:X[1],y:Y[1],i:1})}
+  H.push({x:X[0],y:Y[0],ti:0,pi:0},{x:X[1],y:Y[1],ti:1,pi:1});
+  if(X.length>2)H.push({x:X[0]+nx*off+dx/2,y:Y[0]+ny*off+dy/2,ti:2,pi:2,mid:1})}
+ else if(d.type=='fib'){const l=Math.min(X[0],X[1]);
+  H.push({x:X[0],y:Y[0],ti:0,pi:0},{x:X[1],y:Y[1],ti:1,pi:1});
+  H.push({x:l+6,y:Y[0],pi:0,mid:1},{x:l+6,y:Y[1],pi:1,mid:1})}
+ else if(d.type=='trend'){H.push({x:X[0],y:Y[0],ti:0,pi:0},{x:X[1],y:Y[1],ti:1,pi:1})}
  return H}
 function hitHandle(x,y){if(!D||tool!='cur'||!selId)return null;const d=myDraws().find(q=>q.id===selId);if(!d||d.lock||d.hid||VH[d.type])return null;
- const R=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?18:11;let best=null,bd=1e9;
+ const R=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?22:13;let best=null,bd=1e9;
  for(const h of dHandles(d,W-AXR)){const q=Math.hypot(h.x-x,h.y-y);if(q<=R&&q<bd){bd=q;best=Object.assign({d:d},h)}}return best}
-function drawHandles(d,plotW,col){ctx.save();ctx.setLineDash([]);for(const h of dHandles(d,plotW)){ctx.beginPath();if(h.mid||h.w)ctx.arc(h.x,h.y,5,0,7);else ctx.rect(h.x-5,h.y-5,10,10);ctx.fillStyle=h.mid||h.w?'#fff':col;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=h.mid||h.w?col:'#fff';ctx.stroke()}ctx.restore()}
+function drawHandles(d,plotW,col){ctx.save();ctx.setLineDash([]);ctx.lineWidth=2;for(const h of dHandles(d,plotW)){ctx.beginPath();if(h.mid)ctx.arc(h.x,h.y,6.5,0,7);else ctx.rect(h.x-6.5,h.y-6.5,13,13);ctx.fillStyle=h.mid?'#fff':col;ctx.fill();ctx.strokeStyle=h.mid?col:'#fff';ctx.stroke()}ctx.restore()}
 function drawOne(d,plotW,col,w,dash,fillA,handles){
  const LC=c=>d.lo!=null?hexA(c,Math.max(0,Math.min(100,+d.lo))/100):c,TC=c=>hexA(d.tc||c,(d.to!=null?Math.max(0,Math.min(100,+d.to)):100)/100),FC=d.fc||col,TS=df=>(+d.tsz>0&&d.type!="rect")?+d.tsz:df;
  if(!d.p||!d.p.length)return;
  if(d.type=='hline'){const y=yOf(d.p[0].p);ctx.strokeStyle=LC(col);ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotW,y);ctx.stroke();ctx.setLineDash([]);
   if(ST.cfg.dLabels!==false){ctx.fillStyle=TC(col);ctx.font=TS(10)+'px system-ui';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText((d.nm?d.nm+'  ':'')+fmt(d.p[0].p),4,y-2)}
-  if(handles){ctx.fillStyle=col;ctx.fillRect(0,y-3,6,6)}
+  if(handles)drawHandles(d,plotW,col);
   return}
  if(d.p.length<2)return;
  const X=d.p.map(q=>xOf(xOfTime(q.t))),Y=d.p.map(q=>yOf(q.p));
@@ -1355,7 +1362,7 @@ function buildIndEditor(box,ind){
  addCol(ind.type=='st'?'Up colour':'Colour','col','#ffb74d');
  if(ind.type=='st')addCol('Down colour','col2','#ef5350')}
 // ===== interaction =====
-let drag=null,moved=false,tool='cur',pend=null,hover=null,selId=null,hv=null,xhLock=false,lpTimer=null,rafId=null,axDrag=null;
+let drag=null,moved=false,tool='cur',pend=null,hover=null,selId=null,hv=null,xhLock=false,lpTimer=null,rafId=null,axDrag=null,mvD=null;
 function xhOn(){return ST.xh!==false}
 function drawSoon(){if(rafId)return;rafId=requestAnimationFrame(()=>{rafId=null;draw()})}
 function showOHLC(i){const d=new Date(D.t[i]);$('px').textContent=d.toLocaleString()+'  O '+fmt(D.o[i])+' H '+fmt(D.h[i])+' L '+fmt(D.l[i])+' C '+fmt(D.c[i])+((ST.ctype||'')==='ha'?'  (real prices; HA: O '+fmt(dispSeries().o[i])+' C '+fmt(dispSeries().c[i])+')':'')}
@@ -1424,18 +1431,18 @@ document.addEventListener('keydown',e=>{
 });
 function segDist(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy))}
 const FIBS=[0,0.236,0.382,0.5,0.618,0.786,1];
-function hitTest(x,y){const a=myDraws();for(let i=a.length-1;i>=0;i--){const d=a[i];if(!d.p||d.hid||VH[d.type]||d.lock)continue;
+function hitTest(x,y){const a=myDraws(),TO=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?13:7;for(let i=a.length-1;i>=0;i--){const d=a[i];if(!d.p||d.hid||VH[d.type]||d.lock)continue;
   const X=d.p.map(q=>xOf(xOfTime(q.t))),Y=d.p.map(q=>yOf(q.p));
-  if(d.type=='hline'){if(Math.abs(y-Y[0])<7)return d.id}
-  else if(d.type=='trend'){const e=lineEnds(d,X[0],Y[0],X[1],Y[1]);if(segDist(x,y,e.ax,e.ay,e.bx,e.by)<7)return d.id}
-  else if(d.type=='rect'){const bb=rectBox(d,X,Y,W-AXR),l=bb.l,r=bb.r,t=bb.t,b=bb.b;if(x>=l-4&&x<=r+4&&y>=t-4&&y<=b+4)return d.id}
-  else if(d.type=='fib'){const l=Math.min(X[0],X[1]);if(x>=l-4)for(const f of fibLevels(d)){const py=yOf(d.p[0].p+(d.p[1].p-d.p[0].p)*f);if(Math.abs(y-py)<6)return d.id}}
+  if(d.type=='hline'){if(Math.abs(y-Y[0])<TO)return d.id}
+  else if(d.type=='trend'){const e=lineEnds(d,X[0],Y[0],X[1],Y[1]);if(segDist(x,y,e.ax,e.ay,e.bx,e.by)<TO)return d.id}
+  else if(d.type=='rect'){const bb=rectBox(d,X,Y,W-AXR),l=bb.l,r=bb.r,t=bb.t,b=bb.b;if(x>=l-TO&&x<=r+TO&&y>=t-TO&&y<=b+TO)return d.id}
+  else if(d.type=='fib'){const l=Math.min(X[0],X[1]);if(x>=l-4)for(const f of fibLevels(d)){const py=yOf(d.p[0].p+(d.p[1].p-d.p[0].p)*f);if(Math.abs(y-py)<TO-1)return d.id}}
   else if(d.type=='chan'&&X.length>2){const dx=X[1]-X[0],dy=Y[1]-Y[0],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
    const off=(X[2]-X[0])*nx+(Y[2]-Y[0])*ny;
    const e=lineEnds(d,X[0],Y[0],X[1],Y[1]);
-   if(segDist(x,y,e.ax,e.ay,e.bx,e.by)<7)return d.id;
-   if(segDist(x,y,e.ax+nx*off,e.ay+ny*off,e.bx+nx*off,e.by+ny*off)<7)return d.id;
-   if(d.med&&segDist(x,y,e.ax+nx*off/2,e.ay+ny*off/2,e.bx+nx*off/2,e.by+ny*off/2)<7)return d.id}}
+   if(segDist(x,y,e.ax,e.ay,e.bx,e.by)<TO)return d.id;
+   if(segDist(x,y,e.ax+nx*off,e.ay+ny*off,e.bx+nx*off,e.by+ny*off)<TO)return d.id;
+   if(d.med&&segDist(x,y,e.ax+nx*off/2,e.ay+ny*off/2,e.bx+nx*off/2,e.by+ny*off/2)<TO)return d.id}}
  return null}
 function handleClick(x,y){if(!D)return;
  if(window.TC&&TC.tap(x,y))return;
@@ -1451,7 +1458,10 @@ function vPan(dy){if(!D||!dy)return;const plotH=Hh-AXB;
 let hd=null;
 cv.addEventListener('pointerdown',e=>{const pp=pt(e);
  if(window.TC&&TC.down(e,pp))return;
- {const h=hitHandle(pp.x,pp.y);if(h&&D&&!(pp.x>W-AXR)&&pp.y<Hh-AXB){try{cv.setPointerCapture(e.pointerId)}catch(_){}hd=h;moved=false;drag=null;clearTimeout(lpTimer);return}}
+ {const h=hitHandle(pp.x,pp.y);if(h&&D&&!(pp.x>W-AXR)&&pp.y<Hh-AXB){try{cv.setPointerCapture(e.pointerId)}catch(_){}hd=h;moved=false;drag=null;mvD=null;clearTimeout(lpTimer);return}}
+ if(D&&tool=='cur'&&!(pp.x>W-AXR)&&pp.y<Hh-AXB){const hid2=hitTest(pp.x,pp.y),d2=hid2!=null?myDraws().find(q=>q.id===hid2):null;
+  if(d2&&!d2.lock&&!d2.hid&&!VH[d2.type]){try{cv.setPointerCapture(e.pointerId)}catch(_){}selId=d2.id;renderDSel();renderTree();
+   mvD={d:d2,x:pp.x,y:pp.y,p0:d2.p.map(q=>({t:q.t,p:q.p}))};moved=false;drag=null;hd=null;clearTimeout(lpTimer);draw();return}}
  if(D&&pp.x>W-AXR&&pp.y<Hh-AXB){try{cv.setPointerCapture(e.pointerId)}catch(_){}
   if(ST.cfg.scaleAuto!==false||!ST.yr){ST.cfg.scaleAuto=false;ST.yr=[yMinP,yMaxP];buildCfg('V','cfgV');save()}
   axDrag={y:e.clientY,lo:ST.yr[0],hi:ST.yr[1]};drag=null;xhLock=false;clearTimeout(lpTimer);return}
@@ -1463,8 +1473,15 @@ cv.addEventListener('pointermove',e=>{
  const p=pt(e);
  if(window.TC&&TC.move(e,p))return;
  if(hd){const d=hd.d,q=mkQ(p.x,p.y);moved=true;
-  if(hd.xo)d.p[hd.i]={t:q.t,p:d.p[hd.i].p};else d.p[hd.i]=q;
+  const ti=(hd.ti!=null?hd.ti:hd.i),pi=(hd.pi!=null?hd.pi:hd.i);
+  if(ti!=null&&d.p[ti])d.p[ti]={t:q.t,p:d.p[ti].p};
+  if(pi!=null&&d.p[pi])d.p[pi]={t:d.p[pi].t,p:q.p};
+  if(ti==null&&pi==null&&hd.i!=null)d.p[hd.i]=q;
   draw();return}
+ if(mvD){const d=mvD.d,dx=p.x-mvD.x,dy=p.y-mvD.y;
+  if(Math.abs(dx)>2||Math.abs(dy)>2)moved=true;
+  if(moved){mvD.d.p=mvD.p0.map(q=>({t:Math.round(tOfX(xOf(xOfTime(q.t))+dx)),p:pOfY(yOf(q.p)+dy)}));draw()}
+  return}
  if(axDrag){const f=Math.exp((e.clientY-axDrag.y)*0.004),mid=(axDrag.lo+axDrag.hi)/2;ST.yr=[mid-(mid-axDrag.lo)*f,mid+(axDrag.hi-mid)*f];draw();return}
  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(tool=='measure'){if(meas){meas.b=mkQ(p.x,p.y);draw()}return}
@@ -1476,14 +1493,14 @@ cv.addEventListener('pointermove',e=>{
   else if(moved&&tool!='cur'&&pend){hover=p;draw()}
   return}
  if(pend&&D){hover=p;draw()}
- cv.style.cursor=(p.x>W-AXR&&p.y<Hh-AXB)?'ns-resize':(hitHandle(p.x,p.y)?'grab':'crosshair');
+ cv.style.cursor=(p.x>W-AXR&&p.y<Hh-AXB)?'ns-resize':(hitHandle(p.x,p.y)?'grab':(tool=='cur'&&hitTest(p.x,p.y)!=null?'move':'crosshair'));
  setHoverPos(p.x,p.y)});
-cv.addEventListener('pointerup',e=>{clearTimeout(lpTimer);if(window.TC&&TC.up(e))return;if(hd){hd=null;if(moved){save();renderDSel()}return}if(axDrag){axDrag=null;save();return}const was=drag,locked=xhLock;xhLock=false;drag=null;
+cv.addEventListener('pointerup',e=>{clearTimeout(lpTimer);if(window.TC&&TC.up(e))return;if(mvD){const m2=mvD;mvD=null;if(moved){save();renderDSel();renderTree();draw()}return}if(hd){hd=null;if(moved){save();renderDSel()}return}if(axDrag){axDrag=null;save();return}const was=drag,locked=xhLock;xhLock=false;drag=null;
  if(tool=='measure'){const q=pt(e);if(meas){meas.b=mkQ(q.x,q.y);draw()}return}
  if(locked){hv=null;draw();return}
  if(was&&was.axis=='y'&&moved)save();
  if(was&&!moved){const p=pt(e);handleClick(p.x,p.y)}});
-cv.addEventListener('pointercancel',()=>{hd=null;if(window.TC)TC.cancel();clearTimeout(lpTimer);xhLock=false;drag=null;axDrag=null});
+cv.addEventListener('pointercancel',()=>{hd=null;mvD=null;if(window.TC)TC.cancel();clearTimeout(lpTimer);xhLock=false;drag=null;axDrag=null});
 cv.addEventListener('dblclick',e=>{const p=pt(e);if(p.x>W-AXR&&p.y<Hh-AXB){ST.cfg.scaleAuto=true;ST.yr=null;save();buildCfg('V','cfgV');draw()}});
 cv.addEventListener('pointerleave',()=>{if(drag)return;const had=!!hv;hv=null;if(had&&xhOn())drawSoon()});
 function clampView(){if(!D)return;view.start=Math.max(-view.n/2,Math.min(D.c.length-view.n/3+ST.cfg.future,view.start))}
@@ -2174,6 +2191,91 @@ E('tqAdd').onclick=()=>{const side=qSide();if(!side){E('tqM').textContent='Set a
  const sum=Q.tps.reduce((a,t)=>a+(+t.pct||0),0);let pct;
  if(!Q.tps.length)pct=100;else if(sum>=100){const l=Q.tps[Q.tps.length-1];const h=Math.floor((+l.pct||0)/2);if(h<1){return}l.pct=String((+l.pct)-h);pct=h}else pct=100-sum;
  Q.tps.push({price:String(rnd(buy?ent+r*(Q.tps.length+1):ent-r*(Q.tps.length+1))),pct:String(pct)});qRows();qSync();draw()};
+// ---- out62: the small order panel that the + next to the prices opens ----
+let QX=null;
+function qxClose(){if(QX){try{QX.remove()}catch(e){}QX=null}try{draw()}catch(e){}}
+function qxBalance(){try{const b=balNow();return isFinite(b)&&b>0?b:0}catch(e){return 0}}
+function openPlus(price){
+ if(R.on){toast('Replay mode is on: trading is disabled',1);return}
+ const sym=curSym();if(!sym||!D){toast('Load a chart first',1);return}
+ const cur=curPx(),px=rnd(+price||0);if(!(px>0))return;
+ qxClose();
+ const lev=Math.max(1,Math.round(+E('trLev').value||(T.per[sym]&&T.per[sym].lev)||1));
+ const bal=qxBalance();
+ const wrap=E('wrap');
+ const el=document.createElement('div');el.id='qx';QX=el;
+ el.style.cssText='position:absolute;z-index:40;width:212px;background:#141a25;border:1px solid #2b3446;border-radius:10px;padding:8px;box-shadow:0 10px 26px rgba(0,0,0,.45);font:12px system-ui;color:#e6e9ef';
+ const buy0=!(cur>0)||px<cur;
+ el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
+  +'<b>Order at '+esc(fmt(px))+'</b><button type="button" id="qxX" title="Close" style="background:none;border:0;color:#9aa5b8;font-size:15px;cursor:pointer">&#215;</button></div>'
+  +'<div style="display:flex;gap:6px;margin-bottom:6px"><button type="button" id="qxBuy" style="flex:1;padding:6px;border-radius:6px;border:1px solid #2b3446;background:'+(buy0?'#1f9d62':'#1a2130')+';color:#fff;cursor:pointer">BUY</button>'
+  +'<button type="button" id="qxSell" style="flex:1;padding:6px;border-radius:6px;border:1px solid #2b3446;background:'+(buy0?'#1a2130':'#d6453d')+';color:#fff;cursor:pointer">SELL</button></div>'
+  +'<div style="display:flex;gap:6px;align-items:center;margin-bottom:5px"><span style="width:52px;color:#9aa5b8">Price</span><input id="qxPx" type="number" step="any" inputmode="decimal" value="'+esc(String(px))+'" style="flex:1;background:#0f1218;color:#e6e9ef;border:1px solid #2b3446;border-radius:5px;padding:3px 5px"></div>'
+  +'<div style="display:flex;gap:6px;align-items:center;margin-bottom:5px"><span style="width:52px;color:#9aa5b8">Quantity</span><input id="qxQty" type="number" step="any" inputmode="decimal" value="" style="flex:1;background:#0f1218;color:#e6e9ef;border:1px solid #2b3446;border-radius:5px;padding:3px 5px"></div>'
+  +'<div style="display:flex;gap:4px;margin-bottom:5px">'+[25,50,75,100].map(function(v){return '<button type="button" data-pct="'+v+'" style="flex:1;padding:4px 0;border-radius:5px;border:1px solid #2b3446;background:#1a2130;color:#e6e9ef;cursor:pointer">'+v+'%</button>'}).join('')+'</div>'
+  +'<div id="qxNote" style="color:#9aa5b8;line-height:1.35;margin-bottom:6px"></div>'
+  +'<button type="button" id="qxGo" style="width:100%;padding:7px;border-radius:6px;border:0;background:#2b5fd9;color:#fff;font-weight:600;cursor:pointer">Review order</button>'
+  +'<button type="button" id="qxAlert" style="width:100%;margin-top:5px;padding:6px;border-radius:6px;border:1px solid #2b3446;background:#1a2130;color:#e6e9ef;cursor:pointer">Alert at this price instead</button>'
+  +'<button type="button" id="qxFull" style="width:100%;margin-top:5px;padding:6px;border-radius:6px;border:1px solid #2b3446;background:#1a2130;color:#9aa5b8;cursor:pointer">Full order panel (SL, TP, partials)</button>';
+ wrap.appendChild(el);
+ // keep it on screen
+ const rw=wrap.getBoundingClientRect();
+ let left=(W-AXR)-232,top=Math.max(6,Math.min(Hh-AXB-260,(hv&&hv.in?hv.y:34)-20));
+ if(left<6)left=6;
+ el.style.left=left+'px';el.style.top=top+'px';
+ const qty0=(T.per[sym]&&T.per[sym][amtKey()])||'';
+ if(qty0)el.querySelector('#qxQty').value=qty0;
+ const side0=buy0?'BUY':'SELL';
+ const setSide=function(v){
+  el.querySelector('#qxBuy').style.background=v==='BUY'?'#1f9d62':'#1a2130';
+  el.querySelector('#qxSell').style.background=v==='SELL'?'#d6453d':'#1a2130';
+  el.dataset.side=v;qxNote();
+ };
+ const qxNote=function(){
+  const px2=+el.querySelector('#qxPx').value,q=+el.querySelector('#qxQty').value;
+  const cur2=curPx(),side=el.dataset.side;
+  const bits=[];
+  if(!(px2>0))bits.push('Enter a price.');
+  else if(cur2>0&&Math.abs(px2-cur2)<=Math.abs(cur2)*1e-9)bits.push('This is the live price. Pick a level above or below it for a limit order.');
+  bits.push('Leverage '+lev+'x'+(el.dataset.side?(' | '+(el.dataset.side==='BUY'?'long':'short')):''));
+  if(q>0&&px2>0){const notional=q*px2;bits.push('Value '+n2(notional)+' USDT | margin '+n2(notional/lev)+' USDT');}
+  if(!bal)bits.push('Connect in the Trade tab so the % buttons know your balance.');
+  el.querySelector('#qxNote').innerHTML=bits.join('<br>');
+  const ok=px2>0&&!(cur2>0&&Math.abs(px2-cur2)<=Math.abs(cur2)*1e-9);
+  el.querySelector('#qxGo').disabled=!ok;el.querySelector('#qxGo').style.opacity=ok?1:.5;
+ };
+ setSide(side0);
+ el.querySelector('#qxX').onclick=qxClose;
+ el.querySelector('#qxBuy').onclick=function(){setSide('BUY')};
+ el.querySelector('#qxSell').onclick=function(){setSide('SELL')};
+ el.querySelector('#qxPx').oninput=qxNote;
+ el.querySelector('#qxQty').oninput=qxNote;
+ el.querySelectorAll('button[data-pct]').forEach(function(b){b.onclick=function(){
+  const pct=+b.dataset.pct,px2=+el.querySelector('#qxPx').value;
+  if(!bal){el.querySelector('#qxNote').innerHTML='Connect in the Trade tab so I can read your balance, or type the quantity yourself.';return}
+  if(!(px2>0))return;
+  const q=(bal*pct/100*lev)/px2;
+  el.querySelector('#qxQty').value=String(+q.toPrecision(8));qxNote()}});
+ el.querySelector('#qxAlert').onclick=function(){
+  const px2=+el.querySelector('#qxPx').value;if(!(px2>0))return;
+  const dir=el.dataset.side==='SELL'?'above':'below';
+  addAlert(px2,dir,$('alMode').value);qxClose();toast('Alert set at '+fmt(px2))};
+ el.querySelector('#qxFull').onclick=function(){const px2=+el.querySelector('#qxPx').value;qxClose();if(px2>0)openDraft(px2)};
+ el.querySelector('#qxGo').onclick=function(){
+  const px2=+el.querySelector('#qxPx').value,q=+el.querySelector('#qxQty').value,side=el.dataset.side;
+  if(!(px2>0))return;
+  if(!(q>0)){el.querySelector('#qxNote').innerHTML='Enter the quantity, or use a % of your balance.';return}
+  const mode=T.mode||'qty';
+  const amt=mode==='qty'?q:(mode==='value'?q*px2:(q*px2)/lev);
+  T.side=side;T.type='LIMIT';
+  E('trPrice').value=String(px2);E('trQty').value=String(+amt.toPrecision(8));E('trLev').value=String(lev);
+  E('trSL').value='';E('trTP').value='';
+  try{paintSide();paintVal()}catch(e){}
+  qxClose();
+  review();
+ };
+ qxNote();
+}
 function openDraft(price){if(R.on){toast('Replay mode is on: trading is disabled',1);return}
  const sym=curSym();if(!sym||!D){toast('Load a chart first',1);return}
  const cur=curPx(),px=rnd(price);if(!(px>0)){return}
@@ -2256,7 +2358,7 @@ CT.draw=function(plotW,plotH){hits=[];plusR=null;if(!D||R.on)return;
   let bb=null;if(l.btn){const bw2=ctx.measureText(l.btn).width+12;bb={x:r.x-8-bw2,y:r.y,w:bw2,h:18};ctx.fillStyle='#2b5fd9';ctx.fillRect(bb.x,bb.y,bb.w,bb.h);ctx.fillStyle='#fff';ctx.fillText(l.btn,bb.x+6,y+.5)}
   ctx.fillStyle=l.col;ctx.fillRect(plotW,y-8,AXR,16);ctx.fillStyle='#fff';ctx.fillText(fmt(l.px),plotW+4,y+.5);
   hits.push({l,y,r,xb,bb})}
- if(hv&&hv.in&&tool==='cur'&&!S&&xhOn()!==undefined){const y=Math.max(11,Math.min(plotH-11,hv.y)),pr={x:plotW-26,y:y-11,w:22,h:22};plusR=pr;
+ if(tool==='cur'&&!S&&D){const y=Math.max(11,Math.min(plotH-11,(hv&&hv.in)?hv.y:34)),pr={x:plotW-26,y:y-11,w:22,h:22};plusR=pr;
   ctx.fillStyle='#2b5fd9';ctx.fillRect(pr.x,pr.y,pr.w,pr.h);ctx.fillStyle='#fff';ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.fillText('+',pr.x+11,y+1);plusR.cy=y}
  ctx.restore()};
 // ---- pointer hooks (called from the chart's own handlers) ----
@@ -2278,12 +2380,13 @@ CT.move=function(e,p){if(!S)return false;
   else dragV={key:l.key,price};S.price=price;drawSoon()}
  return true};
 CT.up=function(e){if(!S)return false;const s=S;S=null;try{cv.releasePointerCapture(e.pointerId)}catch(_){}
- if(s.k==='plus'&&!s.moved)openDraft(pOfY(s.y));
+ if(s.k==='plus'&&!s.moved)openPlus(pOfY(s.y));
  else if(s.k==='btn'&&!s.moved&&s.h.l.pos)openProt(s.h.l.pos);
  else if(s.k==='x'&&!s.moved)xClick(s.h.l);
  else if(s.k==='drag'&&s.moved&&s.price>0)commitDrag(s.h.l,s.price);
  drawSoon();return true};
 CT.cancel=function(){S=null;dragV=null};
+document.addEventListener('pointerdown',function(e){if(QX&&!e.target.closest('#qx'))qxClose()},true);
 CT.tap=function(x,y){if(!armed||R.on||!D)return false;if(x>W-AXR||y>Hh-AXB)return false;openDraft(pOfY(y));return true};
 // ---- existing orders: move / cancel ----
 function sideOK(l,price){const cur=curPx();if(!(cur>0))return true;
@@ -2472,12 +2575,12 @@ E('d_alert').parentNode.insertBefore(ab,E('d_alert').nextSibling);
 function armBtn(){ab.classList.toggle('on',armed);if(armed)E('dhint').textContent='Tap a price level on the chart to start an order there.'}
 ab.onclick=()=>{if(R.on){toast('Replay mode is on: trading is disabled',1);return}armed=!armed;if(armed)setTool('cur');armBtn();if(!armed)E('dhint').textContent=HINTS.cur};
 E('bar2').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id!=='d_ord'&&armed){armed=false;armBtn()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(Q||armed||PP)&&!(document.getElementById('tcov')&&document.getElementById('tcov').classList.contains('on'))){if(PP&&(!typingIn(e)||panP.contains(e.target)))pClose();else if((Q||armed)&&(!typingIn(e)||pan.contains(e.target)))qClose()}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&QX){qxClose();return}if(e.key==='Escape'&&(Q||armed||PP)&&!(document.getElementById('tcov')&&document.getElementById('tcov').classList.contains('on'))){if(PP&&(!typingIn(e)||panP.contains(e.target)))pClose();else if((Q||armed)&&(!typingIn(e)||pan.contains(e.target)))qClose()}},true);
 // hide everything when replay starts
-setInterval(()=>{if(R.on&&(Q||armed||PP)){qClose();pClose()}if(!R.on)cpoll()},8000);
+setInterval(()=>{if(R.on&&(Q||armed||PP)){qClose();pClose()}if(R.on)qxClose();if(!R.on)cpoll()},8000);
 CT.poll=cpoll;
 // refresh chart data when symbol or mode changes
-let cs0=null,ce0=null;setInterval(()=>{if(curSym()!==cs0||T.env!==ce0){const eCh=ce0!==null&&T.env!==ce0;cs0=curSym();ce0=T.env;CO=[];CP=[];CS=null;CE=null;if(Q&&Q.sym&&Q.sym!==cs0)qClose();if(PP&&eCh)pClose();setTimeout(cpoll,200)}},1000);
+let cs0=null,ce0=null;setInterval(()=>{if(curSym()!==cs0||T.env!==ce0){const eCh=ce0!==null&&T.env!==ce0;cs0=curSym();ce0=T.env;CO=[];CP=[];CS=null;CE=null;if(Q&&Q.sym&&Q.sym!==cs0)qClose();if(QX)qxClose();if(PP&&eCh)pClose();setTimeout(cpoll,200)}},1000);
 
 // ===== v16: risk calculator, R:R, close half, break even, journal, fee list =====
 const pfloor=(x,p)=>{const m=Math.pow(10,p);return Math.floor(x*m+1e-9)/m};
@@ -4684,12 +4787,12 @@ setTimeout(()=>{
  function $(i){return document.getElementById(i)}
  function DATA(){try{return (typeof D!=='undefined'&&D)?D:null}catch(e){return null}}
  const KEY='bx_ai_v1';
- const DEF={style:'smc',model:'',maxTokens:1400,thinking:false,candles:150};
+ const DEF={style:'smc',model:'',maxTokens:2500,thinking:false,candles:150};
  const clampTok=v=>{const n=Math.round(+v);return Number.isFinite(n)?Math.min(8000,Math.max(200,n)):1400};
  const clampCand=v=>{const n=Math.round(+v);return (n===150||n===300||n===400)?n:150};
  const MODELDEF={nvidia:'',gemini:'gemini-3.8-flash'};
  const PROV={nvidia:{label:'NVIDIA NIM',secret:'NVIDIA_API_KEY',keyFrom:'build.nvidia.com'},gemini:{label:'Gemini',secret:'GEMINI_API_KEY',keyFrom:'aistudio.google.com/apikey'}};
- let A={style:'smc',provider:'nvidia',model:'',maxTokens:1400,thinking:false,candles:150};
+ let A={style:'smc',provider:'nvidia',model:'',maxTokens:2500,thinking:false,candles:150};
  try{const j=JSON.parse(localStorage.getItem(KEY)||'{}');
   if(j&&typeof j.style==='string')A.style=j.style;
   if(j&&typeof j.model==='string')A.model=j.model;
@@ -4712,13 +4815,14 @@ setTimeout(()=>{
    +'<div class="note">Reads the candles on this chart and draws a short opinion on it. The key stays in your Cloudflare Worker (secret <span id="aiKeyName">NVIDIA_API_KEY</span>); the page never holds it.</div>'
    +'<div class="ib"><label for="aiProv">Provider</label> <select id="aiProv"><option value="nvidia">NVIDIA NIM</option><option value="gemini">Gemini</option></select></div>'
    +'<div class="note" id="aiProvHint">NVIDIA NIM: the model id comes from build.nvidia.com. Thinking and Max tokens apply to NVIDIA only.</div>'
-   +'<div class="ib"><label for="aiStyle">Style</label> <select id="aiStyle"><option value="smc">SMC (structure, order blocks, liquidity)</option><option value="elliott">Elliott Wave</option></select></div>'
+   +'<div class="ib"><label for="aiStyle">Style</label> <select id="aiStyle"><option value="smc">SMC (structure, order blocks, liquidity)</option><option value="elliott">Elliott Wave</option><option value="sr">Support / Resistance</option></select></div>'
    +'<div class="ib"><label for="aiModel">Model</label> <input id="aiModel" type="text" spellcheck="false" placeholder="paste the exact model id from build.nvidia.com"></div>'
    +'<div class="note" id="aiModelHint">Paste the model id exactly as build.nvidia.com shows it. A wrong id comes back as 404 and is shown as is.</div>'
    +'<div class="ib"><label for="aiMax">Max tokens</label> <input id="aiMax" type="number" min="200" max="8000" step="100" style="width:96px;flex:0 0 auto"> <label for="aiThink" style="margin-left:10px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><input id="aiThink" type="checkbox" style="width:auto;flex:0 0 auto"> Thinking</label></div>'
    +'<div class="ib"><label for="aiCand">Candles</label> <select id="aiCand"><option value="150">150</option><option value="300">300</option><option value="400">400</option></select></div>'
-   +'<div class="note" id="aiMaxHint">Max tokens is how long the answer may be (200 to 8000). A thinking model spends this on its thinking first: if the answer comes back empty, raise it or untick Thinking. Candles is how many bars are sent: fewer bars are quicker, more bars give the model more history.</div>'
-   +'<div class="ib"><button id="aiGo" type="button">Analyze</button><button id="aiSent" type="button">What will be sent</button><button id="aiClear" type="button">Clear</button></div>'
+   +'<div class="note" id="aiMaxHint">Max tokens is how long the answer may be (200 to 8000, 2500 to start). A thinking model spends this on its thinking first: if the answer comes back empty, raise it or untick Thinking. Candles is how many bars are sent: fewer bars are quicker, more bars give the model more history.</div>'
+   +'<div class="ib"><button id="aiGo" type="button">Analyze</button><button id="aiSent" type="button">What will be sent</button><button id="aiClear" type="button">Clear</button><button id="aiSave" type="button">Save as drawing</button></div>'
+   +'<div class="note" id="aiSaveHint">Save as drawing turns what is on the overlay into your own drawings on this symbol. Nothing is saved until you press it.</div>'
    +'<div class="note" id="aiMsg"></div><div class="note" id="aiOut"></div>'
    +'<div class="note">This is the assistant\'s opinion, not advice. It never places an order and never changes your drawings.</div>';
   sec.appendChild(d);
@@ -4751,6 +4855,7 @@ setTimeout(()=>{
   if(cd){cd.value=String(A.candles);cd.onchange=function(){A.candles=clampCand(cd.value);cd.value=String(A.candles);saveA()}}
   syncProv();
   $('aiGo').onclick=analyze;
+  const sv=$('aiSave');if(sv)sv.onclick=saveAsDrawings;
   $('aiSent').onclick=showSent;
   $('aiClear').onclick=clear;
  }
@@ -4775,6 +4880,37 @@ setTimeout(()=>{
  }
  function clearPaint(){const c=ov();if(c&&g)g.clearRect(0,0,c.width,c.height)}
  function clear(){R=null;clearPaint();const o=$('aiOut');if(o)o.innerHTML='';const m=$('aiMsg');if(m)m.textContent='Cleared.'}
+
+ // out61: turn the overlay into his own drawings, only when he presses the button
+ function saveAsDrawings(){
+  if(!R){msg('Nothing to save: run an analysis first.',1);return}
+  const D2=DATA();if(!D2||!D2.t||!D2.t.length){msg('No chart data to save against.',1);return}
+  const arr=myDraws();
+  const nid=function(){return Date.now()+Math.random()};
+  const t0=D2.t[Math.max(0,Math.round(view.start))], t1=D2.t[Math.min(D2.t.length-1,Math.round(view.start+view.n))];
+  const off=(Math.abs(yMax-yMin)||0)*0.006;
+  const made=[];
+  for(const z of (R.zones||[])){
+   made.push({id:nid(),type:'rect',p:[{t:t0,p:z.from},{t:t1,p:z.to}],txt:z.label||z.kind,col:(z.kind==='support'?'#26a69a':'#ef5350'),group:'ai'});
+  }
+  if(R.invalidation!=null)made.push({id:nid(),type:'hline',p:[{t:D2.t[D2.t.length-1],p:R.invalidation}],nm:'invalid',col:'#c792ea',group:'ai'});
+  for(const tg of (R.targets||[]))made.push({id:nid(),type:'hline',p:[{t:D2.t[D2.t.length-1],p:tg.price}],nm:tg.label||'target',col:'#4aa3ff',group:'ai'});
+  for(const pp of (R.points||[])){
+   const i=idxOf(pp.t);if(i<0)continue;
+   const a=D2.t[Math.max(0,i-2)],b=D2.t[Math.min(D2.t.length-1,i+2)];
+   made.push({id:nid(),type:'rect',p:[{t:a,p:pp.price-off},{t:b,p:pp.price+off}],txt:pp.label||'',tsz:9,col:'#f0b429',group:'ai'});
+  }
+  if(!made.length){msg('Nothing could be saved from this analysis.',1);return}
+  const skipped=(R.dropped||0);
+  for(const d of made)arr.push(d);
+  selId=null;
+  try{save()}catch(e){}
+  try{renderDSel()}catch(e){}
+  try{renderTree()}catch(e){}
+  try{draw()}catch(e){}
+  clear();
+  msg('Saved '+made.length+' drawing'+(made.length>1?'s':'')+' for '+symKey()+(skipped?('; '+skipped+' item'+(skipped>1?'s':'')+' had been skipped by the validator before saving'):'')+'. They are in Drawings and can be selected, edited or deleted like your own.',0);
+ }
  window.BXAI_CLEAR=clear;
 
  // ---------- painting ----------
@@ -4806,16 +4942,37 @@ setTimeout(()=>{
    g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=1;g.stroke();
    g.fillStyle='#ffe1a0';g.font='11px system-ui';g.fillText(p.label+' '+fmtP(p.price),x+6,y-6);
   }
+  // out60: the invalidation as a dashed line, only while it is on screen
+  if(R.invalidation!=null){
+   const y=yOf(R.invalidation);
+   if(isFinite(y)&&y>=0&&y<=sz.h){
+    g.strokeStyle='rgba(199,146,234,.9)';g.lineWidth=1.4;g.setLineDash([2,4]);
+    g.beginPath();g.moveTo(xa,y);g.lineTo(xb,y);g.stroke();g.setLineDash([]);
+    g.fillStyle='#e0c8ff';g.font='11px system-ui';
+    g.fillText('invalid '+fmtP(R.invalidation),xa+4,y-4);
+   }
+  }
+  // out60: targets as thin lines in a third colour
+  for(const t of (R.targets||[])){
+   const y=yOf(t.price);if(!isFinite(y)||y<0||y>sz.h)continue;
+   g.fillStyle='rgba(74,163,255,.10)';g.fillRect(xa,y-2,Math.max(0,xb-xa),4);
+   g.strokeStyle='rgba(74,163,255,.9)';g.lineWidth=1;g.setLineDash([7,4]);
+   g.beginPath();g.moveTo(xa,y);g.lineTo(xb,y);g.stroke();g.setLineDash([]);
+   g.fillStyle='#9fc6ff';g.font='11px system-ui';
+   g.fillText((t.label||'target')+' '+fmtP(t.price),Math.max(xa+4,xb-104),y-4);
+  }
   // the summary box
   const lines=wrapTxt(R.summary,46);
   const head=(R.trend==='up'?'trend up':R.trend==='down'?'trend down':'sideways')+'  ·  '+(R.style||A.style).toUpperCase()+'  ·  confidence '+R.confidence;
-  const bw=Math.min(sz.w-16,340), bh=18+lines.length*14+ (R.invalidation!=null?14:0);
+  const bw=Math.min(sz.w-16,340), bh=18+lines.length*14+ (R.invalidation!=null?14:0)+ ((R.targets&&R.targets.length)?14:0);
   g.fillStyle='rgba(15,18,24,.86)';g.strokeStyle='rgba(74,163,255,.5)';g.lineWidth=1;
   g.fillRect(8,8,bw,bh);g.strokeRect(8,8,bw,bh);
   g.fillStyle='#9fc6ff';g.font='11px system-ui';g.fillText(head,14,24);
   g.fillStyle='#dbe2ee';
   lines.forEach(function(t,i){g.fillText(t,14,40+i*14)});
-  if(R.invalidation!=null)g.fillText('invalid below/above '+fmtP(R.invalidation),14,40+lines.length*14);
+  let yTxt=40+lines.length*14;
+  if(R.invalidation!=null){g.fillText('invalid below/above '+fmtP(R.invalidation),14,yTxt);yTxt+=14}
+  if(R.targets&&R.targets.length)g.fillText('targets '+R.targets.map(function(t){return (t.label||'')+' '+fmtP(t.price)}).join(', '),14,yTxt);
  }
  function fmtP(v){const a=Math.abs(v);if(a>=1000)return v.toFixed(0);if(a>=1)return v.toFixed(2);return v.toFixed(5)}
  function idxOf(t){const D=DATA();if(!D)return -1;const tl=D.t;let best=-1,bd=Infinity;
@@ -4872,6 +5029,7 @@ setTimeout(()=>{
   const hard=setTimeout(function(){try{ctl.abort()}catch(e){}},hardMs);
   if(out)out.innerHTML='';
   const body={provider:A.provider,style:A.style,model:A.model,maxTokens:clampTok(A.maxTokens),symbol:(DATA()&&DATA().label)||'chart',tf:(DATA()&&DATA().tf)||'',candles:cs};
+  const snapReq={sym:(DATA()&&DATA().bx)||'',tf:(DATA()&&DATA().tf)||'',n:(DATA()&&DATA().t&&DATA().t.length)||0};
   if(A.provider==='nvidia')body.thinking=!!A.thinking;
   let last=null;
   for(let attempt=0;attempt<3;attempt++){
@@ -4889,13 +5047,28 @@ setTimeout(()=>{
   clearInterval(wt);
   busy=false;if(b)b.disabled=false;
   if(!last||!last.ok){msg((last&&last.error)||'The Worker did not answer.',1);return}
+  const nowD=DATA();
+  if(!nowD||(nowD.bx||'')!==snapReq.sym||(nowD.tf||'')!==snapReq.tf||((nowD.t&&nowD.t.length)||0)!==snapReq.n){
+   clearTimeout(hard);clearInterval(wt);busy=false;const bb=$('aiGo');if(bb)bb.disabled=false;
+   msg('The chart changed while the model was answering ('+(snapReq.sym||'?')+' '+snapReq.tf+' with '+snapReq.n+' candles became '+((nowD&&nowD.bx)||'?')+' '+((nowD&&nowD.tf)||'')+' with '+((nowD&&nowD.t&&nowD.t.length)||0)+' candles). Nothing was drawn. Press Analyze again.',1);
+   return}
   const got=parse(last.content);
   if(!got.ok){
-   msg('The model answered'+(last.fromReasoning?' only in its reasoning field':'')+', but not in the shape we can draw: '+got.why+'. Nothing was drawn.',1);
-   if(out)out.innerHTML=(last.raw?'<b>What the model actually wrote (first 600 characters):</b><pre style="white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;line-height:1.35;opacity:.9;margin:6px 0 0">'+esc(last.raw)+'</pre>':'');
+   const cut=(last.finish==='length');
+   const used=(last.usage&&last.usage.completion_tokens!=null)?String(last.usage.completion_tokens):'';
+   msg(cut?('The answer was cut because it hit the Max tokens limit ('+(last.maxTokens?last.maxTokens+' tokens':'the limit')+(used?(', '+used+' used'):'')+'). Raise Max tokens and try again.')
+          :('The model answered'+(last.fromReasoning?' only in its reasoning field':'')+', but not in the shape we can draw: '+got.why+'. Nothing was drawn.'),1);
+   if(out){
+    const pre='<pre style="white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;line-height:1.35;opacity:.9;margin:6px 0 0">';
+    let hh='';
+    if(last.raw)hh+='<b>First 600 characters of the answer:</b>'+pre+esc(last.raw)+'</pre>';
+    if(last.rawTail)hh+='<b>Last 300 characters of the answer:</b>'+pre+esc(last.rawTail)+'</pre>';
+    if(last.finish||last.usage)hh+='<div class="note" style="opacity:.75;margin-top:4px">finish='+esc(String(last.finish||'?'))+(used?(' · completion tokens '+esc(used)):'')+'</div>';
+    out.innerHTML=hh;
+   }
    return}
-  R=got.value;R.style=last.style||A.style;R.model=last.model||A.model;
-  msg('Done. '+R.zones.length+' zones, '+R.points.length+' points'+(got.dropped?' ('+got.dropped+' items skipped: outside the price range or bad shape)':'')+'.'+(last.fromReasoning?' Taken from the model reasoning field, the answer text was empty.':'')+(last.thinkingDropped?' The model does not accept the thinking switch, so it was sent without it.':'')+(last.formatUsed&&last.formatUsed!=='json_schema'?' The provider would not take the JSON schema, so it was asked with '+(last.formatUsed==='json_object'?'json_object':'no response format')+'.':''));
+  R=got.value;R.style=last.style||A.style;R.model=last.model||A.model;R.dropped=got.dropped||0;
+  msg('Done. '+R.zones.length+' zones, '+R.points.length+' points'+(R.targets&&R.targets.length?(', '+R.targets.length+' targets'):'')+(got.dropped?' ('+got.dropped+' item'+(got.dropped>1?'s':'')+' skipped: '+(got.detail||'outside the price range or bad shape')+')':'')+'.'+(last.fromReasoning?' Taken from the model reasoning field, the answer text was empty.':'')+(last.thinkingDropped?' The model does not accept the thinking switch, so it was sent without it.':'')+(last.formatUsed&&last.formatUsed!=='json_schema'?' The provider would not take the JSON schema, so it was asked with '+(last.formatUsed==='json_object'?'json_object':'no response format')+'.':''));
   if(out)out.innerHTML='<b>'+(R.trend==='up'?'Trend up':R.trend==='down'?'Trend down':'Sideways')+'</b> · confidence '+R.confidence+'<br>'+esc(R.summary);
   try{paint()}catch(e){}
  }
@@ -4903,13 +5076,39 @@ setTimeout(()=>{
 
  // ---------- strict validation: the model's text is data, never instructions ----------
  function parse(txt){
-  let s=String(txt||'').trim();
-  s=s.replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
-  const a=s.indexOf('{'),b=s.lastIndexOf('}');
-  if(a<0||b<=a)return{ok:false,why:'no JSON object in the answer'};
-  let j=null;try{j=JSON.parse(s.slice(a,b+1))}catch(e){return{ok:false,why:'the JSON did not parse'}}
+  const raw=String(txt||'').trim();
+  const cut=s=>{const a=s.indexOf('{'),b=s.lastIndexOf('}');return (a>=0&&b>a)?s.slice(a,b+1):''};
+  const noTrail=s=>s.replace(/,(\s*[}\]])/g,'$1');
+  const noBom=s=>s.replace(/^\uFEFF/,'').replace(/[\u200B-\u200D\u2060\uFEFF]/g,'');
+  const noFence=s=>s.replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
+  const tries=[];
+  const push=v=>{if(v&&tries.indexOf(v)<0)tries.push(v)};
+  push(raw);
+  push(cut(raw));
+  push(noTrail(raw));
+  push(noTrail(cut(raw)));
+  const b2=noBom(raw);
+  push(b2);push(cut(b2));push(noTrail(b2));push(noTrail(cut(b2)));
+  const f2=noFence(b2);
+  push(f2);push(cut(f2));push(noTrail(f2));push(noTrail(cut(f2)));
+  if(!raw)return{ok:false,why:'the answer was empty'};
+  if(!tries.some(t=>t.indexOf('{')>=0))return{ok:false,why:'no JSON object in the answer'};
+  let j=null,ok=false;
+  for(let i=0;i<tries.length;i++){try{j=JSON.parse(tries[i]);ok=true;break}catch(e){}}
+  if(!ok)return{ok:false,why:'the JSON did not parse'};
   if(!j||typeof j!=='object')return{ok:false,why:'not an object'};
-  const D=DATA();if(!D)return{ok:false,why:'no chart data'};
+  const D=DATA();
+  if(!D||!Array.isArray(D.t)||!D.t.length)return{ok:false,why:'the chart had no data when the answer arrived, so nothing could be checked. Press Analyze again'};
+  const snapIdx=function(t){
+   const n=D.t.length;if(!n)return -1;
+   let lo=0,hi=n-1;
+   while(lo<hi){const mid=(lo+hi)>>1;if(D.t[mid]<t)lo=mid+1;else hi=mid}
+   let best=lo;
+   if(lo>0&&Math.abs(D.t[lo-1]-t)<Math.abs(D.t[lo]-t))best=lo-1;
+   const iv=(D.ivMs&&D.ivMs>0)?D.ivMs:0;
+   if(!iv)return D.t[best]===t?best:-1;
+   return Math.abs(D.t[best]-t)<=iv/2?best:-1;
+  };
   let lo=Infinity,hi=-Infinity;for(let i=0;i<D.t.length;i++){if(D.l[i]<lo)lo=D.l[i];if(D.h[i]>hi)hi=D.h[i]}
   const pad=(hi-lo)*0.5+Math.abs(hi)*0.001;
   const inRange=v=>Number.isFinite(v)&&v>=lo-pad&&v<=hi+pad;
@@ -4918,10 +5117,11 @@ setTimeout(()=>{
   const conf=['low','medium','high'].indexOf(String(j.confidence||'').toLowerCase())>=0?String(j.confidence).toLowerCase():'low';
   const summary=String(j.summary||'').slice(0,400);
   const zones=[];
+  let zoneOut=0,zoneFirst=null,pointNoSnap=0,pointFirst=null;
   if(Array.isArray(j.zones))for(const z of j.zones.slice(0,12)){
    if(!z||typeof z!=='object'){dropped++;continue}
    const k=String(z.kind||'').toLowerCase();if(k!=='support'&&k!=='resistance'){dropped++;continue}
-   let f=+z.from,t=+z.to;if(!inRange(f)||!inRange(t)){dropped++;continue}
+   let f=+z.from,t=+z.to;if(!inRange(f)||!inRange(t)){dropped++;zoneOut++;if(zoneFirst===null)zoneFirst=(inRange(f)?t:f);continue}
    if(f>t){const x=f;f=t;t=x}
    zones.push({kind:k,from:f,to:t,label:String(z.label||'').slice(0,40)});
    if(zones.length>=6)break;
@@ -4931,13 +5131,25 @@ setTimeout(()=>{
    if(!p||typeof p!=='object'){dropped++;continue}
    const t=+p.t,pr=+p.price;
    if(!Number.isFinite(t)||!inRange(pr)){dropped++;continue}
-   const i=idxOf(t);if(i<0){dropped++;continue}
+   const i=snapIdx(t);if(i<0){dropped++;pointNoSnap++;if(pointFirst===null)pointFirst=t;continue}
    points.push({t:D.t[i],price:pr,label:String(p.label||'').slice(0,40)});
    if(points.length>=8)break;
   }
+  const targets=[];
+  if(Array.isArray(j.targets))for(const t of j.targets.slice(0,6)){
+   if(!t||typeof t!=='object'){dropped++;continue}
+   const pr=+t.price;if(!inRange(pr)){dropped++;continue}
+   targets.push({price:pr,label:String(t.label||'').slice(0,40)});
+   if(targets.length>=3)break;
+  }
   let inv=null;if(j.invalidation!=null){const v=+j.invalidation;if(inRange(v))inv=v}
-  if(!zones.length&&!points.length)return{ok:false,why:'no usable zones or points'};
-  return{ok:true,dropped:dropped,value:{trend:trend,summary:summary,zones:zones,points:points,invalidation:inv,confidence:conf}};
+  const rng=fmtP(lo)+' to '+fmtP(hi);
+  const bits=[];
+  if(zoneOut)bits.push(zoneOut+' zone'+(zoneOut>1?'s':'')+' outside the price range '+rng+(zoneFirst!=null?(' (first '+fmtP(zoneFirst)+')'):''));
+  if(pointNoSnap)bits.push(pointNoSnap+' point'+(pointNoSnap>1?'s':'')+' did not land on a candle'+(pointFirst!=null?(' (first t='+Math.round(pointFirst)+')'):''));
+  const detail=bits.join('; ');
+  if(!zones.length&&!points.length)return{ok:false,why:'no usable zones or points'+(detail?(' ('+detail+')'):''),detail:detail};
+  return{ok:true,dropped:dropped,detail:detail,value:{trend:trend,summary:summary,zones:zones,points:points,targets:targets,invalidation:inv,confidence:conf}};
  }
 
  // a symbol change or a new chart drops the old opinion
@@ -4949,7 +5161,7 @@ setTimeout(()=>{
 
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
  setTimeout(function(){try{build()}catch(e){}},1200);
- window.BXAI={state:function(){return{provider:A.provider,style:A.style,model:A.model,maxTokens:A.maxTokens,thinking:!!A.thinking,candles:clampCand(A.candles),result:R}},setStyle:function(s){A.style=s;saveA();const el=$('aiStyle');if(el)el.value=s},
+ window.BXAI={save:saveAsDrawings,state:function(){return{provider:A.provider,style:A.style,model:A.model,maxTokens:A.maxTokens,thinking:!!A.thinking,candles:clampCand(A.candles),result:R}},setStyle:function(s){A.style=s;saveA();const el=$('aiStyle');if(el)el.value=s},
   setModel:function(m){A.model=m;saveA();const el=$('aiModel');if(el)el.value=m},analyze:analyze,parse:parse,clear:clear,showSent:showSent,paint:paint};
 })();
 </script>

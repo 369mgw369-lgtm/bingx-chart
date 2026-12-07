@@ -336,6 +336,7 @@ body.wls-off #wls{display:none}
    <select id="ctype" title="Chart type. Heikin Ashi, Line, Area and Bars only change how the chart looks. Indicators, drawings, alerts and orders always use real prices."><option value="candles">Candles</option><option value="ha">Heikin Ashi</option><option value="bars">Bars (OHLC)</option><option value="line">Line</option><option value="area">Area</option></select>
    <button id="tSK" class="on" type="button" title="Show or hide the SK v5 system">SK v5</button>
    <button id="tTPSL" class="on" type="button" title="SK plan: show or hide the TP boxes, the WCL boxes and the stop line (L). Order stop-loss and take-profit lines are not affected.">TP/SL</button>
+   <button id="tOL" class="on" type="button" title="Order stop-loss and take-profit lines on the chart: show or hide (O). Display only: no order is placed, moved, changed or cancelled, and the order ticket and positions panel always show the real numbers.">Order SL/TP</button>
    <button id="tGN" class="on" type="button" title="Show or hide the Gann Square of 9">Gann SQ9</button>
    <button id="zi" type="button" title="Zoom in (+)">+</button>
    <button id="zo" type="button" title="Zoom out (-)">-</button>
@@ -378,6 +379,7 @@ body.wls-off #wls{display:none}
    <tr><td><kbd>?</kbd></td><td>Show or hide this list</td></tr>
    <tr><td><kbd>P</kbd></td><td>Panels drawer</td></tr>
    <tr><td><kbd>L</kbd></td><td>SK plan: show or hide the TP and WCL boxes and the stop line (your order stop-loss and take-profit lines are not affected)</td></tr>
+   <tr><td><kbd>O</kbd></td><td>Order stop-loss and take-profit lines on the chart: show or hide (display only, no order is changed)</td></tr>
    <tr><td><kbd>U</kbd></td><td>Hide / show the top toolbar</td></tr>
    <tr><td><kbd>+</kbd><span>/</span><kbd>-</kbd></td><td>Zoom in / out</td></tr>
    <tr><td><kbd>0</kbd></td><td>Reset view</td></tr>
@@ -825,7 +827,7 @@ function runGann(D,S,keys){
 }
 // ===== settings schema =====
 const SCH={
-G:[['limit','Bars to load (max 1440)','n',1440],['oldOn','Load older candles when you drag to the left edge','b',true],['proxy','Proxy prefix (empty = auto)','s',''],['future','Empty bars to the right','n',60],['xhColor','Crosshair colour','c','#9aa5b8'],['lastLine','Current price line (follows the last price)','b',true],['xhSnap','Crosshair snaps to candle (off = exactly under the mouse)','b',false],['xhStyle','Crosshair line style','sel','Dashed',['Solid','Dashed','Dotted']],['autoOn','Auto-refresh','b',true],['autoSec','Full reload every (seconds, min 5)','n',60],['liveOn','Live price (poll last 2 candles)','b',true],['liveSec','Live poll every (seconds, 1-60)','n',2],['alertHidSec','Alert check while tab is hidden (seconds)','n',20],['magMode','Magnet strength (Weak snaps only when you are near a level)','sel','Weak',['Weak','Strong']],['magPx','Magnet distance in pixels (Weak only)','n',6]],
+G:[['limit','Bars to load (max 1440)','n',1440],['oldOn','Load older candles when you drag to the left edge','b',true],['proxy','Proxy prefix (empty = auto)','s',''],['future','Empty bars to the right','n',60],['xhColor','Crosshair colour','c','#9aa5b8'],['lastLine','Current price line (follows the last price)','b',true],['xhSnap','Crosshair snaps to candle (off = exactly under the mouse)','b',false],['xhStyle','Crosshair line style','sel','Dashed',['Solid','Dashed','Dotted']],['autoOn','Auto-refresh','b',true],['autoSec','Full reload every (seconds, min 5)','n',60],['liveOn','Live price (poll last 2 candles)','b',true],['liveSec','Live poll every (seconds, 1-60)','n',2],['alertHidSec','Alert check while tab is hidden (seconds)','n',20],['hideOrdLines','Hide the order stop-loss and take-profit lines on the chart (display only, no order is changed)','b',false],['magMode','Magnet strength (Weak snaps only when you are near a level)','sel','Weak',['Weak','Strong']],['magPx','Magnet distance in pixels (Weak only)','n',6]],
 V:[['scaleAuto','Price scale auto','b',true],['logScale','Logarithmic price scale','b',false],['showGrid','Grid','b',true],['upCol','Candle up colour','c','#26a69a'],['dnCol','Candle down colour','c','#ef5350'],['bgCol','Chart background','c','#0f1218']],
 S:[['pivLen','Pivot bars each side','n',5],['useClose','Break by candle close (off = wick)','b',true],['minB','Min B retrace','n',0.382],['zLo','Entry zone from','n',0.5],['zHi','Entry zone to','n',0.667],['cLo','C zone from (extension)','n',1.618],['cHi','C zone to (extension)','n',2.0],['stopRef','Stop at (plan ends when a candle closes beyond 0)','sel','0',['0','B']],['v1Mode','Use v1 invalidation','b',false],['use559','Add 0.559 to entry levels','b',true],['clearMode','Invalidate only when 0 is clearly exceeded','b',true],['clearAtr','Clearly = beyond 0 by ATR x','n',0.25],['inv20','Invalidate if price exceeds 2.0 extension','b',true],['postC','After C: 0-to-C correction (v2)','b',false],['chainOn','v4: TP/WCL chain','b',true],['maxTP','v4: max TP boxes','n',5],['tpPrefix','v4: target box name','s','TP'],['wclPrefix','v4: pullback box name','s','WCL '],['tpRatLo','v4: next TP from','n',1.618],['tpRatHi','v4: next TP to','n',2.0],['wclEnds','v4: close beyond WCL ends sequence','b',true],['oppOn','v5: opposite sequence can start during active chain','b',true],['atrLen','ATR length','n',14],['atrMult','ATR buffer multiplier','n',0.25],['showBuy','Show buy sequences','b',true],['showSell','Show sell sequences','b',true],['showFibs','Show all fib lines','b',true],['showTPSL','Show the TP and SL lines on the chart (L): TP boxes, WCL boxes, stop line. Order SL/TP lines are not affected','b',true]],
 N:[['gTable','','hidden',"AAPL,230.00,up\nXAUUSD,2650.00,up\nTSLA,240.00,down\nBTCUSDT,90000,down,0.01,0.001"],
@@ -2214,6 +2216,7 @@ function savePer0(s,q,l){const p=T.per[s]||(T.per[s]={});p[amtKey()]=q;p.lev=l;t
 E('tqGo').onclick=qReview;paintMode();
 function ask(rows,btn,cls,onOk,onNo){modal(rows,btn,cls,T.env,async()=>{try{await onOk()}finally{dragV=null;draw()}});const no=E('tcNo'),o=no.onclick;no.onclick=()=>{o();dragV=null;if(onNo)onNo();draw()}}
 // ---- lines ----
+const ORDHIDE={op:1,as:1,at:1,pps:1,ppt:1,pl:1};
 function buildLines(){const L=[];if(!D||R.on)return L;const sym=curSym();
  if(Q){const side=qSide(),col=side==='BUY'?'#1f9d62':side==='SELL'?'#d6453d':'#8a94a8';
   if(+Q.price>0)L.push({key:'q:e',px:+Q.price,label:side?(side+' '+(Q.type==='LIMIT'?'LIMIT':'STOP')):'ENTRY ?',col,drag:1,k:'qe'});
@@ -2241,6 +2244,7 @@ function buildLines(){const L=[];if(!D||R.on)return L;const sym=curSym();
    li.pnl=v=>'TP'+(i+1)+' '+(t.pct||'0')+'%  '+pnlTxt(pnlEst(v,ptot*(+t.pct||0)/100,ppos));li.label=li.pnl(li.px);L.push(li)}})}
  if(dragV)L.forEach(l=>{if(l.key===dragV.key)l.px=dragV.price});
  L.forEach(l=>{if(l.pnl)l.label=l.pnl(l.px)});
+ if(ST.cfg&&ST.cfg.hideOrdLines===true)return L.filter(l=>!ORDHIDE[l.k]);
  return L}
 CT.draw=function(plotW,plotH){hits=[];plusR=null;if(!D||R.on)return;
  ctx.save();ctx.font='11px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';
@@ -4893,6 +4897,52 @@ setTimeout(()=>{
  setTimeout(function(){try{build()}catch(e){}},1200);
  window.BXAI={state:function(){return{style:A.style,model:A.model,result:R}},setStyle:function(s){A.style=s;saveA();const el=$('aiStyle');if(el)el.value=s},
   setModel:function(m){A.model=m;saveA();const el=$('aiModel');if(el)el.value=m},analyze:analyze,parse:parse,clear:clear,showSent:showSent,paint:paint};
+})();
+</script>
+<script>
+/* ===== out54: show / hide the ORDER stop-loss and take-profit lines (button + O) =====
+   Display only. This only stops those lines from being drawn and from being hit-tested, so an
+   invisible stop can not be dragged by accident. No order is placed, moved, changed or cancelled
+   here, and the order ticket and the positions panel keep showing the real numbers. */
+(function(){
+ function $(i){return document.getElementById(i)}
+ function typingIn(e){const t=e.target;if(!t||t===document||t===document.body||t===window)return false;
+  const tag=(t.tagName||'').toUpperCase();if(tag=='INPUT'||tag=='TEXTAREA'||tag=='SELECT')return true;
+  if(t.isContentEditable===true)return true;return !!(t.closest&&t.closest('[contenteditable="true"]'))}
+ const K='hideOrdLines';
+ function off(){try{return ST.cfg[K]===true}catch(e){return false}}
+ let badge=null;
+ function mkBadge(){
+  if(badge&&badge.isConnected)return badge;
+  const wrap=$('wrap');if(!wrap)return null;
+  badge=document.createElement('div');badge.id='olbadge';
+  badge.style.cssText='position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:7;pointer-events:none;'
+   +'background:rgba(198,60,52,.94);color:#fff;font:600 11px/1 system-ui;padding:6px 10px;border-radius:11px;'
+   +'box-shadow:0 2px 8px rgba(0,0,0,.4);white-space:nowrap;display:none';
+  badge.textContent='Order SL/TP lines hidden - press O to show';
+  wrap.appendChild(badge);return badge;
+ }
+ function paint(){
+  const b=$('tOL');
+  if(b){b.classList.toggle('on',!off());b.title='Order stop-loss and take-profit lines on the chart: '+(off()?'hidden':'shown')+' (O). Display only: no order is placed, moved, changed or cancelled, and the order ticket and positions panel always show the real numbers.'}
+  const g=mkBadge();if(g)g.style.display=off()?'':'none';
+ }
+ function set(v,quiet){
+  try{ST.cfg[K]=!!v;save()}catch(e){}
+  paint();
+  try{if(window.recompute)recompute();else draw()}catch(e){}
+  if(!quiet){try{toast(off()?'Order SL/TP lines hidden (orders are unchanged)':'Order SL/TP lines shown',1)}catch(e){}}
+ }
+ const b=$('tOL');if(b)b.onclick=function(){set(!off())};
+ setTimeout(paint,900);setTimeout(paint,2000);
+ document.addEventListener('keydown',function(e){
+  if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
+  if((e.key||'').toLowerCase()!=='o'||e.shiftKey)return;
+  if(typingIn(e))return;
+  e.preventDefault();set(!off());
+ },false);
+ window.addEventListener('resize',function(){try{paint()}catch(e){}});
+ window.BXORD={hidden:off,set:set,toggle:function(){set(!off())},key:'O'};
 })();
 </script>
 </body></html>

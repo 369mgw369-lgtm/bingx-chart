@@ -4890,9 +4890,12 @@ setTimeout(()=>{
   busy=false;if(b)b.disabled=false;
   if(!last||!last.ok){msg((last&&last.error)||'The Worker did not answer.',1);return}
   const got=parse(last.content);
-  if(!got.ok){msg('The model answered'+(last.fromReasoning?' only in its reasoning field':'')+', but not in the shape we can draw: '+got.why+'. Nothing was drawn.',1);return}
+  if(!got.ok){
+   msg('The model answered'+(last.fromReasoning?' only in its reasoning field':'')+', but not in the shape we can draw: '+got.why+'. Nothing was drawn.',1);
+   if(out)out.innerHTML=(last.raw?'<b>What the model actually wrote (first 600 characters):</b><pre style="white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;line-height:1.35;opacity:.9;margin:6px 0 0">'+esc(last.raw)+'</pre>':'');
+   return}
   R=got.value;R.style=last.style||A.style;R.model=last.model||A.model;
-  msg('Done. '+R.zones.length+' zones, '+R.points.length+' points'+(got.dropped?' ('+got.dropped+' items skipped: outside the price range or bad shape)':'')+'.'+(last.fromReasoning?' Taken from the model reasoning field, the answer text was empty.':'')+(last.thinkingDropped?' The model does not accept the thinking switch, so it was sent without it.':''));
+  msg('Done. '+R.zones.length+' zones, '+R.points.length+' points'+(got.dropped?' ('+got.dropped+' items skipped: outside the price range or bad shape)':'')+'.'+(last.fromReasoning?' Taken from the model reasoning field, the answer text was empty.':'')+(last.thinkingDropped?' The model does not accept the thinking switch, so it was sent without it.':'')+(last.formatUsed&&last.formatUsed!=='json_schema'?' The provider would not take the JSON schema, so it was asked with '+(last.formatUsed==='json_object'?'json_object':'no response format')+'.':''));
   if(out)out.innerHTML='<b>'+(R.trend==='up'?'Trend up':R.trend==='down'?'Trend down':'Sideways')+'</b> · confidence '+R.confidence+'<br>'+esc(R.summary);
   try{paint()}catch(e){}
  }

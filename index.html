@@ -3462,7 +3462,7 @@ window.BXTOOLS={register:o=>{if(!items.find(i=>i.id==o.id))items.push(o)},open,c
 /* ===== Backup: export / import of the page's own settings. No secrets: trading login/password, proxy address, order SL/TP plans and caches are never exported or overwritten. ===== */
 (function(){
 const INC=['bx_chart_v1','bx_scr2','bx_views_v1','bx_wl_ui','bx_picks','bx_calc_v1','bx_ui_v2','bx_dock_v1','bx_tb_hidden','bx_journal_v1','bx_jpos_v1','bx_scan_tg','bx_jx_v1','bx_sess_v1','bx_sq9_v1','bx_ell_v1','bx_hm_v1','bx_layout_v1','bx_sect_v1','bx_ai_v1'];
-const LBL={bx_ai_v1:'AI analysis style and model id',bx_sect_v1:'panel sections open or closed',bx_chart_v1:'chart, drawings, Gann table, watchlist, alerts, indicators',bx_sq9_v1:'Square of 9 settings',bx_ell_v1:'Elliott Wave points and settings',bx_hm_v1:'Harmonic pattern settings',bx_scr2:'screener',bx_views_v1:'view templates',bx_wl_ui:'watchlist display',bx_picks:'symbol picks',bx_calc_v1:'calculator',bx_ui_v2:'panels layout',bx_dock_v1:'panel dock',bx_tb_hidden:'toolbar state',bx_journal_v1:'journal',bx_jpos_v1:'journal positions',bx_scan_tg:'Telegram scan settings',bx_jx_v1:'journal R and fee tags',bx_sess_v1:'session overlay settings',bx_layout_v1:'panel rail and full screen'};
+const LBL={bx_ai_v1:'AI analysis provider, style, model id, max tokens, thinking, candles',bx_sect_v1:'panel sections open or closed',bx_chart_v1:'chart, drawings, Gann table, watchlist, alerts, indicators',bx_sq9_v1:'Square of 9 settings',bx_ell_v1:'Elliott Wave points and settings',bx_hm_v1:'Harmonic pattern settings',bx_scr2:'screener',bx_views_v1:'view templates',bx_wl_ui:'watchlist display',bx_picks:'symbol picks',bx_calc_v1:'calculator',bx_ui_v2:'panels layout',bx_dock_v1:'panel dock',bx_tb_hidden:'toolbar state',bx_journal_v1:'journal',bx_jpos_v1:'journal positions',bx_scan_tg:'Telegram scan settings',bx_jx_v1:'journal R and fee tags',bx_sess_v1:'session overlay settings',bx_layout_v1:'panel rail and full screen'};
 function build(){const o={app:'bx-chart-backup',v:1,at:new Date().toISOString(),data:{}};
  for(const k of INC){let r=null;try{r=localStorage.getItem(k)}catch(e){}if(r==null)continue;
   if(k=='bx_chart_v1'){try{const j=JSON.parse(r);if(j&&j.cfg)delete j.cfg.proxy;r=JSON.stringify(j)}catch(e){}}
@@ -4684,9 +4684,20 @@ setTimeout(()=>{
  function $(i){return document.getElementById(i)}
  function DATA(){try{return (typeof D!=='undefined'&&D)?D:null}catch(e){return null}}
  const KEY='bx_ai_v1';
- const DEF={style:'smc',model:''};
- let A={style:'smc',model:''};
- try{const j=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in DEF)if(j&&typeof j[k]==='string')A[k]=j[k]}catch(e){}
+ const DEF={style:'smc',model:'',maxTokens:1400,thinking:false,candles:150};
+ const clampTok=v=>{const n=Math.round(+v);return Number.isFinite(n)?Math.min(8000,Math.max(200,n)):1400};
+ const clampCand=v=>{const n=Math.round(+v);return (n===150||n===300||n===400)?n:150};
+ const MODELDEF={nvidia:'',gemini:'gemini-3.8-flash'};
+ const PROV={nvidia:{label:'NVIDIA NIM',secret:'NVIDIA_API_KEY',keyFrom:'build.nvidia.com'},gemini:{label:'Gemini',secret:'GEMINI_API_KEY',keyFrom:'aistudio.google.com/apikey'}};
+ let A={style:'smc',provider:'nvidia',model:'',maxTokens:1400,thinking:false,candles:150};
+ try{const j=JSON.parse(localStorage.getItem(KEY)||'{}');
+  if(j&&typeof j.style==='string')A.style=j.style;
+  if(j&&typeof j.model==='string')A.model=j.model;
+  if(j&&j.maxTokens!==undefined)A.maxTokens=clampTok(j.maxTokens);
+  if(j&&typeof j.thinking==='boolean')A.thinking=j.thinking;
+  if(j&&j.candles!==undefined)A.candles=clampCand(j.candles);
+  if(j&&(j.provider==='nvidia'||j.provider==='gemini'))A.provider=j.provider;
+ }catch(e){}
  const saveA=()=>{try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}};
  let R=null;              // validated result currently drawn
  let busy=false, retryTimer=null;
@@ -4697,11 +4708,16 @@ setTimeout(()=>{
   const sec=document.querySelector('#sects .sec[data-s="tools"] .secB')||document.querySelector('#drawer .dgrp[data-g="tools"]')||$('drawer');
   if(!sec)return;
   const d=document.createElement('details');d.id='aiD';d.open=true;
-  d.innerHTML='<summary>AI analysis (NVIDIA NIM)</summary>'
-   +'<div class="note">Reads the candles on this chart and draws a short opinion on it. The key stays in your Cloudflare Worker (secret NVIDIA_API_KEY); the page never holds it.</div>'
+  d.innerHTML='<summary>AI analysis (NVIDIA NIM or Gemini)</summary>'
+   +'<div class="note">Reads the candles on this chart and draws a short opinion on it. The key stays in your Cloudflare Worker (secret <span id="aiKeyName">NVIDIA_API_KEY</span>); the page never holds it.</div>'
+   +'<div class="ib"><label for="aiProv">Provider</label> <select id="aiProv"><option value="nvidia">NVIDIA NIM</option><option value="gemini">Gemini</option></select></div>'
+   +'<div class="note" id="aiProvHint">NVIDIA NIM: the model id comes from build.nvidia.com. Thinking and Max tokens apply to NVIDIA only.</div>'
    +'<div class="ib"><label for="aiStyle">Style</label> <select id="aiStyle"><option value="smc">SMC (structure, order blocks, liquidity)</option><option value="elliott">Elliott Wave</option></select></div>'
    +'<div class="ib"><label for="aiModel">Model</label> <input id="aiModel" type="text" spellcheck="false" placeholder="paste the exact model id from build.nvidia.com"></div>'
    +'<div class="note" id="aiModelHint">Paste the model id exactly as build.nvidia.com shows it. A wrong id comes back as 404 and is shown as is.</div>'
+   +'<div class="ib"><label for="aiMax">Max tokens</label> <input id="aiMax" type="number" min="200" max="8000" step="100" style="width:96px;flex:0 0 auto"> <label for="aiThink" style="margin-left:10px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><input id="aiThink" type="checkbox" style="width:auto;flex:0 0 auto"> Thinking</label></div>'
+   +'<div class="ib"><label for="aiCand">Candles</label> <select id="aiCand"><option value="150">150</option><option value="300">300</option><option value="400">400</option></select></div>'
+   +'<div class="note" id="aiMaxHint">Max tokens is how long the answer may be (200 to 8000). A thinking model spends this on its thinking first: if the answer comes back empty, raise it or untick Thinking. Candles is how many bars are sent: fewer bars are quicker, more bars give the model more history.</div>'
    +'<div class="ib"><button id="aiGo" type="button">Analyze</button><button id="aiSent" type="button">What will be sent</button><button id="aiClear" type="button">Clear</button></div>'
    +'<div class="note" id="aiMsg"></div><div class="note" id="aiOut"></div>'
    +'<div class="note">This is the assistant\'s opinion, not advice. It never places an order and never changes your drawings.</div>';
@@ -4709,6 +4725,31 @@ setTimeout(()=>{
   const s=$('aiStyle'),m=$('aiModel');
   if(s){s.value=A.style;s.onchange=function(){A.style=s.value;saveA()}}
   if(m){m.value=A.model;m.onchange=function(){A.model=m.value.trim();saveA()};m.oninput=function(){A.model=m.value.trim()}}
+  const mx=$('aiMax'),th=$('aiThink');
+  if(mx){mx.value=A.maxTokens;
+   mx.oninput=function(){const n=Math.round(+mx.value);if(Number.isFinite(n)&&n>=200&&n<=8000){A.maxTokens=n;saveA()}};
+   mx.onchange=function(){A.maxTokens=clampTok(mx.value);mx.value=A.maxTokens;saveA()};
+   mx.onblur=mx.onchange}
+  if(th){th.checked=!!A.thinking;th.onchange=function(){A.thinking=!!th.checked;saveA()}}
+  const pv=$('aiProv');
+  const syncProv=function(){
+   const p=PROV[A.provider]||PROV.nvidia;
+   const kn=$('aiKeyName');if(kn)kn.textContent=p.secret;
+   const ph=$('aiProvHint');if(ph)ph.textContent=p.label+': the model id comes from '+p.keyFrom+'.'+(A.provider==='nvidia'?' Thinking applies to NVIDIA only.':' Thinking is NVIDIA only, so it is not sent to Gemini.');
+   const isN=A.provider==='nvidia';
+   const mx2=$('aiMax'),th2=$('aiThink');
+   if(th2){th2.disabled=!isN;th2.title=isN?'':'NVIDIA only'}
+   if(pv)pv.value=A.provider;
+  };
+  if(pv){pv.value=A.provider;pv.onchange=function(){
+   const prev=A.provider,prevDef=MODELDEF[prev]||'';
+   A.provider=(pv.value==='gemini')?'gemini':'nvidia';
+   if(!String(A.model||'').trim()||String(A.model||'').trim()===prevDef){A.model=MODELDEF[A.provider]||'';if(m)m.value=A.model}
+   syncProv();saveA();
+  }}
+  const cd=$('aiCand');
+  if(cd){cd.value=String(A.candles);cd.onchange=function(){A.candles=clampCand(cd.value);cd.value=String(A.candles);saveA()}}
+  syncProv();
   $('aiGo').onclick=analyze;
   $('aiSent').onclick=showSent;
   $('aiClear').onclick=clear;
@@ -4804,12 +4845,12 @@ setTimeout(()=>{
   return out;
  }
  function showSent(){
-  const cs=candles(300),o=$('aiOut');
+  const cs=candles(clampCand(A.candles)),o=$('aiOut');
   if(!o)return;
   if(!cs){o.textContent='No candles on the chart yet.';return}
   const D=DATA();
   o.innerHTML='<b>What is sent:</b> '+cs.length+' candles of '+(D.label||'this chart')+' '+(D.tf||'')+' (time, open, high, low, close), '
-   +'the symbol name, the timeframe, the style ('+A.style+') and the model id.<br><b>Not sent:</b> your positions, orders, journal, trade password, drawings, watchlist, alerts or any other settings.'
+   +'the symbol name, the timeframe, the style ('+A.style+'), the provider ('+(PROV[A.provider]||PROV.nvidia).label+') and the model id.<br><b>Not sent:</b> your positions, orders, journal, trade password, drawings, watchlist, alerts or any other settings.'
    +'<br><span style="opacity:.75">'+(cs.length?'From '+new Date(cs[0].t).toLocaleString()+' to '+new Date(cs[cs.length-1].t).toLocaleString():'')+'</span>';
  }
  function msg(t,bad){const m=$('aiMsg');if(!m)return;m.textContent=t||'';m.style.color=bad?'#ff9c9c':''}
@@ -4820,31 +4861,38 @@ setTimeout(()=>{
   const out=$('aiOut');
   if(!A.model){msg('Paste the model id first (from build.nvidia.com).',1);return}
   if(!base){msg('Set your Cloudflare Worker address first: Settings > general / data > Proxy prefix (https://NAME.workers.dev/?url=).',1);return}
-  const cs=candles(300);
+  const cs=candles(clampCand(A.candles));
   if(!cs){msg('Not enough candles on the chart yet.',1);return}
   busy=true;const b=$('aiGo');if(b)b.disabled=true;
   const t0=Date.now();
   const tick=function(){msg('Asking NVIDIA ('+A.model+') ... '+Math.round((Date.now()-t0)/1000)+'s');};
   tick();const wt=setInterval(tick,1000);
+  const ctl=new AbortController();
+  const hardMs=(window.__bxaiHardMs||135000);
+  const hard=setTimeout(function(){try{ctl.abort()}catch(e){}},hardMs);
   if(out)out.innerHTML='';
-  const body={style:A.style,model:A.model,symbol:(DATA()&&DATA().label)||'chart',tf:(DATA()&&DATA().tf)||'',candles:cs};
+  const body={provider:A.provider,style:A.style,model:A.model,maxTokens:clampTok(A.maxTokens),symbol:(DATA()&&DATA().label)||'chart',tf:(DATA()&&DATA().tf)||'',candles:cs};
+  if(A.provider==='nvidia')body.thinking=!!A.thinking;
   let last=null;
   for(let attempt=0;attempt<3;attempt++){
    try{
-    const r=await fetch(base+'/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const r=await fetch(base+'/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctl.signal});
     last=await r.json();
-   }catch(e){last={ok:false,code:'network',error:'Could not reach your Worker: '+String((e&&e.message)||e)}}
+   }catch(e){
+    if(ctl.signal.aborted){last={ok:false,code:'page-timeout',error:'The page waited '+Math.round(hardMs/1000)+' seconds and stopped waiting: your Worker did not answer. Try a smaller model or fewer candles, and check that the latest worker.js is deployed.'};break}
+    last={ok:false,code:'network',error:'Could not reach your Worker: '+String((e&&e.message)||e)}}
    if(last&&last.ok)break;
    if(last&&last.retry&&attempt<2){msg((last.error||'Rate limited')+' Retrying in '+(attempt+1)*3+'s ...',1);await new Promise(function(res){setTimeout(res,(attempt+1)*3000)});continue}
    break;
   }
+  clearTimeout(hard);
   clearInterval(wt);
   busy=false;if(b)b.disabled=false;
   if(!last||!last.ok){msg((last&&last.error)||'The Worker did not answer.',1);return}
   const got=parse(last.content);
-  if(!got.ok){msg('The model answered, but not in the shape we can draw: '+got.why+'. Nothing was drawn.',1);return}
+  if(!got.ok){msg('The model answered'+(last.fromReasoning?' only in its reasoning field':'')+', but not in the shape we can draw: '+got.why+'. Nothing was drawn.',1);return}
   R=got.value;R.style=last.style||A.style;R.model=last.model||A.model;
-  msg('Done. '+R.zones.length+' zones, '+R.points.length+' points'+(got.dropped?' ('+got.dropped+' items skipped: outside the price range or bad shape)':'')+'.');
+  msg('Done. '+R.zones.length+' zones, '+R.points.length+' points'+(got.dropped?' ('+got.dropped+' items skipped: outside the price range or bad shape)':'')+'.'+(last.fromReasoning?' Taken from the model reasoning field, the answer text was empty.':'')+(last.thinkingDropped?' The model does not accept the thinking switch, so it was sent without it.':''));
   if(out)out.innerHTML='<b>'+(R.trend==='up'?'Trend up':R.trend==='down'?'Trend down':'Sideways')+'</b> · confidence '+R.confidence+'<br>'+esc(R.summary);
   try{paint()}catch(e){}
  }
@@ -4898,7 +4946,7 @@ setTimeout(()=>{
 
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
  setTimeout(function(){try{build()}catch(e){}},1200);
- window.BXAI={state:function(){return{style:A.style,model:A.model,result:R}},setStyle:function(s){A.style=s;saveA();const el=$('aiStyle');if(el)el.value=s},
+ window.BXAI={state:function(){return{provider:A.provider,style:A.style,model:A.model,maxTokens:A.maxTokens,thinking:!!A.thinking,candles:clampCand(A.candles),result:R}},setStyle:function(s){A.style=s;saveA();const el=$('aiStyle');if(el)el.value=s},
   setModel:function(m){A.model=m;saveA();const el=$('aiModel');if(el)el.value=m},analyze:analyze,parse:parse,clear:clear,showSent:showSent,paint:paint};
 })();
 </script>

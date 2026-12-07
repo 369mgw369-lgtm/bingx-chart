@@ -335,6 +335,7 @@ body.wls-off #wls{display:none}
   <div class="gp" data-g="chart">
    <select id="ctype" title="Chart type. Heikin Ashi, Line, Area and Bars only change how the chart looks. Indicators, drawings, alerts and orders always use real prices."><option value="candles">Candles</option><option value="ha">Heikin Ashi</option><option value="bars">Bars (OHLC)</option><option value="line">Line</option><option value="area">Area</option></select>
    <button id="tSK" class="on" type="button" title="Show or hide the SK v5 system">SK v5</button>
+   <button id="tTPSL" class="on" type="button" title="SK plan: show or hide the TP boxes, the WCL boxes and the stop line (L). Order stop-loss and take-profit lines are not affected.">TP/SL</button>
    <button id="tGN" class="on" type="button" title="Show or hide the Gann Square of 9">Gann SQ9</button>
    <button id="zi" type="button" title="Zoom in (+)">+</button>
    <button id="zo" type="button" title="Zoom out (-)">-</button>
@@ -376,6 +377,7 @@ body.wls-off #wls{display:none}
    <tr><td><kbd>Esc</kbd></td><td>Cancel the current tool and go back to the cursor, or close this list</td></tr>
    <tr><td><kbd>?</kbd></td><td>Show or hide this list</td></tr>
    <tr><td><kbd>P</kbd></td><td>Panels drawer</td></tr>
+   <tr><td><kbd>L</kbd></td><td>SK plan: show or hide the TP and WCL boxes and the stop line (your order stop-loss and take-profit lines are not affected)</td></tr>
    <tr><td><kbd>U</kbd></td><td>Hide / show the top toolbar</td></tr>
    <tr><td><kbd>+</kbd><span>/</span><kbd>-</kbd></td><td>Zoom in / out</td></tr>
    <tr><td><kbd>0</kbd></td><td>Reset view</td></tr>
@@ -630,7 +632,9 @@ function runSK(D,S){
      if(done&&S.wclEnds&&!promoted)st=0;
     }}}
  }
- return {boxes:boxes.filter(b=>!b.dead),lines:lines.filter(l=>!l.dead),labels:labels.filter(l=>!l.dead),state:st,
+ const hideTPSL=S.showTPSL===false;
+ const isTPB=b=>/^TP/.test(b.k||'')||/^WCL/.test(b.k||'');
+ return {boxes:boxes.filter(b=>!b.dead&&!(hideTPSL&&isTPB(b))),lines:lines.filter(l=>!l.dead&&!(hideTPSL&&l.k==='Stop')),labels:labels.filter(l=>!l.dead&&!(hideTPSL&&/^SL/.test(l.text||''))),state:st,
   plan:st?(function(){const sb=S.stopRef=='B'?vB:v0,sp=(lnStop?lnStop.y1:sb-dir*atrA[n-1]*S.atrMult);
     const zA=retP(v0,vA,S.zLo),zB=retP(v0,vA,S.zHi),ent=(zA+zB)/2;
     const tp=tpLoP!=null?tpLoP:null;const risk=Math.abs(ent-sp),rew=tp!=null?Math.abs(tp-ent):null;
@@ -823,7 +827,7 @@ function runGann(D,S,keys){
 const SCH={
 G:[['limit','Bars to load (max 1440)','n',1440],['oldOn','Load older candles when you drag to the left edge','b',true],['proxy','Proxy prefix (empty = auto)','s',''],['future','Empty bars to the right','n',60],['xhColor','Crosshair colour','c','#9aa5b8'],['lastLine','Current price line (follows the last price)','b',true],['xhSnap','Crosshair snaps to candle (off = exactly under the mouse)','b',false],['xhStyle','Crosshair line style','sel','Dashed',['Solid','Dashed','Dotted']],['autoOn','Auto-refresh','b',true],['autoSec','Full reload every (seconds, min 5)','n',60],['liveOn','Live price (poll last 2 candles)','b',true],['liveSec','Live poll every (seconds, 1-60)','n',2],['alertHidSec','Alert check while tab is hidden (seconds)','n',20]],
 V:[['scaleAuto','Price scale auto','b',true],['logScale','Logarithmic price scale','b',false],['showGrid','Grid','b',true],['upCol','Candle up colour','c','#26a69a'],['dnCol','Candle down colour','c','#ef5350'],['bgCol','Chart background','c','#0f1218']],
-S:[['pivLen','Pivot bars each side','n',5],['useClose','Break by candle close (off = wick)','b',true],['minB','Min B retrace','n',0.382],['zLo','Entry zone from','n',0.5],['zHi','Entry zone to','n',0.667],['cLo','C zone from (extension)','n',1.618],['cHi','C zone to (extension)','n',2.0],['stopRef','Stop at (plan ends when a candle closes beyond 0)','sel','0',['0','B']],['v1Mode','Use v1 invalidation','b',false],['use559','Add 0.559 to entry levels','b',true],['clearMode','Invalidate only when 0 is clearly exceeded','b',true],['clearAtr','Clearly = beyond 0 by ATR x','n',0.25],['inv20','Invalidate if price exceeds 2.0 extension','b',true],['postC','After C: 0-to-C correction (v2)','b',false],['chainOn','v4: TP/WCL chain','b',true],['maxTP','v4: max TP boxes','n',5],['tpPrefix','v4: target box name','s','TP'],['wclPrefix','v4: pullback box name','s','WCL '],['tpRatLo','v4: next TP from','n',1.618],['tpRatHi','v4: next TP to','n',2.0],['wclEnds','v4: close beyond WCL ends sequence','b',true],['oppOn','v5: opposite sequence can start during active chain','b',true],['atrLen','ATR length','n',14],['atrMult','ATR buffer multiplier','n',0.25],['showBuy','Show buy sequences','b',true],['showSell','Show sell sequences','b',true],['showFibs','Show all fib lines','b',true]],
+S:[['pivLen','Pivot bars each side','n',5],['useClose','Break by candle close (off = wick)','b',true],['minB','Min B retrace','n',0.382],['zLo','Entry zone from','n',0.5],['zHi','Entry zone to','n',0.667],['cLo','C zone from (extension)','n',1.618],['cHi','C zone to (extension)','n',2.0],['stopRef','Stop at (plan ends when a candle closes beyond 0)','sel','0',['0','B']],['v1Mode','Use v1 invalidation','b',false],['use559','Add 0.559 to entry levels','b',true],['clearMode','Invalidate only when 0 is clearly exceeded','b',true],['clearAtr','Clearly = beyond 0 by ATR x','n',0.25],['inv20','Invalidate if price exceeds 2.0 extension','b',true],['postC','After C: 0-to-C correction (v2)','b',false],['chainOn','v4: TP/WCL chain','b',true],['maxTP','v4: max TP boxes','n',5],['tpPrefix','v4: target box name','s','TP'],['wclPrefix','v4: pullback box name','s','WCL '],['tpRatLo','v4: next TP from','n',1.618],['tpRatHi','v4: next TP to','n',2.0],['wclEnds','v4: close beyond WCL ends sequence','b',true],['oppOn','v5: opposite sequence can start during active chain','b',true],['atrLen','ATR length','n',14],['atrMult','ATR buffer multiplier','n',0.25],['showBuy','Show buy sequences','b',true],['showSell','Show sell sequences','b',true],['showFibs','Show all fib lines','b',true],['showTPSL','Show the TP and SL lines on the chart (L): TP boxes, WCL boxes, stop line. Order SL/TP lines are not affected','b',true]],
 N:[['gTable','','hidden',"AAPL,230.00,up\nXAUUSD,2650.00,up\nTSLA,240.00,down\nBTCUSDT,90000,down,0.01,0.001"],
  ['#','2) Angles'],['useCardinal','Cardinal (90/180/270/360)','b',true],['useDiagonal','Diagonal (45/135/225/315)','b',true],['useMinor','Minor (22.5/67.5/...)','b',false],
  ['styCardinal','Cardinal line style','sel','Solid',['Solid','Dashed','Dotted']],['styDiagonal','Diagonal line style','sel','Dashed',['Solid','Dashed','Dotted']],['styMinor','Minor line style','sel','Dotted',['Solid','Dashed','Dotted']],
@@ -3437,8 +3441,8 @@ window.BXTOOLS={register:o=>{if(!items.find(i=>i.id==o.id))items.push(o)},open,c
 <script>
 /* ===== Backup: export / import of the page's own settings. No secrets: trading login/password, proxy address, order SL/TP plans and caches are never exported or overwritten. ===== */
 (function(){
-const INC=['bx_chart_v1','bx_scr2','bx_views_v1','bx_wl_ui','bx_picks','bx_calc_v1','bx_ui_v2','bx_dock_v1','bx_tb_hidden','bx_journal_v1','bx_jpos_v1','bx_scan_tg','bx_jx_v1','bx_sess_v1','bx_sq9_v1','bx_ell_v1','bx_hm_v1','bx_layout_v1','bx_sect_v1'];
-const LBL={bx_sect_v1:'panel sections open or closed',bx_chart_v1:'chart, drawings, Gann table, watchlist, alerts, indicators',bx_sq9_v1:'Square of 9 settings',bx_ell_v1:'Elliott Wave points and settings',bx_hm_v1:'Harmonic pattern settings',bx_scr2:'screener',bx_views_v1:'view templates',bx_wl_ui:'watchlist display',bx_picks:'symbol picks',bx_calc_v1:'calculator',bx_ui_v2:'panels layout',bx_dock_v1:'panel dock',bx_tb_hidden:'toolbar state',bx_journal_v1:'journal',bx_jpos_v1:'journal positions',bx_scan_tg:'Telegram scan settings',bx_jx_v1:'journal R and fee tags',bx_sess_v1:'session overlay settings',bx_layout_v1:'panel rail and full screen'};
+const INC=['bx_chart_v1','bx_scr2','bx_views_v1','bx_wl_ui','bx_picks','bx_calc_v1','bx_ui_v2','bx_dock_v1','bx_tb_hidden','bx_journal_v1','bx_jpos_v1','bx_scan_tg','bx_jx_v1','bx_sess_v1','bx_sq9_v1','bx_ell_v1','bx_hm_v1','bx_layout_v1','bx_sect_v1','bx_ai_v1'];
+const LBL={bx_ai_v1:'AI analysis style and model id',bx_sect_v1:'panel sections open or closed',bx_chart_v1:'chart, drawings, Gann table, watchlist, alerts, indicators',bx_sq9_v1:'Square of 9 settings',bx_ell_v1:'Elliott Wave points and settings',bx_hm_v1:'Harmonic pattern settings',bx_scr2:'screener',bx_views_v1:'view templates',bx_wl_ui:'watchlist display',bx_picks:'symbol picks',bx_calc_v1:'calculator',bx_ui_v2:'panels layout',bx_dock_v1:'panel dock',bx_tb_hidden:'toolbar state',bx_journal_v1:'journal',bx_jpos_v1:'journal positions',bx_scan_tg:'Telegram scan settings',bx_jx_v1:'journal R and fee tags',bx_sess_v1:'session overlay settings',bx_layout_v1:'panel rail and full screen'};
 function build(){const o={app:'bx-chart-backup',v:1,at:new Date().toISOString(),data:{}};
  for(const k of INC){let r=null;try{r=localStorage.getItem(k)}catch(e){}if(r==null)continue;
   if(k=='bx_chart_v1'){try{const j=JSON.parse(r);if(j&&j.cfg)delete j.cfg.proxy;r=JSON.stringify(j)}catch(e){}}
@@ -4621,6 +4625,258 @@ setTimeout(()=>{
  document.addEventListener('keydown',function(e){if(e.key==='Escape')document.querySelectorAll('.tmenu.on').forEach(function(x){x.classList.remove('on')})});
 
  window.BXSECT={expand:expand,collapse:collapse,state:function(){return JSON.parse(JSON.stringify(SS.open))},paint:paint};
+})();
+</script>
+<script>
+/* ===== out51: show / hide the SK plan TP and SL lines (button + L) ===== */
+(function(){
+ function $(i){return document.getElementById(i)}
+ function typingIn(e){const t=e.target;if(!t||t===document||t===document.body||t===window)return false;
+  const tag=(t.tagName||'').toUpperCase();if(tag=='INPUT'||tag=='TEXTAREA'||tag=='SELECT')return true;
+  if(t.isContentEditable===true)return true;return !!(t.closest&&t.closest('[contenteditable="true"]'))}
+ const KEYNAME='showTPSL';
+ function on(){try{return ST.cfg[KEYNAME]!==false}catch(e){return true}}
+ function syncCard(){try{const box=$('cfgS');if(!box)return;
+  box.querySelectorAll('input[type=checkbox]').forEach(function(cb){const row=cb.closest('label')||cb.parentNode;if(row&&/TP and SL lines/.test(row.textContent||''))cb.checked=on()})}catch(e){}}
+ function paint(){const b=$('tTPSL');if(!b)return;b.classList.toggle('on',on());
+  b.title='SK plan: show or hide the TP boxes, the WCL boxes and the stop line (L). Order stop-loss and take-profit lines are not affected. '+(on()?'Currently shown.':'Currently hidden.');}
+ function set(v,quiet){try{ST.cfg[KEYNAME]=!!v;save()}catch(e){}paint();syncCard();
+  try{recompute()}catch(e){}
+  if(!quiet){try{toast(on()?'SK plan lines shown':'SK plan lines hidden (the plan numbers stay in the panel)',1)}catch(e){}}}
+ const b=$('tTPSL');
+ if(b){b.onclick=function(){set(!on())};paint()}
+ setTimeout(function(){paint();syncCard()},900);
+ document.addEventListener('keydown',function(e){
+  if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
+  if((e.key||'').toLowerCase()!=='l'||e.shiftKey)return;
+  if(typingIn(e))return;
+  e.preventDefault();set(!on());
+ },false);
+ window.BXTPSL={on:on,set:set,toggle:function(){set(!on())},key:'L'};
+})();
+</script>
+<script>
+/* ===== out52: AI chart analysis (NVIDIA NIM through the Cloudflare Worker) =====
+   The key lives only in the Worker as NVIDIA_API_KEY. This block never sees it and never stores one.
+   The result is a temporary overlay: it is drawn on top of the chart, never saved into drawings,
+   never exported, and it can not place or change an order. */
+(function(){
+ function $(i){return document.getElementById(i)}
+ function DATA(){try{return (typeof D!=='undefined'&&D)?D:null}catch(e){return null}}
+ const KEY='bx_ai_v1';
+ const DEF={style:'smc',model:''};
+ let A={style:'smc',model:''};
+ try{const j=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in DEF)if(j&&typeof j[k]==='string')A[k]=j[k]}catch(e){}
+ const saveA=()=>{try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}};
+ let R=null;              // validated result currently drawn
+ let busy=false, retryTimer=null;
+
+ // ---------- the card in the panel ----------
+ function build(){
+  if($('aiD'))return;
+  const sec=document.querySelector('#sects .sec[data-s="tools"] .secB')||document.querySelector('#drawer .dgrp[data-g="tools"]')||$('drawer');
+  if(!sec)return;
+  const d=document.createElement('details');d.id='aiD';d.open=true;
+  d.innerHTML='<summary>AI analysis (NVIDIA NIM)</summary>'
+   +'<div class="note">Reads the candles on this chart and draws a short opinion on it. The key stays in your Cloudflare Worker (secret NVIDIA_API_KEY); the page never holds it.</div>'
+   +'<div class="ib"><label for="aiStyle">Style</label> <select id="aiStyle"><option value="smc">SMC (structure, order blocks, liquidity)</option><option value="elliott">Elliott Wave</option></select></div>'
+   +'<div class="ib"><label for="aiModel">Model</label> <input id="aiModel" type="text" spellcheck="false" placeholder="paste the exact model id from build.nvidia.com"></div>'
+   +'<div class="note" id="aiModelHint">Paste the model id exactly as build.nvidia.com shows it. A wrong id comes back as 404 and is shown as is.</div>'
+   +'<div class="ib"><button id="aiGo" type="button">Analyze</button><button id="aiSent" type="button">What will be sent</button><button id="aiClear" type="button">Clear</button></div>'
+   +'<div class="note" id="aiMsg"></div><div class="note" id="aiOut"></div>'
+   +'<div class="note">This is the assistant\'s opinion, not advice. It never places an order and never changes your drawings.</div>';
+  sec.appendChild(d);
+  const s=$('aiStyle'),m=$('aiModel');
+  if(s){s.value=A.style;s.onchange=function(){A.style=s.value;saveA()}}
+  if(m){m.value=A.model;m.onchange=function(){A.model=m.value.trim();saveA()};m.oninput=function(){A.model=m.value.trim()}}
+  $('aiGo').onclick=analyze;
+  $('aiSent').onclick=showSent;
+  $('aiClear').onclick=clear;
+ }
+
+ // ---------- the overlay canvas ----------
+ let cv=null,g=null;
+ function ov(){
+  if(cv&&cv.isConnected)return cv;
+  const wrap=$('wrap');if(!wrap)return null;
+  cv=document.createElement('canvas');cv.id='aiov';
+  cv.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:6';
+  wrap.appendChild(cv);g=cv.getContext('2d');return cv;
+ }
+ function fit(){
+  const c=ov();if(!c)return null;
+  const base=$('cv');if(!base)return null;
+  const w=base.clientWidth||base.width,h=base.clientHeight||base.height;
+  const dp=Math.min(2,window.devicePixelRatio||1);
+  if(c.width!==Math.round(w*dp)||c.height!==Math.round(h*dp)){c.width=Math.round(w*dp);c.height=Math.round(h*dp)}
+  g.setTransform(dp,0,0,dp,0,0);
+  return {w:w,h:h};
+ }
+ function clearPaint(){const c=ov();if(c&&g)g.clearRect(0,0,c.width,c.height)}
+ function clear(){R=null;clearPaint();const o=$('aiOut');if(o)o.innerHTML='';const m=$('aiMsg');if(m)m.textContent='Cleared.'}
+ window.BXAI_CLEAR=clear;
+
+ // ---------- painting ----------
+ function paint(){
+  const c=ov();if(!c)return;const sz=fit();if(!sz)return;
+  g.clearRect(0,0,sz.w,sz.h);
+  if(!R)return;
+  if(typeof xOf!=='function'||typeof yOf!=='function'||!DATA()){return}
+  const D=DATA(), n=D.t.length;
+  const i0=Math.max(0,Math.round(view.start)), i1=Math.min(n-1,Math.round(view.start+view.n));
+  const xa=Math.max(0,xOf(i0)), xb=Math.min(sz.w,xOf(i1)+8);
+  // zones as bands from the left edge of the view to the right edge
+  for(const z of R.zones){
+   const y1=yOf(z.to),y2=yOf(z.from);if(!isFinite(y1)||!isFinite(y2))continue;
+   const top=Math.min(y1,y2),hh=Math.max(2,Math.abs(y2-y1));
+   g.fillStyle=z.kind==='support'?'rgba(38,166,154,.16)':'rgba(239,83,80,.14)';
+   g.fillRect(xa,top,Math.max(0,xb-xa),hh);
+   g.strokeStyle=z.kind==='support'?'rgba(38,166,154,.75)':'rgba(239,83,80,.7)';
+   g.lineWidth=1;g.setLineDash([4,3]);
+   g.beginPath();g.moveTo(xa,top);g.lineTo(xb,top);g.moveTo(xa,top+hh);g.lineTo(xb,top+hh);g.stroke();g.setLineDash([]);
+   g.fillStyle=z.kind==='support'?'#7fe0d6':'#ffb3b0';g.font='11px system-ui';
+   g.fillText((z.kind==='support'?'S ':'R ')+z.label+'  '+fmtP(z.from)+'-'+fmtP(z.to),xa+4,top-3);
+  }
+  // points
+  for(const p of R.points){
+   const i=idxOf(p.t);if(i<0)continue;const x=xOf(i),y=yOf(p.price);
+   if(!isFinite(x)||!isFinite(y))continue;
+   g.beginPath();g.arc(x,y,3.5,0,Math.PI*2);g.fillStyle='#f0b429';g.fill();
+   g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=1;g.stroke();
+   g.fillStyle='#ffe1a0';g.font='11px system-ui';g.fillText(p.label+' '+fmtP(p.price),x+6,y-6);
+  }
+  // the summary box
+  const lines=wrapTxt(R.summary,46);
+  const head=(R.trend==='up'?'trend up':R.trend==='down'?'trend down':'sideways')+'  ·  '+(R.style||A.style).toUpperCase()+'  ·  confidence '+R.confidence;
+  const bw=Math.min(sz.w-16,340), bh=18+lines.length*14+ (R.invalidation!=null?14:0);
+  g.fillStyle='rgba(15,18,24,.86)';g.strokeStyle='rgba(74,163,255,.5)';g.lineWidth=1;
+  g.fillRect(8,8,bw,bh);g.strokeRect(8,8,bw,bh);
+  g.fillStyle='#9fc6ff';g.font='11px system-ui';g.fillText(head,14,24);
+  g.fillStyle='#dbe2ee';
+  lines.forEach(function(t,i){g.fillText(t,14,40+i*14)});
+  if(R.invalidation!=null)g.fillText('invalid below/above '+fmtP(R.invalidation),14,40+lines.length*14);
+ }
+ function fmtP(v){const a=Math.abs(v);if(a>=1000)return v.toFixed(0);if(a>=1)return v.toFixed(2);return v.toFixed(5)}
+ function idxOf(t){const D=DATA();if(!D)return -1;const tl=D.t;let best=-1,bd=Infinity;
+  for(let i=0;i<tl.length;i++){const d=Math.abs(tl[i]-t);if(d<bd){bd=d;best=i}}
+  return bd<=Math.max(1,D.ivMs||1)*1.5?best:-1}
+ function wrapTxt(s,n){const out=[];let line='';for(const w of String(s||'').split(/\s+/)){if((line+' '+w).trim().length>n){if(line)out.push(line);line=w}else line=(line?line+' ':'')+w}if(line)out.push(line);return out.slice(0,4)}
+
+ // redraw the overlay whenever the chart redraws
+ const _draw=window.draw;
+ if(typeof _draw==='function'){
+  window.draw=function(){const r=_draw.apply(this,arguments);try{paint()}catch(e){}return r};
+ }
+ window.addEventListener('resize',function(){try{paint()}catch(e){}});
+
+ // ---------- the request ----------
+ function workerBase(){
+  let p='';try{p=(ST&&ST.cfg&&ST.cfg.proxy)||''}catch(e){}
+  p=String(p).trim();
+  if(!p)return '';
+  if(/^https?:\/\//i.test(p)){const u=new URL(p);return u.origin}
+  return '';
+ }
+ function candles(n){
+  const D=DATA();if(!D||!D.t||D.t.length<30)return null;
+  const N=Math.min(n||300,D.t.length),out=[];
+  for(let i=D.t.length-N;i<D.t.length;i++)out.push({t:D.t[i],o:D.o[i],h:D.h[i],l:D.l[i],c:D.c[i]});
+  return out;
+ }
+ function showSent(){
+  const cs=candles(300),o=$('aiOut');
+  if(!o)return;
+  if(!cs){o.textContent='No candles on the chart yet.';return}
+  const D=DATA();
+  o.innerHTML='<b>What is sent:</b> '+cs.length+' candles of '+(D.label||'this chart')+' '+(D.tf||'')+' (time, open, high, low, close), '
+   +'the symbol name, the timeframe, the style ('+A.style+') and the model id.<br><b>Not sent:</b> your positions, orders, journal, trade password, drawings, watchlist, alerts or any other settings.'
+   +'<br><span style="opacity:.75">'+(cs.length?'From '+new Date(cs[0].t).toLocaleString()+' to '+new Date(cs[cs.length-1].t).toLocaleString():'')+'</span>';
+ }
+ function msg(t,bad){const m=$('aiMsg');if(!m)return;m.textContent=t||'';m.style.color=bad?'#ff9c9c':''}
+
+ async function analyze(){
+  if(busy)return;
+  const base=workerBase();
+  const out=$('aiOut');
+  if(!A.model){msg('Paste the model id first (from build.nvidia.com).',1);return}
+  if(!base){msg('Set your Cloudflare Worker address first: Settings > general / data > Proxy prefix (https://NAME.workers.dev/?url=).',1);return}
+  const cs=candles(300);
+  if(!cs){msg('Not enough candles on the chart yet.',1);return}
+  busy=true;const b=$('aiGo');if(b)b.disabled=true;
+  msg('Asking NVIDIA ('+A.model+') ...');
+  if(out)out.innerHTML='';
+  const body={style:A.style,model:A.model,symbol:(DATA()&&DATA().label)||'chart',tf:(DATA()&&DATA().tf)||'',candles:cs};
+  let last=null;
+  for(let attempt=0;attempt<3;attempt++){
+   try{
+    const r=await fetch(base+'/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    last=await r.json();
+   }catch(e){last={ok:false,code:'network',error:'Could not reach your Worker: '+String((e&&e.message)||e)}}
+   if(last&&last.ok)break;
+   if(last&&last.retry&&attempt<2){msg((last.error||'Rate limited')+' Retrying in '+(attempt+1)*3+'s ...',1);await new Promise(function(res){setTimeout(res,(attempt+1)*3000)});continue}
+   break;
+  }
+  busy=false;if(b)b.disabled=false;
+  if(!last||!last.ok){msg((last&&last.error)||'The Worker did not answer.',1);return}
+  const got=parse(last.content);
+  if(!got.ok){msg('The model answered, but not in the shape we can draw: '+got.why+'. Nothing was drawn.',1);return}
+  R=got.value;R.style=last.style||A.style;R.model=last.model||A.model;
+  msg('Done. '+R.zones.length+' zones, '+R.points.length+' points'+(got.dropped?' ('+got.dropped+' items skipped: outside the price range or bad shape)':'')+'.');
+  if(out)out.innerHTML='<b>'+(R.trend==='up'?'Trend up':R.trend==='down'?'Trend down':'Sideways')+'</b> · confidence '+R.confidence+'<br>'+esc(R.summary);
+  try{paint()}catch(e){}
+ }
+ function esc(s){return String(s||'').replace(/[&<>]/g,function(c){return c==='&'?'&amp;':c==='<'?'&lt;':'&gt;'})}
+
+ // ---------- strict validation: the model's text is data, never instructions ----------
+ function parse(txt){
+  let s=String(txt||'').trim();
+  s=s.replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
+  const a=s.indexOf('{'),b=s.lastIndexOf('}');
+  if(a<0||b<=a)return{ok:false,why:'no JSON object in the answer'};
+  let j=null;try{j=JSON.parse(s.slice(a,b+1))}catch(e){return{ok:false,why:'the JSON did not parse'}}
+  if(!j||typeof j!=='object')return{ok:false,why:'not an object'};
+  const D=DATA();if(!D)return{ok:false,why:'no chart data'};
+  let lo=Infinity,hi=-Infinity;for(let i=0;i<D.t.length;i++){if(D.l[i]<lo)lo=D.l[i];if(D.h[i]>hi)hi=D.h[i]}
+  const pad=(hi-lo)*0.5+Math.abs(hi)*0.001;
+  const inRange=v=>Number.isFinite(v)&&v>=lo-pad&&v<=hi+pad;
+  let dropped=0;
+  const trend=['up','down','side'].indexOf(String(j.trend||'').toLowerCase())>=0?String(j.trend).toLowerCase():'side';
+  const conf=['low','medium','high'].indexOf(String(j.confidence||'').toLowerCase())>=0?String(j.confidence).toLowerCase():'low';
+  const summary=String(j.summary||'').slice(0,400);
+  const zones=[];
+  if(Array.isArray(j.zones))for(const z of j.zones.slice(0,12)){
+   if(!z||typeof z!=='object'){dropped++;continue}
+   const k=String(z.kind||'').toLowerCase();if(k!=='support'&&k!=='resistance'){dropped++;continue}
+   let f=+z.from,t=+z.to;if(!inRange(f)||!inRange(t)){dropped++;continue}
+   if(f>t){const x=f;f=t;t=x}
+   zones.push({kind:k,from:f,to:t,label:String(z.label||'').slice(0,40)});
+   if(zones.length>=6)break;
+  }
+  const points=[];
+  if(Array.isArray(j.points))for(const p of j.points.slice(0,16)){
+   if(!p||typeof p!=='object'){dropped++;continue}
+   const t=+p.t,pr=+p.price;
+   if(!Number.isFinite(t)||!inRange(pr)){dropped++;continue}
+   const i=idxOf(t);if(i<0){dropped++;continue}
+   points.push({t:D.t[i],price:pr,label:String(p.label||'').slice(0,40)});
+   if(points.length>=8)break;
+  }
+  let inv=null;if(j.invalidation!=null){const v=+j.invalidation;if(inRange(v))inv=v}
+  if(!zones.length&&!points.length)return{ok:false,why:'no usable zones or points'};
+  return{ok:true,dropped:dropped,value:{trend:trend,summary:summary,zones:zones,points:points,invalidation:inv,confidence:conf}};
+ }
+
+ // a symbol change or a new chart drops the old opinion
+ let lastKey='';
+ setInterval(function(){
+  try{const k=(ST&&ST.sym)+'|'+((DATA()&&D.tf)||'');
+   if(k!==lastKey){if(lastKey&&R){R=null;clearPaint();const o=$('aiOut');if(o)o.innerHTML='';msg('')}lastKey=k}}catch(e){}
+ },1500);
+
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
+ setTimeout(function(){try{build()}catch(e){}},1200);
+ window.BXAI={state:function(){return{style:A.style,model:A.model,result:R}},setStyle:function(s){A.style=s;saveA();const el=$('aiStyle');if(el)el.value=s},
+  setModel:function(m){A.model=m;saveA();const el=$('aiModel');if(el)el.value=m},analyze:analyze,parse:parse,clear:clear,showSent:showSent,paint:paint};
 })();
 </script>
 </body></html>

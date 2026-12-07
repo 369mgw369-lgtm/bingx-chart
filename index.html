@@ -4823,7 +4823,9 @@ setTimeout(()=>{
   const cs=candles(300);
   if(!cs){msg('Not enough candles on the chart yet.',1);return}
   busy=true;const b=$('aiGo');if(b)b.disabled=true;
-  msg('Asking NVIDIA ('+A.model+') ...');
+  const t0=Date.now();
+  const tick=function(){msg('Asking NVIDIA ('+A.model+') ... '+Math.round((Date.now()-t0)/1000)+'s');};
+  tick();const wt=setInterval(tick,1000);
   if(out)out.innerHTML='';
   const body={style:A.style,model:A.model,symbol:(DATA()&&DATA().label)||'chart',tf:(DATA()&&DATA().tf)||'',candles:cs};
   let last=null;
@@ -4836,6 +4838,7 @@ setTimeout(()=>{
    if(last&&last.retry&&attempt<2){msg((last.error||'Rate limited')+' Retrying in '+(attempt+1)*3+'s ...',1);await new Promise(function(res){setTimeout(res,(attempt+1)*3000)});continue}
    break;
   }
+  clearInterval(wt);
   busy=false;if(b)b.disabled=false;
   if(!last||!last.ok){msg((last&&last.error)||'The Worker did not answer.',1);return}
   const got=parse(last.content);

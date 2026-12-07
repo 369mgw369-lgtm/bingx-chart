@@ -296,6 +296,15 @@ body.wls-off #wls{display:none}
 #scrp td.r{text-align:right;white-space:nowrap}#scrp .up{color:#26a69a}#scrp .dn{color:#ef5350}#scrp .why{color:#9aa5b8;font-size:12px}
 #scrp .bar{height:4px;background:#222a3a;border-radius:2px;overflow:hidden}#scrp .bar i{display:block;height:100%;background:#2962ff;width:0}
 @media (max-width:640px){#scrov{padding:0}#scrp{border-radius:0;height:100%;max-height:100%;width:100%}#scrp th:nth-child(3),#scrp td:nth-child(3){display:none}#bar #scrT{padding:0 8px}}
+/* out69: collapsible settings sections (layout only) */
+.vsec{border:1px solid #2c3448;border-radius:8px;margin:6px 0;background:rgba(255,255,255,.012);box-sizing:border-box}
+.vsecH{display:flex;align-items:center;gap:6px;padding:7px 2px;cursor:pointer;font-weight:600;font-size:12.5px;color:#c9d6f0;user-select:none}
+.vsecH:hover{background:rgba(120,160,255,.07)}
+.vsecH .vsc{color:#8fa6c9;font-size:11px;width:10px;display:inline-block}
+.vsecB{padding:0 0 6px}
+.vsec:not(.open) .vsecB{display:none}
+.vsec.open .vsecH .vsc:before{content:'\25BE'}
+.vsec:not(.open) .vsecH .vsc:before{content:'\25B8'}
 </style></head><body>
 <div id="bar">
  <span id="symw"><input id="sym" value="GOLD" autocomplete="off" placeholder="Symbol"><div id="sres"></div></span>
@@ -3613,6 +3622,31 @@ try{draw()}catch(e){}
 })();
 </script>
 <script>
+/* out69: one collapsible-section helper for the tool settings panels (layout only, no values touched) */
+window.Vsec=(function(){
+ var KEY='bx_vsec_v1';
+ function all(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
+ function put(t,k,v){var o=all();(o[t]=o[t]||{})[k]=!!v;try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+ function group(host,tool,spec){
+  var kids=[].slice.call(host.children),saved=all()[tool]||{},secs=[],cur=null,i,k;
+  for(i=0;i<kids.length;i++){
+   var n=kids[i],txt=(n.textContent||'').replace(/\s+/g,' ').trim(),hit=null;
+   for(k=0;k<spec.length;k++){if(!spec[k]._u&&txt.indexOf(spec[k].at)===0){hit=spec[k];break}}
+   if(hit){hit._u=1;cur=document.createElement('div');cur.className='vsec';cur.setAttribute('data-vs',hit.k);
+    var hd=document.createElement('div');hd.className='vsecH';hd.innerHTML='<span class="vsc"></span>'+hit.t;
+    var bd=document.createElement('div');bd.className='vsecB';cur.appendChild(hd);cur.appendChild(bd);
+    host.insertBefore(cur,n);cur._b=bd;secs.push([hit,cur]);bd.appendChild(n);continue}
+   if(cur)cur._b.appendChild(n);
+  }
+  secs.forEach(function(p){
+   var sp=p[0],el=p[1],open=(saved[sp.k]!==undefined)?!!saved[sp.k]:!!sp.open;
+   el.classList.toggle('open',open);
+   el.firstChild.onclick=function(){el.classList.toggle('open');put(tool,sp.k,el.classList.contains('open'))};
+  });
+  return secs;
+ }
+ return {group:group};
+})();
 /* ===== Tools tab: one place for optional indicators (Square of 9, Elliott, later Harmonic). Each entry registers itself with BXTOOLS.register({id,name,mount}). ===== */
 (function(){
 const KEY='bx_tools_v1';let sel='';try{sel=(JSON.parse(localStorage.getItem(KEY)||'{}')||{}).sel||''}catch(e){}
@@ -4032,17 +4066,20 @@ function mount(P){const d=document.createElement('div');noteEl=null;
  d.innerHTML='<h4>Square of 9 box (optional, off by default)</h4><div class="vn" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Method <select data-q="kind" style="'+sel+'"><option value="gann">Gann real (sqrt scale, same as the Gann table)</option><option value="lin">Linear box (equal price steps)</option></select> Gann scale (0 = take it from the Gann indicator) <input data-q="gscl" type="number" step="any" min="0" style="width:80px"></div><div class="vn">A price and time box. 0 degrees is the start price, 360 degrees is the other end of the range, levels every 45 degrees in between. Drawn on the chart only. Your drawings, Gann table and SK are not touched.</div>'+
  cb('on','Show the Square of 9 box')+
  '<div class="vn" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Mode <select data-q="mode" style="'+sel+'"><option value="auto">Auto</option><option value="manual">Manual (one start point)</option></select>'+
- ' Start from <select data-q="from" style="'+sel+'"><option value="swing">Latest swing (recent pivot)</option><option value="high">Highest high</option><option value="low">Lowest low</option><option value="auto">Earlier of the two</option></select>'+
- ' Swing strength (bars each side) <input data-q="pstr" type="number" min="1" max="50" style="width:52px"> Bars to read <input data-q="bars" type="number" min="20" max="5000" style="width:64px"> </div><div class="vn" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Cycle end is calculated: bars from the start until a candle CLOSES beyond the trigger angle, times 360/angle. Trigger <select data-q="trig" style="'+sel+'"><option value="close">Close beyond angle</option><option value="ppb">Price per bar only</option></select> Angle <select data-q="tang" style="'+sel+'"><option value="45">45</option><option value="90">90</option><option value="180">180</option></select> Fallback: Space multiplier <input data-q="space" type="number" step="0.1" min="0.1" max="20" style="width:60px"> Price per bar (0 = auto) <input data-q="ppb" type="number" step="any" min="0" style="width:80px"> Fixed bars (0 = auto) <input data-q="cyc" type="number" min="0" max="5000" style="width:64px"></div>'+
- '<div class="vn" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button type="button" id="sqPk">Pick start on the chart</button><button type="button" id="sqClr">Clear manual start</button>'+cb('snap','Snap to candle high/low')+'</div>'+
+ ' <span data-only="auto">Start from <select data-q="from" style="'+sel+'"><option value="swing">Latest swing (recent pivot)</option><option value="high">Highest high</option><option value="low">Lowest low</option><option value="auto">Earlier of the two</option></select></span>'+
+ ' <span data-only="auto">Swing strength (bars each side) <input data-q="pstr" type="number" min="1" max="50" style="width:52px"> Bars to read <input data-q="bars" type="number" min="20" max="5000" style="width:64px"></span> </div><div class="vn" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Cycle end is calculated: bars from the start until a candle CLOSES beyond the trigger angle, times 360/angle. Trigger <select data-q="trig" style="'+sel+'"><option value="close">Close beyond angle</option><option value="ppb">Price per bar only</option></select> Angle <select data-q="tang" style="'+sel+'"><option value="45">45</option><option value="90">90</option><option value="180">180</option></select> Fallback: Space multiplier <input data-q="space" type="number" step="0.1" min="0.1" max="20" style="width:60px"> Price per bar (0 = auto) <input data-q="ppb" type="number" step="any" min="0" style="width:80px"> Fixed bars (0 = auto) <input data-q="cyc" type="number" min="0" max="5000" style="width:64px"></div>'+
+ '<div class="vn" data-only="manual" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button type="button" id="sqPk">Pick start on the chart</button><button type="button" id="sqClr">Clear manual start</button>'+cb('snap','Snap to candle high/low')+'</div>'+
  cb('ang','Price angles (0 to 360 degrees, with prices)')+cb('lbl','Labels (angles, start, end of cycle)',1)+
  '<div class="vn" style="margin-left:22px">Extra angles (degrees, comma separated, for example 22.5, 105) <input data-q="extra" type="text" style="width:110px"></div>'+
  cb('msq','Movement squares (time-price cells: 4 time quarters x four 90-degree price bands; the diagonal cells are highlighted)')+cb('tm','Time marks at the angle multiples: vertical lines at 45, 90, 135, 180 ... degrees of time (360 degrees = the cycle length), with dates')+'<div class="vn" style="margin-left:22px">Up to <select data-q="tmax" style="'+sel+'"><option value="360">360</option><option value="720">720</option><option value="1080">1080</option><option value="1440">1440</option><option value="2160">2160</option></select> degrees</div>'+cb('tdiv','Time divisions (4 vertical)')+cb('bands','Shaded bands')+cb('box','Box diagonals (corner to corner)')+cb('cell','Diagonals in each time column')+cb('fan','Fan from the two start corners to every angle')+
  cb('proj','Project next cycles forward (same length, so future dates show)')+'<div class="vn" style="margin-left:22px">How many extra cycles <input data-q="projN" type="number" min="1" max="6" style="width:52px"></div>'+cb('circle','Circle (ellipse inside the box)')+cb('star','Star (each side midpoint to the two far corners, plus centre cross)')+cb('diamond','Diamond (joins the four side midpoints)')+cb('nodes','Star nodes (dots)')+
  '<div class="vn" id="sqNote"></div><div class="vn"><button type="button" id="sqLive">Back to live (recompute on this timeframe)</button></div>';
  const q=k=>d.querySelector('[data-q="'+k+'"]');noteEl=d.querySelector('#sqNote');
+const vis=()=>{d.querySelectorAll('[data-only]').forEach(e=>{e.style.display=(e.getAttribute('data-only')===S.mode)?'':'none'})};
+ Vsec.group(d,'sq9',[{k:'start',t:'Start',at:'Method',open:1},{k:'cycle',t:'Cycle',at:'Cycle end is calculated'},{k:'angles',t:'Angles',at:'Price angles'},{k:'display',t:'Display',at:'Movement squares'}]);
+ (function(){const nb=d.querySelector('#sqNote'),lb=d.querySelector('#sqLive');if(nb)d.appendChild(nb);if(lb&&lb.parentElement)d.appendChild(lb.parentElement)})();
  q('mode').value=S.mode;q('kind').value=S.kind;q('tmax').value=String(S.tmax);q('gscl').value=S.gscl;q('from').value=S.from;q('bars').value=S.bars;q('cyc').value=S.cyc;q('pstr').value=S.pstr;q('projN').value=S.projN;q('trig').value=S.trig;q('tang').value=String(S.tang);q('space').value=S.space;q('ppb').value=S.ppb;q('extra').value=S.extra;
- sync=()=>{q('mode').value=S.mode;const c=S.on?calc():null;noteEl.textContent=(c&&c.g?'Gann scale '+c.g.scl+' ('+c.g.src+'). Start '+fmt(c.p0)+', 90\u00b0 '+fmt(PA(c,90))+', 180\u00b0 '+fmt(PA(c,180))+', 360\u00b0 '+fmt(c.p1)+'. ':'')+(c&&!c.err&&c.t1<Date.now()&&!S.proj?'This cycle already ended in the past ('+dt(c.t1)+'). Tick "Project next cycles forward" to see future dates.':c&&c.err?'Not drawn: '+c.err:c&&c.cf&&c.cf.how==='prov'?'Waiting for a close beyond '+c.cf.ang+' degrees. Drawn provisionally with price per bar.':c&&c.cf&&c.cf.how==='close'?'Cycle = '+c.cf.bars+' bars to close beyond '+c.cf.ang+' degrees x '+(360/c.cf.ang)+' = '+Math.round(c.i1-c.i0)+' bars.':'')+frzTxt()};
+ sync=()=>{vis();q('mode').value=S.mode;const c=S.on?calc():null;noteEl.textContent=(c&&c.g?'Gann scale '+c.g.scl+' ('+c.g.src+'). Start '+fmt(c.p0)+', 90\u00b0 '+fmt(PA(c,90))+', 180\u00b0 '+fmt(PA(c,180))+', 360\u00b0 '+fmt(c.p1)+'. ':'')+(c&&!c.err&&c.t1<Date.now()&&!S.proj?'This cycle already ended in the past ('+dt(c.t1)+'). Tick "Project next cycles forward" to see future dates.':c&&c.err?'Not drawn: '+c.err:c&&c.cf&&c.cf.how==='prov'?'Waiting for a close beyond '+c.cf.ang+' degrees. Drawn provisionally with price per bar.':c&&c.cf&&c.cf.how==='close'?'Cycle = '+c.cf.bars+' bars to close beyond '+c.cf.ang+' degrees x '+(360/c.cf.ang)+' = '+Math.round(c.i1-c.i0)+' bars.':'')+frzTxt()};
  d.querySelectorAll('input[type=checkbox][data-q]').forEach(c=>c.onchange=()=>{tch(c.dataset.q,c.checked);sync();redraw()});
  d.querySelectorAll('select[data-q]').forEach(c=>c.onchange=()=>{tch(c.dataset.q,(c.dataset.q=='tang'||c.dataset.q=='tmax')?+c.value:c.value);sync();redraw()});
  d.querySelectorAll('input[type=number][data-q]').forEach(c=>c.onchange=()=>{const k=c.dataset.q;S[k]=k=='bars'?num(c.value,300,20,5000):k=='cyc'?(+c.value>0?num(c.value,0,2,5000):0):k=='pstr'?num(c.value,5,1,50):k=='projN'?num(c.value,2,1,6):k=='space'?num(c.value,1,0.1,20):num(c.value,0,0,1e9);c.value=S[c.dataset.q];if(GEO[k])S.frozen=null;sv();sync();redraw()});
@@ -4182,6 +4219,8 @@ function mount(P){const d=document.createElement('div');
  '<div class="vn" id="elRes"></div>';
  P.appendChild(d);
  const q=k=>d.querySelector('[data-e="'+k+'"]');resEl=d.querySelector('#elRes');
+ Vsec.group(d,'ell',[{k:'points',t:'Points',at:'Show the Elliott count on the chart',open:1},{k:'analysis',t:'Ratios and plan',at:'Show Fibonacci ratios on each wave'}]);
+ (function(){const r=d.querySelector('#elRes');if(r)d.appendChild(r)})();
  q('kind').value=E.kind;q('buf').value=E.buf;
  sync=()=>{const pts=myPts(),R=analyze(pts);let h='<b style="color:'+(R.status=='fail'?'#ef5350':R.status=='warn'?'#ffb74d':R.status=='ok'?'#26e6a0':'#9fd1ff')+'">'+R.verdict+'</b>';
   h+='<div>Points marked: '+pts.length+' of '+MAXP()+' ('+symKey()+')</div>';
@@ -4414,6 +4453,8 @@ function mount(P){
  '<div class="vn" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Swing strength (bars each side) <input data-h="piv" type="number" min="2" max="30" style="width:56px"> Smallest swing to count (%) <input data-h="minPct" type="number" step="0.05" min="0" max="20" style="width:64px"> Patterns drawn <input data-h="maxN" type="number" min="1" max="12" style="width:52px"></div>'+
  cb('lbl','Name plate at D (pattern, direction, ratio, score)')+cb('ratios','Show the ratios on each leg')+cb('plan','Show the entry zone, the stop idea and the two targets')+
  '<div class="vn" id="hmNote" style="margin-top:6px"></div>';
+  Vsec.group(d,'hm',[{k:'patterns',t:'Patterns',at:'Show harmonic patterns on the chart',open:1},{k:'detect',t:'Detection',at:'Ratio tolerance'},{k:'display',t:'Display',at:'Name plate at D'}]);
+  (function(){const n2=d.querySelector('#hmNote');if(n2)d.appendChild(n2)})();
  P.appendChild(d);
  const q=k=>d.querySelector('[data-h="'+k+'"]');noteEl=d.querySelector('#hmNote');
  q('tol').value=String(S.tol);q('piv').value=S.piv;q('minPct').value=S.minPct;q('maxN').value=S.maxN;

@@ -162,10 +162,6 @@ kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bott
 #drawer .dhead{display:block!important;padding:0!important;background:#10141d;position:sticky;top:0;z-index:5;border-bottom:1px solid #242c3b}
 #drawer .dhead .drow{display:flex;justify-content:space-between;align-items:center;padding:8px 10px}
 #drawer .dhead .drow button{background:#222a38;color:#e6e9ef;border:1px solid #38425a;border-radius:8px;padding:5px 11px;font-size:12px;cursor:pointer}
-#dtabs{display:flex;gap:3px;padding:0 6px 8px;overflow-x:auto;background:transparent;border-bottom:none;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-#dtabs::-webkit-scrollbar{display:none}
-#drawer #dtabs .dt{flex:0 0 auto;height:27px;padding:0 9px;border-radius:999px;border:1px solid #2c3648;background:#1a2130;color:#b8c4d8;font:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
-#drawer #dtabs .dt.on{background:#22304f;border-color:#3d5793;color:#eaf1ff;font-weight:600}
 .dgrp{display:none}
 .dgrp.on{display:block}
 #drawer details{margin:7px 6px;background:#131926;border:1px solid #232c3c;border-radius:10px;padding:0 0 8px;overflow:hidden}
@@ -199,8 +195,6 @@ kbd{display:inline-block;background:#222a38;border:1px solid #46536e;border-bott
 .jt{width:100%;border-collapse:collapse;font-size:12px}.jt td{padding:2px 6px;border-bottom:1px solid #1f2634}#cD label{display:block;color:#9aa5b8;font-size:11px}#cD input,#cD select{width:100%;box-sizing:border-box}
 
 /* ===== panels: 5 tabs that always fit, dockable + resizable ===== */
-#drawer #dtabs{overflow:visible;gap:4px;padding:0 6px 8px}
-#drawer #dtabs .dt{flex:1 1 0;min-width:0;padding:0 4px;height:30px;font-size:12px;text-align:center;overflow:hidden;text-overflow:ellipsis}
 #dk{display:inline-flex;gap:3px;margin:0 6px;flex:1;justify-content:center}
 #drawer .dhead .drow #dk button{padding:4px 7px;font-size:11px;border-radius:7px}
 #drawer .dhead .drow #dk button.on{background:#22304f;border-color:#3d5793;color:#eaf1ff;font-weight:600}
@@ -309,7 +303,8 @@ body.wls-off #wls{display:none}
  <button id="go" type="button" title="Reload the candles">Refresh</button>
  <button id="pn" type="button" title="Panels: trade, drawings, alerts and settings (P)">Panels</button>
  <button id="vwB" type="button" title="View templates: save, switch and manage views">Views</button><select id="vwS" title="Switch view with one tap (indicator, drawing and combined templates)"><option value="">View...</option></select><button id="vwBk" type="button" title="Go back to the view you had before the last switch (press again to return)" disabled>Back</button>
- <button id="tlB" type="button" title="Tools: optional indicators (Square of 9, Elliott Wave, Harmonic patterns). Pick one from the list.">Tools</button>
+ <button id="tlB" type="button" title="Tools: every indicator and tool in one list (SMA, EMA, VWAP, custom formula, Square of 9, Elliott, Harmonic)">Tools</button>
+ <span id="indBad" hidden style="color:#ff8a85;font-size:12px;cursor:pointer;margin-left:6px"></span>
  <button id="wlT" type="button" title="Show or hide the watchlist strip next to the chart (W)">Watch</button>
  <span id="px" class="note"></span>
 </div>
@@ -345,12 +340,12 @@ body.wls-off #wls{display:none}
    <button id="ldo" type="button" title="Load 1000 older candles from BingX. One request at a time, about one per second (BingX limit).">Load older</button>
    <button id="fs" type="button" title="Full screen on/off">Full screen</button>
    <button id="rp" type="button" title="Candle Replay (R)">Replay</button>
-   <button id="tAU" class="on" type="button" title="Auto-refresh on/off. Interval is in Settings: general / data">Auto 30s</button>
+   <button id="tAU" class="on" type="button" title="Auto-refresh on/off. Interval is in Settings: general / data">Auto</button>
   </div>
   <div class="gp" data-g="edit">
    <button id="d_del" type="button" title="Delete the selected drawing (Delete)">Delete</button>
    <button id="d_clr" type="button" title="Delete every drawing on this symbol">Clear all</button>
-   <button id="d_tools" type="button" title="All drawing tools in one panel">Tools</button>
+   <button id="d_tools" type="button" title="All drawing tools in one panel">Drawing tools</button>
    <button id="d_keys" type="button" title="Keyboard shortcuts (?)">Keys</button>
   </div>
  </div>
@@ -396,18 +391,12 @@ body.wls-off #wls{display:none}
 </div>
 <div id="dgrip" aria-label="Drag to resize the panel"></div>
 <div id="drawer"><div class="dhead"><div class="drow"><b>Panels</b><span id="dk" role="group" aria-label="Panel position"><button type="button" data-dk="right" id="dkR">Side</button><button type="button" data-dk="bottom">Bottom</button><button type="button" data-dk="float">Over chart</button></span><button id="pnx" type="button">Close</button></div>
-<div id="dtabs" role="tablist">
- <button class="dt on" type="button" data-t="trade">Trade</button>
- <button class="dt" type="button" data-t="tools">Tools</button>
- <button class="dt" type="button" data-t="chart">Chart</button>
- <button class="dt" type="button" data-t="alerts">Alerts</button>
- <button class="dt" type="button" data-t="settings">Settings</button>
-</div></div>
+</div>
 <div class="dgrp on" data-g="trade">
 <details id="trD" open><summary>Trade <span id="trEnvB" class="demo">DEMO</span></summary>
 <div class="tg"><div><label>Mode</label><select id="trEnv"><option value="demo">DEMO (virtual money)</option><option value="live">LIVE (real money)</option></select></div>
 <div><label>Trade password</label><input id="trPw" type="password" autocomplete="off" placeholder="password"></div></div>
-<div class="note"><label style="display:inline"><input type="checkbox" id="trRem" style="width:auto"> remember password on this device</label> <button id="trLogin" type="button" style="padding:3px 8px;font-size:12px">Connect</button> <span id="trBal"></span></div>
+<div class="note"><label style="display:inline"><input type="checkbox" id="trRem" style="width:auto"> remember password on this device</label> <button id="trLogin" type="button" style="padding:3px 8px;font-size:12px">Connect</button> <span id="trBal"></span></div><div class="note" style="opacity:.8">Remember keeps the password on this device, encrypted with a key this browser holds: it is out of plain view, but a script running in this page can still use it. If the key or the browser store is missing, the page asks for the password again instead of guessing.</div>
 <div class="note">Symbol: <b id="trSym">-</b> &nbsp; Price: <b id="trLast">-</b></div>
 <div class="sd"><button class="buy on" id="trBuy" type="button">Buy / Long</button><button class="sell" id="trSell" type="button">Sell / Short</button></div>
 <div class="tg"><div><label>Type</label><select id="trType"><option value="MARKET">Market</option><option value="LIMIT">Limit</option></select></div>
@@ -467,8 +456,7 @@ body.wls-off #wls{display:none}
 <div class="ib"><button id="alTg" title="Sends one test message to your Telegram bot through the Worker">Test Telegram</button><span class="note" id="alSync">Phone alerts: not connected yet</span></div>
 <div id="alList"></div>
 <div class="note" id="alPerm"></div>
-<div class="note">Phone alerts (Telegram): when you are connected to the Worker (password typed, Connect), every alert is also saved in the Worker. The Worker checks all symbols every minute, even with this page closed, and sends a Telegram message. Needs the setup in INSTRUCTIONS-AR.md. The Worker checks 1-minute candles, so a fast touch can be reported up to about a minute late.</div>
-<div class="note">Sound, notification and the banner work while this tab is open. When the tab is in the background the page still checks the price about every 20 seconds (the browser may slow that to about a minute), so a background alert can arrive late. Page alerts only: if the tab or browser is closed, only the Worker (Telegram) alerts still fire.</div></details>
+<div class="note"><b>One engine checks your alerts: the Worker.</b> It looks once a minute, whether or not this page is open, using BingX one-minute candles, and it sends the Telegram message at the same moment (setup in INSTRUCTIONS-AR.md; press Test Telegram above to check it). This page no longer decides hits on its own: it asks the Worker every 15 seconds and shows you what it reports, so a hit appears here within about 1 minute 15 seconds at worst. The banner, the sound and the browser notification work while this tab is open; Telegram is the one that works when it is closed.</div></details>
 </div>
 <div class="dgrp" data-g="settings">
 <details id="setG"><summary>Settings: general / data</summary><div class="cfg" id="cfgG"></div>
@@ -481,8 +469,6 @@ body.wls-off #wls{display:none}
 </div>
 <div class="dgrp" data-g="chart">
 <details id="infoD"><summary>Gann status and touch statistics</summary><div id="info"></div></details>
-<div class="note" id="indMoved">Indicators moved to Tools (SMA, EMA, VWAP, custom formula). <button type="button" id="indMovedB">Open Tools</button></div>
-<div id="indHome" hidden><div id="tlIndW"><h4 style="margin:10px 0 4px;color:#8fb4ff;font-size:13px">My indicators <span style="font-weight:400;color:#8b94a7;font-size:11px">SMA, EMA, VWAP, custom formula</span></h4><details id="indD" open><summary>Indicators (add your own)</summary><div id="indUI"></div></details></div></div>
 <details id="treeD" open><summary>Objects on chart (drawings and indicators)</summary><div id="tree"></div></details>
 <details id="setD"><summary>Settings: drawings</summary>
 <div class="note">Selected drawing (Cursor tool, then tap it on the chart):</div><div id="dsel"></div>
@@ -827,7 +813,7 @@ function runGann(D,S,keys){
 }
 // ===== settings schema =====
 const SCH={
-G:[['limit','Bars to load (max 1440)','n',1440],['oldOn','Load older candles when you drag to the left edge','b',true],['proxy','Proxy prefix (empty = auto)','s',''],['future','Empty bars to the right','n',60],['xhColor','Crosshair colour','c','#9aa5b8'],['lastLine','Current price line (follows the last price)','b',true],['xhSnap','Crosshair snaps to candle (off = exactly under the mouse)','b',false],['xhStyle','Crosshair line style','sel','Dashed',['Solid','Dashed','Dotted']],['autoOn','Auto-refresh','b',true],['autoSec','Full reload every (seconds, min 5)','n',60],['liveOn','Live price (poll last 2 candles)','b',true],['liveSec','Live poll every (seconds, 1-60)','n',2],['alertHidSec','Alert check while tab is hidden (seconds)','n',20],['hideOrdLines','Hide the order stop-loss and take-profit lines on the chart (display only, no order is changed)','b',false],['magMode','Magnet strength (Weak snaps only when you are near a level)','sel','Weak',['Weak','Strong']],['magPx','Magnet distance in pixels (Weak only)','n',6]],
+G:[['limit','Bars to load (max 1440)','n',1440],['oldOn','Load older candles when you drag to the left edge','b',true],['proxy','Proxy prefix (empty = auto)','s',''],['future','Empty bars to the right','n',60],['xhColor','Crosshair colour','c','#9aa5b8'],['lastLine','Current price line (follows the last price)','b',true],['xhSnap','Crosshair snaps to candle (off = exactly under the mouse)','b',false],['xhStyle','Crosshair line style','sel','Dashed',['Solid','Dashed','Dotted']],['autoOn','Auto-refresh','b',true],['autoSec','Full reload every (seconds, min 5)','n',60],['liveOn','Live price (poll last 2 candles)','b',true],['liveSec','Live poll every (seconds, 1-60)','n',2],['alertHidSec','Alert check while the tab is hidden (seconds, 5-300)','n',60],['hideOrdLines','Hide the order stop-loss and take-profit lines on the chart (display only, no order is changed)','b',false],['magMode','Magnet strength (Weak snaps only when you are near a level)','sel','Weak',['Weak','Strong']],['magPx','Magnet distance in pixels (Weak only)','n',6]],
 V:[['scaleAuto','Price scale auto','b',true],['logScale','Logarithmic price scale','b',false],['showGrid','Grid','b',true],['upCol','Candle up colour','c','#26a69a'],['dnCol','Candle down colour','c','#ef5350'],['bgCol','Chart background','c','#0f1218']],
 S:[['pivLen','Pivot bars each side','n',5],['useClose','Break by candle close (off = wick)','b',true],['minB','Min B retrace','n',0.382],['zLo','Entry zone from','n',0.5],['zHi','Entry zone to','n',0.667],['cLo','C zone from (extension)','n',1.618],['cHi','C zone to (extension)','n',2.0],['stopRef','Stop at (plan ends when a candle closes beyond 0)','sel','0',['0','B']],['v1Mode','Use v1 invalidation','b',false],['use559','Add 0.559 to entry levels','b',true],['clearMode','Invalidate only when 0 is clearly exceeded','b',true],['clearAtr','Clearly = beyond 0 by ATR x','n',0.25],['inv20','Invalidate if price exceeds 2.0 extension','b',true],['postC','After C: 0-to-C correction (v2)','b',false],['chainOn','v4: TP/WCL chain','b',true],['maxTP','v4: max TP boxes','n',5],['tpPrefix','v4: target box name','s','TP'],['wclPrefix','v4: pullback box name','s','WCL '],['tpRatLo','v4: next TP from','n',1.618],['tpRatHi','v4: next TP to','n',2.0],['wclEnds','v4: close beyond WCL ends sequence','b',true],['oppOn','v5: opposite sequence can start during active chain','b',true],['atrLen','ATR length','n',14],['atrMult','ATR buffer multiplier','n',0.25],['showBuy','Show buy sequences','b',true],['showSell','Show sell sequences','b',true],['showFibs','Show all fib lines','b',true],['showTPSL','Show the TP and SL lines on the chart (L): TP boxes, WCL boxes, stop line. Order SL/TP lines are not affected','b',true]],
 N:[['gTable','','hidden',"AAPL,230.00,up\nXAUUSD,2650.00,up\nTSLA,240.00,down\nBTCUSDT,90000,down,0.01,0.001"],
@@ -880,6 +866,7 @@ async function fetchK(bx,tf,lim,extra){const target=BASE+'?symbol='+bx+'&interva
  if(!rows.length)throw new Error('no data for '+bx);return rows}
 let liveTimer=null,liveFails=0;
 function liveSecs(){return Math.min(60,Math.max(1,+ST.cfg.liveSec||2))}
+function liveMatters(){try{return !!((CP&&CP.length)||(CO&&CO.length))}catch(e){return false}}
 async function liveTick(){liveTimer=null;
  if(!D||R.on)return liveSched();
  const hid=document.hidden,need=armedCount()>0;
@@ -891,11 +878,11 @@ async function liveTick(){liveTimer=null;
    else if(t>D.t[n-1]){D.t.push(t);D.o.push(+r.open);D.h.push(+r.high);D.l.push(+r.low);D.c.push(+r.close);if(D.v)D.v.push(+(r.volume||r.vol||0));ch=true;if(view.start+view.n>=n-1)view.start+=1}
    else{const j=D.t.lastIndexOf(t);if(j>=0){D.o[j]=+r.open;D.h[j]=+r.high;D.l[j]=+r.low;D.c[j]=+r.close;if(D.v)D.v[j]=+(r.volume||r.vol||0);ch=true}}}
    liveFails=0;
-   const fired=checkAlerts(D.c[D.c.length-1]);
-   if(ch&&!hid&&!fired){recompute();const lc=D.c[D.c.length-1];$('status').textContent=D.label+' '+D.tf+' | '+D.c.length+' bars | last '+fmt(lc)+' | live '+new Date().toLocaleTimeString()}}
+   lastPx=D.c[D.c.length-1];
+   if(ch&&!hid){recompute();const lc=D.c[D.c.length-1];$('status').textContent=D.label+' '+D.tf+' | '+D.c.length+' bars | last '+fmt(lc)+' | live '+new Date().toLocaleTimeString()}}
  }catch(e){liveFails++;if(!hid)$('status').textContent='Live update failed ('+e.message+'), retrying'}}
- liveSched(hid?hiddenSecs()*1000:null)}
-function hiddenSecs(){return Math.max(5,Math.min(300,+ST.cfg.alertHidSec||20))}
+ liveSched(hid?hiddenSecs()*1000:(liveMatters()?null:Math.max(5000,liveSecs()*1000)))}
+function hiddenSecs(){return Math.max(5,Math.min(300,+ST.cfg.alertHidSec||60))}
 function liveSched(ms){if(liveTimer)clearTimeout(liveTimer);
  let d=ms==null?liveSecs()*1000:ms;if(liveFails>0)d=Math.min(30000,d*Math.pow(2,Math.min(liveFails,5)));
  liveTimer=setTimeout(liveTick,d)}
@@ -916,7 +903,7 @@ async function load2(auto){const label=$('sym').value.trim()||'GOLD',tf=$('tf').
  if(!keep)selId=null;
  if(old&&old.bx!==D.bx){ST.yrs=ST.yrs||{};if(ST.cfg.scaleAuto===false&&ST.yr)ST.yrs[old.bx]=ST.yr;const sv=ST.yrs[D.bx];if(sv){ST.cfg.scaleAuto=false;ST.yr=sv}else{ST.cfg.scaleAuto=true;ST.yr=null}buildCfg('V','cfgV');save()}
  if(keep){const lt=old.t[old.t.length-1];let j=D.t.lastIndexOf(lt);if(j<0)j=old.t.length-1;view.start+=j-(old.t.length-1);recompute();draw()}else{recompute();resetView()}
- const lastC=D.c[D.c.length-1];if(old&&old.bx===D.bx)checkAlerts(lastC);else lastPx=lastC;
+ const lastC=D.c[D.c.length-1];lastPx=lastC;
  $('status').textContent=label.toUpperCase()+' '+tf+' | '+D.c.length+' bars | last '+fmt(lc)+' | updated '+new Date().toLocaleTimeString()+(ST.cfg.autoOn?' | auto '+autoSecs()+'s':'');renderWL();renderAlerts();if(!keep){renderTree();renderDSel()}if(!wlBoot&&(ST.wl||[]).length){wlBoot=true;setTimeout(wlRefresh,800)}}
 function recompute(){if(!D)return;const t0=performance.now();
  SKR=ST.showSK?runSK(D,ST.cfg):null;
@@ -1309,9 +1296,12 @@ function drawInds(plotW){if(!D)return;const i0=Math.max(0,Math.floor(view.start)
   for(let i=i0;i<=i1;i++){const v=ln.v[i];if(v==null||isNaN(v)){on=false;continue}const x=xOf(i),y=yOf(v);if(on)ctx.lineTo(x,y);else{ctx.moveTo(x,y);on=true}}ctx.stroke()}
  ctx.setLineDash([])}
 const JS_EXAMPLE="// o,h,l,c,t are arrays (open, high, low, close, time). sma(arr,n) and ema(arr,n) are available.\\n// Return one array (a line) or an array of arrays (several lines), one value per bar.\\nreturn ema(c,9);";
-function buildIndUI(){const el=$('indUI');
+function buildIndUI(){const el=$('indUI');if(!el)return;
  const tfOpts='<option value="">Chart timeframe</option>'+Object.keys(IV).map(k=>'<option value="'+k+'">'+k+'</option>').join('');
- let h='<div class="ib"><select id="iType">'+Object.keys(IND_TYPES).map(k=>'<option value="'+k+'">'+IND_TYPES[k]+'</option>').join('')+'</select>'+
+ let h='<div id="iFav" style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:2px 0 7px"></div>'+
+ '<div class="ib"><input id="iQ" type="search" placeholder="Search indicators and tools" style="flex:1;min-width:120px"></div>'+
+ '<div id="iCat" style="margin:2px 0 8px"></div>'+
+ '<div class="ib" id="iParams" style="display:none"><select id="iType" style="display:none">'+Object.keys(IND_TYPES).map(k=>'<option value="'+k+'">'+IND_TYPES[k]+'</option>').join('')+'</select>'+
  '<label id="iPerL">Period <input id="iPer" type="number" value="20"></label><label id="iMulL">Mult <input id="iMul" type="number" step="0.1" value="2"></label>'+
  '<label id="iAncL" style="display:none">Resets <select id="iAnc"><option value="day">Every day</option><option value="week">Every week</option><option value="month">Every month</option></select></label>'+
  '<label id="iTFL">Timeframe <select id="iTF">'+tfOpts+'</select></label>'+
@@ -1328,14 +1318,50 @@ function buildIndUI(){const el=$('indUI');
   $('iCol2').style.display=t=='st'?'':'none';
   if(t=='st'){$('iPer').value=10;$('iMul').value=3;$('iCol').value='#26a69a'}};
  $('iType').onchange=sync;sync();
+ const FAVK='bx_indfav_v1';
+ const favs=()=>{try{const a=JSON.parse(localStorage.getItem(FAVK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+ const setFavs=a=>{try{localStorage.setItem(FAVK,JSON.stringify(a))}catch(e){}};
+ const catalog=()=>{const o=[];for(const k in IND_TYPES)o.push({k:'t:'+k,name:IND_TYPES[k],kind:'t',type:k});
+  try{for(const it of (window.BXTOOLS&&BXTOOLS.names?BXTOOLS.names():[]))o.push({k:'x:'+it.id,name:it.name,kind:'x',id:it.id})}catch(e){}return o};
+ const addType=t=>{const p0={sma:20,ema:20,wma:20,hma:20,bb:20,don:20,st:10}[t]||20;
+  const ind={id:Date.now(),type:t,period:p0,mult:t==='st'?3:2,col:t==='st'?'#26a69a':'#ffb74d',code:$('iCode').value};
+  if(t==='st')ind.col2='#ef5350';if(t==='vwap')ind.anchor='day';
+  ST.inds.push(ind);save();renderIndList();renderTree();recompute()};
+ const pick=k=>{const c=catalog().find(x=>x.k===k);if(!c)return;
+  if(c.kind==='x'){try{BXTOOLS.open(c.id)}catch(e){}return}
+  $('iType').value=c.type;sync();$('iParams').style.display='flex';
+  try{const b=$('iAdd');if(b&&b.scrollIntoView)b.scrollIntoView({block:'nearest'})}catch(e){}};
+ const renderFav=()=>{const el=$('iFav');if(!el)return;const f=favs(),cat=catalog();
+  const rows=f.map(k=>cat.find(c=>c.k===k)).filter(Boolean);
+  el.innerHTML=rows.length?'<span style="color:#8b94a7;font-size:11px;margin-right:2px">Favourites</span>'+
+   rows.map(c=>'<button type="button" data-fk="'+c.k+'" title="'+(c.kind==='x'?'Open':'Add to the chart')+'" style="padding:2px 9px;border-radius:12px;border:1px solid #3a4664;background:#1a2130;color:#dfe6f2;font-size:12px;cursor:pointer">'+esc(c.name)+'</button>').join('')
+   :'<span style="color:#8b94a7;font-size:11px">Star an indicator and it waits for you here.</span>';
+  el.querySelectorAll('button[data-fk]').forEach(b=>b.onclick=()=>{const k=b.dataset.fk;if(k.indexOf('t:')===0)addType(k.slice(2));else pick(k)})};
+ const renderCat=()=>{const el=$('iCat');if(!el)return;const q=String(($('iQ')||{}).value||'').toLowerCase().trim(),f=favs();
+  const rows=catalog().filter(c=>!q||c.name.toLowerCase().indexOf(q)>=0);
+  const star='background:none;border:none;color:#ffc94d;font-size:15px;cursor:pointer;padding:0 4px;line-height:1';
+  const add='padding:2px 8px;border-radius:6px;border:1px solid #38425a;background:#222a38;color:#e6e9ef;font-size:12px;cursor:pointer';
+  el.innerHTML=rows.map(c=>'<div class="catrow" data-k="'+c.k+'" style="display:flex;align-items:center;gap:6px;padding:3px 4px;border-bottom:1px solid #222a38">'+
+   '<button type="button" class="cstar" title="'+(f.indexOf(c.k)>=0?'Remove from favourites':'Star as a favourite')+'" style="'+star+'">'+(f.indexOf(c.k)>=0?'\u2605':'\u2606')+'</button>'+
+   '<span class="cname" style="flex:1;cursor:pointer;font-size:13px;'+(c.kind==='x'?'color:#cfe3ff':'')+'">'+esc(c.name)+(c.kind==='x'?' <i style="opacity:.55;font-style:normal;font-size:11px">tool</i>':'')+'</span>'+
+   '<button type="button" class="cadd" style="'+add+'">'+(c.kind==='x'?'Open':'Add')+'</button></div>').join('')||'<div class="note">Nothing matches that.</div>';
+  el.querySelectorAll('.catrow').forEach(r=>{const k=r.dataset.k;
+   r.querySelector('.cstar').onclick=e=>{e.stopPropagation();const a=favs(),i=a.indexOf(k);if(i>=0)a.splice(i,1);else a.push(k);setFavs(a);renderFav();renderCat()};
+   r.querySelector('.cadd').onclick=e=>{e.stopPropagation();if(k.indexOf('t:')===0)addType(k.slice(2));else pick(k)};
+   r.querySelector('.cname').onclick=()=>pick(k)})};
  $('iAdd').onclick=()=>{const type=$('iType').value;
   const ind={id:Date.now(),type,period:+$('iPer').value||20,mult:+$('iMul').value||2,col:$('iCol').value,code:$('iCode').value};
   if(type=='st')ind.col2=$('iCol2').value;
   if(IND_TF_TYPES[type]&&$('iTF').value)ind.itf=$('iTF').value;
   if(type=='vwap')ind.anchor=$('iAnc').value;
   ST.inds.push(ind);save();renderIndList();renderTree();recompute()};
- renderIndList()}
-function renderIndList(){const el=$('iList');el.innerHTML='';
+ renderIndList();renderFav();renderCat();
+ const qb=$('iQ');if(qb)qb.oninput=renderCat}
+function indBadge(){const el=document.getElementById('indBad');if(!el)return;let n=0;try{for(const i of (ST.inds||[]))if(i&&i.err)n++}catch(e){}
+ if(!n){el.hidden=true;el.textContent='';el.onclick=null;return}
+ el.hidden=false;el.textContent='\u26a0 '+n+(n===1?' indicator is not working':' indicators are not working')+' - open Tools';
+ el.onclick=()=>{try{if(window.BXIND)BXIND.open();else if(window.BXTOOLS)BXTOOLS.open()}catch(e){}}}
+function renderIndList(){indBadge();const el=$('iList');if(!el)return;el.innerHTML='';
  for(const ind of ST.inds){const r=document.createElement('div');r.className='indrow ib';
   r.innerHTML='<i style="background:'+ind.col+'"></i><span>'+esc(indName(ind))+'</span>';
   const tgl=document.createElement('button');tgl.textContent=ind.off?'Show':'Hide';tgl.onclick=()=>{ind.off=!ind.off;save();renderIndList();renderTree();recompute()};
@@ -1818,21 +1844,7 @@ function fireNotice(fired,cur){const a=fired[0];
  showBanner(fired,cur);
  $('status').textContent='ALERT '+a.label+' '+fmt(+a.price)+' | last '+fmt(cur)+' | '+new Date().toLocaleTimeString();
  try{document.title='ALERT '+a.label+' '+fmt(+a.price)}catch(e){}}
-function checkAlerts(cur){
- if(!D||!isFinite(cur))return 0;
- const sym=D.bx,prev=lastPx;lastPx=cur;
- if(prev==null||prev===cur)return 0;
- const fired=[];
- for(const a of ST.alerts){if(!a.on||a.trig||a.sym!==sym)continue;
-  const lv=+a.price;if(!isFinite(lv))continue;
-  const up=prev<lv&&cur>=lv,dn=prev>lv&&cur<=lv;
-  const hit=a.dir=='above'?up:a.dir=='below'?dn:(up||dn);
-  if(!hit)continue;
-  a.fires=(a.fires||0)+1;a.lastAt=Date.now();a.lastPx=cur;
-  if(a.mode=='repeat'){a.trig=0}else{a.trig=1;a.on=false;a.trigAt=Date.now()}
-  fired.push(a)}
- if(!fired.length)return 0;
- save();renderAlerts();renderTree();draw();fireNotice(fired,cur);return fired.length}
+/* Alert checks live in the Worker (cron every minute). The page shows what the Worker reports. */
 function addAlert(price,dir,mode){
  if(!D){alMsg('Load a symbol first');return null}
  const p=+price;
@@ -1998,7 +2010,36 @@ let T={env:'demo',rem:true,pw:'',side:'BUY',type:'MARKET',mode:'qty',per:{}};
 window.__tw={base:()=>wbase(),pw:()=>T.pw};
 try{Object.assign(T,JSON.parse(localStorage.getItem(TK)||'{}'))}catch(e){}
 if(!T.rem){try{T.pw=sessionStorage.getItem('bx_trade_pw')||''}catch(e){}}
-function tsave(){const o=Object.assign({},T);if(!T.rem)o.pw='';try{localStorage.setItem(TK,JSON.stringify(o));if(!T.rem)sessionStorage.setItem('bx_trade_pw',T.pw)}catch(e){}}
+// ---- out63: the trade password is never kept as plain text ----
+const PWDB='bx_pwdb',PWSTORE='keys',PWKEYID='trade-pw-v1';
+function idbOpen(){return new Promise(function(res,rej){try{const r=indexedDB.open(PWDB,1);
+ r.onupgradeneeded=function(){try{r.result.createObjectStore(PWSTORE)}catch(e){}};
+ r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}}catch(e){rej(e)}})}
+function idbGet(k){return new Promise(function(res,rej){idbOpen().then(function(db){try{const g=db.transaction(PWSTORE,'readonly').objectStore(PWSTORE).get(k);g.onsuccess=function(){res(g.result||null)};g.onerror=function(){rej(g.error)}}catch(e){rej(e)}}).catch(rej)})}
+function idbPut(k,v){return new Promise(function(res,rej){idbOpen().then(function(db){try{const tx=db.transaction(PWSTORE,'readwrite');tx.objectStore(PWSTORE).put(v,k);tx.oncomplete=function(){res(true)};tx.onerror=function(){rej(tx.error)}}catch(e){rej(e)}}).catch(rej)})}
+function pwCan(){return !!(window.crypto&&window.crypto.subtle&&window.crypto.subtle.generateKey&&window.indexedDB)}
+async function pwKey(create){if(!pwCan())return null;let k=null;try{k=await idbGet(PWKEYID)}catch(e){return null}
+ if(k&&k.type==='secret'&&k.algorithm&&k.algorithm.name==='AES-GCM')return k;if(!create)return null;
+ try{k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt'])}catch(e){return null}
+ try{await idbPut(PWKEYID,k)}catch(e){return null}return k}
+function pwB64(buf){let s2='';const b=new Uint8Array(buf);for(let i=0;i<b.length;i++)s2+=String.fromCharCode(b[i]);return btoa(s2)}
+function pwUnb64(str){const s2=atob(str),b=new Uint8Array(s2.length);for(let i=0;i<s2.length;i++)b[i]=s2.charCodeAt(i);return b}
+async function pwSeal(txt){if(!txt)return null;const k=await pwKey(true);if(!k)return null;
+ try{const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,new TextEncoder().encode(txt));return pwB64(iv)+'.'+pwB64(ct)}catch(e){return null}}
+async function pwOpenSealed(sealed){if(!sealed)return '';const k=await pwKey(false);if(!k)return '';
+ try{const p=String(sealed).split('.');if(p.length!==2)return '';const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:pwUnb64(p[0])},k,pwUnb64(p[1]));return new TextDecoder().decode(pt)}catch(e){return ''}}
+function tsave(){
+ const o=Object.assign({},T);o.pw='';delete o.pwEnc;
+ try{localStorage.setItem(TK,JSON.stringify(o))}catch(e){}
+ if(!T.rem){try{sessionStorage.setItem('bx_trade_pw',T.pw||'')}catch(e){}return}
+ try{sessionStorage.removeItem('bx_trade_pw')}catch(e){}
+ if(T.pw)pwSeal(T.pw).then(function(enc){if(enc){const o2=Object.assign({},o);o2.pwEnc=enc;try{localStorage.setItem(TK,JSON.stringify(o2))}catch(e){}}})}
+// unlock what was saved, and quietly upgrade an old plain-text copy
+(function(){try{const raw=JSON.parse(localStorage.getItem(TK)||'{}')||{};
+ if(!T.rem)return;
+ if(raw.pwEnc){pwOpenSealed(raw.pwEnc).then(function(pw){if(pw){T.pw=pw;const el=document.getElementById('trPw');if(el)el.value=pw}}).catch(function(){})}
+ else if(raw.pw){tsave()}
+ }catch(e){}})();
 const E=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function wbase(){const p=proxyPrefix();if(!p||p.charAt(0)==='/')return null;return p.replace(/\?url=?$/,'')}
@@ -2049,11 +2090,29 @@ function paintVal(){const m=T.mode||'qty',l=+E('trLev').value,px=T.type==='LIMIT
  E('trLast').textContent=fp(curPx());
  if(m!=='qty'&&s&&!CIC[s]&&T.pw)getCI(s).then(c=>{if(c)paintVal()});
  E('trVal').textContent=sizeText(sizeCalc(m,E('trQty').value,l,px,s?CIC[s]:null),T.type!=='LIMIT')}
-function modal(rows,btnTxt,cls,env,onOk){
+function levStep(v,d){const n=Math.abs(d);let st=v<10?1:v<25?5:v<100?10:25;let x=Math.round(v)+d*st;return Math.max(1,Math.min(1000,x))}
+function modal(rows,btnTxt,cls,env,onOk,levCtl){
  let o=E('tcov');if(!o){o=document.createElement('div');o.id='tcov';document.body.appendChild(o)}
  o.className='on '+env;
- o.innerHTML='<div class="tk"><div style="font-size:16px;font-weight:700">'+(env==='live'?'<span style="background:#d6453d;color:#fff;padding:1px 8px;border-radius:5px">LIVE - REAL MONEY</span>':'<span style="background:#e0a100;color:#111;padding:1px 8px;border-radius:5px">DEMO</span>')+'</div><table>'+rows.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join('')+'</table><div class="bt"><button id="tcNo" type="button">Cancel</button><button id="tcYes" type="button" class="go '+cls+'">'+esc(btnTxt)+'</button></div></div>';
+ const rr=levCtl?rows.filter(r=>String(r[0])!=='Leverage'):rows;
+ let lv='';
+ if(levCtl){const v=Math.round(+levCtl.v)||1,cur=levCtl.cur;
+  const bst='padding:1px 8px;border-radius:5px;border:1px solid #46506a;background:#1a2130;color:#e6e9ef;cursor:pointer;font:13px system-ui';
+  lv='<tr><td>Leverage</td><td style="white-space:nowrap"><button type="button" id="tcLvM" style="'+bst+'">&#8722;</button> <b id="tcLvV" style="display:inline-block;min-width:38px;text-align:center">'+v+'x</b> <button type="button" id="tcLvP" style="'+bst+'">+</button> <span style="opacity:.7;margin-left:6px">for this order</span></td></tr>'
+   +'<tr><td>Quick set</td><td style="white-space:nowrap">'+[2,3,5,10,20,50].map(x=>'<button type="button" data-lv="'+x+'" style="'+bst+';margin-right:4px'+(x===v?';border-color:#4aa3ff':'')+'">'+x+'x</button>').join('')+'</td></tr>'
+   +'<tr><td>Symbol now</td><td id="tcSymLev"'+(cur!=null&&cur!==v?' style="color:#ff8a85"':' style="opacity:.75"')+'>'+(cur!=null?(cur+'x'+(cur!==v?' - this order will set the whole symbol to '+v+'x, not just this order':' (same as the order)')):'reading it from BingX...')+'</td></tr>';
+ }
+ o.innerHTML='<div class="tk"><div style="font-size:16px;font-weight:700">'+(env==='live'?'<span style="background:#d6453d;color:#fff;padding:1px 8px;border-radius:5px">LIVE - REAL MONEY</span>':'<span style="background:#e0a100;color:#111;padding:1px 8px;border-radius:5px">DEMO</span>')+'</div><table>'+lv+rr.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join('')+'</table><div class="bt"><button id="tcNo" type="button">Cancel</button><button id="tcYes" type="button" class="go '+cls+'">'+esc(btnTxt)+'</button></div></div>';
  E('tcNo').onclick=()=>{o.className=''};
+ if(levCtl){const go=function(v){o.className='';try{levCtl.onChange(v)}catch(e){}};
+  E('tcLvM').onclick=()=>go(levStep(Math.round(+levCtl.v)||1,-1));
+  E('tcLvP').onclick=()=>go(levStep(Math.round(+levCtl.v)||1,1));
+  o.querySelectorAll('button[data-lv]').forEach(b=>b.onclick=()=>go(+b.dataset.lv));
+  if(levCtl.cur==null&&levCtl.sym){const v0=Math.round(+levCtl.v)||1;
+   levFetch(levCtl.sym).then(function(c){const cell=E('tcSymLev');if(!cell||o.className.indexOf('on')!==0)return;
+    if(c==null){cell.textContent='could not read it from BingX just now - press Connect in the Trade tab, or open this again';cell.style.color='#ff8a85';cell.style.opacity='1';return}
+    if(c===v0){cell.textContent=c+'x (same as the order)';cell.style.color='';cell.style.opacity='.75'}
+    else{cell.textContent=c+'x - this order will set the whole symbol to '+v0+'x, not just this order';cell.style.color='#ff8a85';cell.style.opacity='1'}})} }
  E('tcYes').onclick=async()=>{E('tcYes').disabled=true;E('tcNo').disabled=true;try{await onOk()}finally{o.className=''}}}
 let busy=false;
 async function review(){
@@ -2080,9 +2139,10 @@ async function review(){
  modal(rows,(T.side==='BUY'?'BUY ':'SELL ')+(T.env==='live'?'LIVE':'DEMO'),T.side,T.env,async()=>{
   busy=true;msg('Sending...');
   try{const j=await api({action:'order',confirm:true,symbol:sym,side:T.side,type:T.type,quantity:qty,price:T.type==='LIMIT'?price:undefined,leverage:lev,sl:sl||undefined,tp:tp||undefined});
-   if(j.ok){msg('Order sent ('+T.env.toUpperCase()+')');toast('Order sent');setTimeout(refresh,800)}
+   if(j.ok){LEVC[T.env+':'+sym]=lev;msg('Order sent ('+T.env.toUpperCase()+')');toast('Order sent');setTimeout(refresh,800)}
    else{msg(errText(j),1);toast('Order failed',1)}
-  }catch(e){msg(e.message,1)}finally{busy=false}})}
+  }catch(e){msg(e.message,1)}finally{busy=false}},
+ {v:lev,cur:symLevNow(),sym:sym,onChange:function(v){E('trLev').value=String(v);savePer();paintVal();review()}})}
 async function refresh(){
  const box=E('trPos');
  try{
@@ -2105,8 +2165,15 @@ async function refresh(){
 // wire up
 E('trPw').value=T.pw;E('trRem').checked=!!T.rem;paintEnv();paintSide();
 E('trEnv').onchange=()=>{T.env=E('trEnv').value;tsave();paintEnv();E('trPos').innerHTML='<div class="note">Not loaded</div>';E('trBal').textContent='';if(T.pw)refresh()};
-E('trPw').onchange=()=>{T.pw=E('trPw').value;tsave()};
-E('trRem').onchange=()=>{T.rem=E('trRem').checked;tsave();if(T.rem)try{sessionStorage.removeItem('bx_trade_pw')}catch(e){}};
+function warnPwOnce(){
+ if(!(T.rem&&T.pw))return;
+ let seen=false;try{seen=localStorage.getItem('bx_pwwarn')==='1'}catch(e){}
+ if(seen)return;
+ try{localStorage.setItem('bx_pwwarn','1')}catch(e){}
+ msg('Password saved on this device, encrypted with a key this browser keeps. It is out of plain view, but a script running in this page can still use it. Leave remember off to type it each time.');
+ toast('Password saved on this device, encrypted (not in plain view)');}
+E('trPw').onchange=()=>{T.pw=E('trPw').value;tsave();warnPwOnce()};
+E('trRem').onchange=()=>{T.rem=E('trRem').checked;tsave();if(T.rem)try{sessionStorage.removeItem('bx_trade_pw')}catch(e){};warnPwOnce()};
 E('trLogin').onclick=()=>{T.pw=E('trPw').value;tsave();msg('');refresh()};
 E('trBuy').onclick=()=>{T.side='BUY';tsave();paintSide()};
 E('trSell').onclick=()=>{T.side='SELL';tsave();paintSide()};
@@ -2120,10 +2187,17 @@ tb.onclick=()=>{setPanels(true);if(window.UIS)window.UIS.tab('trade');loadPer();
 E('go').parentNode.insertBefore(tb,E('go'));paintEnv();
 // keep symbol/price fresh while the drawer is open
 let lastS=null;setInterval(()=>{if(!document.body.classList.contains('panels'))return;if(curSym()!==lastS){lastS=curSym();loadPer()}else{E('trLast').textContent=fp(curPx());paintVal()}},1500);
-setInterval(()=>{if(document.body.classList.contains('panels')&&T.pw&&E('trD').open&&!busy&&!document.hidden)refresh()},15000);
+setInterval(()=>{if(document.body.classList.contains('panels')&&T.pw&&E('trD').open&&!busy&&!document.hidden)refresh()},30000);
 // ===== chart trading: + button, draggable entry/SL/TP lines, partial TP, cancel from chart =====
 const CT={};window.TC=CT;
 let Q=null,S=null,hits=[],plusR=null,CO=[],CP=[],CS=null,CE=null,cbusy=false,armed=false,dragV=null,gone={};
+const LEVC={};
+async function levFetch(sym){const k=T.env+':'+sym;if(Object.prototype.hasOwnProperty.call(LEVC,k))return LEVC[k];
+ try{const j=await api({action:'leverage',symbol:sym});
+  if(j&&j.ok){const v=Math.round(+j.leverage)||0;if(v>0){LEVC[k]=v;return v}}
+  return null}catch(e){return null}}
+function symLevNow(){try{const s=curSym(),p=(CP||[]).find(function(x){return x.symbol===s});const v=p?Math.round(+p.leverage):0;if(v>0)return v;
+ const k=T.env+':'+s;if(Object.prototype.hasOwnProperty.call(LEVC,k))return LEVC[k];return null}catch(e){return null}}
 const PK='bx_plans_v1',MK='bx_ordmeta_v1';
 const ldj=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return{}}};
 const svj=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}};
@@ -2308,15 +2382,17 @@ async function qReview(){
  ask(r,side+' '+(Q.type==='LIMIT'?'LIMIT ':'STOP ')+envTxt(),side,async()=>{
   try{const j=await api(body);
    if(!j.ok){E('tqM').textContent=errText2(j);E('tqM').style.color='#ff8a85';toast('Order failed',1);return}
+   LEVC[T.env+':'+sym]=lev;
    const id=j.orderId?String(j.orderId):null;
    if(id){const mk=ldj(MK);if(Q.type==='LIMIT'){const t1=tps.length===1&&tps[0].pct>=99.9999?tps[0].price:null;mk[T.env+':'+id]={sl:sl||null,tp:t1}}else mk[T.env+':'+id]={sl:null,tp:null};svj(MK,mk)}
    if(j.planLater&&id){const pl=ldj(PK);pl[T.env+':'+id]={env:T.env,sym:sym,dir:buy?'LONG':'SHORT',sl:j.planLater.sl,tps:j.planLater.tps||[]};svj(PK,pl)}
    toast('Order sent ('+envTxt()+')'+(j.planLater?' - SL/TP follow after fill':''));msg('Order sent ('+envTxt()+')');qClose();setTimeout(cpoll,800);setTimeout(refresh,900)
-  }catch(e){E('tqM').textContent=e.message;E('tqM').style.color='#ff8a85'}})}
+  }catch(e){E('tqM').textContent=e.message;E('tqM').style.color='#ff8a85'}},
+ {v:Math.round(+Q.lev)||1,cur:symLevNow(),sym:sym,onChange:function(v){Q.lev=String(v);try{qSync()}catch(e){}qReview()}})}
 function errText2(j){let s=errText(j);if(j.warning)s+=' | '+j.warning;if(j.protection)s+=' | '+j.protection.filter(x=>!x.ok).map(x=>x.label+': '+x.error).join('; ');return s}
 function savePer0(s,q,l){const p=T.per[s]||(T.per[s]={});p[amtKey()]=q;p.lev=l;tsave()}
 E('tqGo').onclick=qReview;paintMode();
-function ask(rows,btn,cls,onOk,onNo){modal(rows,btn,cls,T.env,async()=>{try{await onOk()}finally{dragV=null;draw()}});const no=E('tcNo'),o=no.onclick;no.onclick=()=>{o();dragV=null;if(onNo)onNo();draw()}}
+function ask(rows,btn,cls,onOk,onNo,levCtl){modal(rows,btn,cls,T.env,async()=>{try{await onOk()}finally{dragV=null;draw()}},levCtl);const no=E('tcNo'),o=no.onclick;no.onclick=()=>{o();dragV=null;if(onNo)onNo();draw()}}
 // ---- lines ----
 const ORDHIDE={op:1,as:1,at:1,pps:1,ppt:1,pl:1};
 function buildLines(){const L=[];if(!D||R.on)return L;const sym=curSym();
@@ -2518,12 +2594,14 @@ E('tppAdd').onclick=()=>{if(!PP)return;if(PP.tps.length>=5)return;const long=PP.
 async function pSubmit(body,stepsDesc,rows){
  ask(rows,stepsDesc+' '+envTxt(),'BUY',async()=>{
   try{
-   for(const c of body.cancels){const r=await api({action:'cancel',confirm:true,symbol:PP.sym,orderId:String(c)});
-    if(!r.ok){msg('Cancel of order '+c+' failed: '+errText(r),1);toast('Cancel failed',1);setTimeout(cpoll,700);return}}
+   // out63: the new protection goes on first and the old orders are cancelled only after it is
+   // confirmed, so a failed place never leaves the position with no stop loss
    if(body.modify){const r=await api({action:'modifyProtect',confirm:true,symbol:PP.sym,orderId:String(body.modify.orderId),stopPrice:body.modify.stopPrice});
-    if(!r.ok){msg(errText(r),1);toast('Move failed',1);setTimeout(cpoll,700);return}}
+    if(!r.ok){msg('Nothing was cancelled: the old stop is still in place. '+errText(r),1);toast('Move failed',1);setTimeout(cpoll,700);return}}
    if(body.protect){const j=await api(Object.assign({action:'protect',confirm:true,symbol:PP.sym,direction:PP.dir},body.protect));
-    if(!j.ok){msg(errText2(j),1);toast('Some SL/TP failed: '+errText2(j),1);setTimeout(cpoll,700);return}}
+    if(!j.ok){msg('Nothing was cancelled: the old stop and targets are still in place. '+errText2(j),1);toast('Some SL/TP failed: '+errText2(j),1);setTimeout(cpoll,700);return}}
+   for(const c of body.cancels){const r=await api({action:'cancel',confirm:true,symbol:PP.sym,orderId:String(c)});
+    if(!r.ok){msg('The new protection is on, but cancelling the old order '+c+' failed: '+errText(r),1);toast('Old order not cancelled',1);setTimeout(cpoll,700);return}}
    toast('Protection updated');msg('Protection updated');pClose();
   }catch(e){msg(e.message,1);toast(e.message,1)}setTimeout(cpoll,700);setTimeout(refresh,900)})}
 function pReview(){
@@ -2550,9 +2628,9 @@ function pReview(){
  if(sl!==null){
   if(sameSL){}
   else if(exS.length===1&&Math.round(+exS[0].origQty/total*100)===Math.round(slPct)){body.modify={orderId:exS[0].orderId,stopPrice:sl};steps.push('Move SL order '+exS[0].orderId+' to '+sl)}
-  else{body.cancels.push(...exS.map(o=>o.orderId));body.protect=body.protect||{};body.protect.sl=sl;body.protect.slPct=slPct;steps.push((exS.length?'Cancel '+exS.length+' old SL order(s), then place':'Place')+' new SL @ '+sl+' for '+slPct+'% of the size')}}
+  else{body.cancels.push(...exS.map(o=>o.orderId));body.protect=body.protect||{};body.protect.sl=sl;body.protect.slPct=slPct;steps.push((exS.length?'Place new SL @ '+sl+' for '+slPct+'%, then cancel '+exS.length+' old SL order(s)':'Place new SL @ '+sl+' for '+slPct+'%'))}}
  else if(exS.length){body.cancels.push(...exS.map(o=>o.orderId));steps.push('Cancel the old SL order (SL left empty)')}
- if(!sameTP){body.cancels.push(...exT.map(o=>o.orderId));if(tps.length){body.protect=body.protect||{};body.protect.tps=tps;steps.push((exT.length?'Cancel '+exT.length+' old TP order(s), then place':'Place')+' '+tps.length+' TP order(s)')}else if(exT.length)steps.push('Cancel the old TP orders (no TP set)')}
+ if(!sameTP){body.cancels.push(...exT.map(o=>o.orderId));if(tps.length){body.protect=body.protect||{};body.protect.tps=tps;steps.push((exT.length?'Place '+tps.length+' new TP order(s), then cancel '+exT.length+' old one(s)':'Place '+tps.length+' TP order(s)'))}else if(exT.length)steps.push('Cancel the old TP orders (no TP set)')}
  if(!steps.length){m('Nothing changed');return}
  body.cancels=body.cancels.filter(id=>!(body.modify&&String(id)===String(body.modify.orderId)));
  const r=[['Protect position',PP.sym],['Direction',long?'LONG':'SHORT'],['Position size',total+' @ '+pos.avgPrice],['Leverage',pos.leverage+'x']];
@@ -2577,7 +2655,7 @@ ab.onclick=()=>{if(R.on){toast('Replay mode is on: trading is disabled',1);retur
 E('bar2').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id!=='d_ord'&&armed){armed=false;armBtn()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&QX){qxClose();return}if(e.key==='Escape'&&(Q||armed||PP)&&!(document.getElementById('tcov')&&document.getElementById('tcov').classList.contains('on'))){if(PP&&(!typingIn(e)||panP.contains(e.target)))pClose();else if((Q||armed)&&(!typingIn(e)||pan.contains(e.target)))qClose()}},true);
 // hide everything when replay starts
-setInterval(()=>{if(R.on&&(Q||armed||PP)){qClose();pClose()}if(R.on)qxClose();if(!R.on)cpoll()},8000);
+setInterval(()=>{if(R.on&&(Q||armed||PP)){qClose();pClose()}if(R.on)qxClose();if(!R.on)cpoll()},30000);
 CT.poll=cpoll;
 // refresh chart data when symbol or mode changes
 let cs0=null,ce0=null;setInterval(()=>{if(curSym()!==cs0||T.env!==ce0){const eCh=ce0!==null&&T.env!==ce0;cs0=curSym();ce0=T.env;CO=[];CP=[];CS=null;CE=null;if(Q&&Q.sym&&Q.sym!==cs0)qClose();if(QX)qxClose();if(PP&&eCh)pClose();setTimeout(cpoll,200)}},1000);
@@ -2740,7 +2818,6 @@ const $=id=>document.getElementById(id);
 const REPLAY_PAD=1500;
 R.picking=false;R.playing=false;R.timer=null;R.speed=1;
 (function(){const d=$('trD');if(d){const b=document.createElement('div');b.id='trRpBan';b.textContent='REPLAY MODE: trading is disabled. Prices are replayed, not real. Exit replay to trade.';d.insertBefore(b,d.children[1]||null)}})();
-function idxOfTime(t){const a=R.full.t;let lo=0,hi=a.length-1;if(t<=a[0])return 0;if(t>=a[hi])return hi;while(hi-lo>1){const m=(lo+hi)>>1;if(a[m]<=t)lo=m;else hi=m}return lo}
 function sliceD(k){const F=R.full;return Object.assign({},F,{t:F.t.slice(0,k+1),o:F.o.slice(0,k+1),h:F.h.slice(0,k+1),l:F.l.slice(0,k+1),c:F.c.slice(0,k+1),v:F.v?F.v.slice(0,k+1):undefined})}
 function setInfo(){const F=R.full;if(!F)return;$('rinfo').textContent=new Date(F.t[R.k]).toLocaleString()+' | candle '+(R.k+1)+' of '+F.t.length+' | price '+fmt(F.c[R.k])}
 function showAt(k,keepView){const F=R.full;k=Math.max(0,Math.min(F.t.length-1,k));const prev=D?D.t.length:0;R.k=k;D=sliceD(k);
@@ -2870,19 +2947,17 @@ try{const mo=new MutationObserver(()=>{if(raf)return;raf=requestAnimationFrame((
  if(gpEl)mo.observe(gpEl,{subtree:true,attributes:true,attributeFilter:['class','hidden']})}catch(e){}
 
 /* ---------- drawer tabs ---------- */
-const tabs=[...document.querySelectorAll('#dtabs .dt')];
 const grps=[...document.querySelectorAll('#drawer .dgrp')];
 let boot=true;
 const TABMAP={calc:'tools',journal:'tools',watch:'tools',draw:'chart',objects:'chart'};
 function setTab(t,scroll){
  t=TABMAP[t]||t;
  if(!grps.some(g=>g.dataset.g===t))t='trade';
- TAB=t;tabs.forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ TAB=t;
  grps.forEach(g=>g.classList.toggle('on',g.dataset.g===t));
  persist();
  if(scroll){const dr=$('drawer');if(dr)dr.scrollTop=0}
 }
-tabs.forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.t,true)));
 setTab(TAB,false);
 document.querySelectorAll('#drawer details').forEach(d=>{
  d.addEventListener('toggle',()=>{if(boot||!d.open)return;const g=d.closest('.dgrp');if(g&&!g.classList.contains('on'))setTab(g.dataset.g,true)});
@@ -3005,11 +3080,18 @@ async function sync(){
     const l=(ST.alerts||[]).find(x=>x.id===a.id);
     if(!l){ST.alerts.push(a);changed=true;continue}
     if((a.rev||0)>=(l.rev||0)&&(snapOf(a)!==snapOf(l)||a.rev!==l.rev)){
-     if(a.trig&&!l.trig)fired.push(a);
+     const wasTr=l.trig||0,nowTr=a.trig||0;
+     if(nowTr&&(!wasTr||(a.trigAt||0)>(l.trigAt||0)))fired.push(a);
      Object.assign(l,a);changed=true}}
    saveSnap();save();
    if(changed){renderAlerts();renderTree();draw()}
-   if(fired.length){const a=fired[0];try{toast('Alert hit while you were away: '+a.label+' '+fmt(+a.price))}catch(e){}}
+   if(fired.length){const a=fired[0];
+    let seen={};try{seen=JSON.parse(localStorage.getItem('bx_al_noted_v1')||'{}')||{}}catch(e){seen={}}
+    const key=String(a.id)+':'+String(a.trigAt||a.lastAt||0);
+    if(!seen[key]){seen[key]=Date.now();for(const k in seen){if(Date.now()-seen[k]>7*864e5)delete seen[k]}
+     try{localStorage.setItem('bx_al_noted_v1',JSON.stringify(seen))}catch(e){}
+     fireNotice(fired,a.lastPx||a.price)}
+    else{try{toast('Alert already shown: '+a.label+' '+fmt(+a.price))}catch(e){}}}
   }else{saveSnap();save()}
  }catch(e){errTxt=String(e.message||e)}
  busyS=false;paint()}
@@ -3536,12 +3618,12 @@ try{draw()}catch(e){}
 const KEY='bx_tools_v1';let sel='';try{sel=(JSON.parse(localStorage.getItem(KEY)||'{}')||{}).sel||''}catch(e){}
 const items=[];
 function P(){return document.getElementById('tlP')}
-function body(){const p=P();const keep=p.querySelector('#tlIndW');p.innerHTML='<div class="vh"><b style="color:#8fb4ff;font-size:14px">Tools</b><button id="tlX" type="button" title="Close">\u00d7</button></div>'+
- '<div class="vn">Ready-made tools. Pick one from the list. Your own indicators are below. Everything here is off until you turn it on.</div>'+
- '<div class="vr"><select id="tlSel" style="flex:1;background:#222a38;color:#e6e9ef;border:1px solid #38425a;border-radius:6px;padding:6px 8px;font-size:13px"><option value="">Choose an indicator...</option>'+items.map(i=>'<option value="'+i.id+'">'+i.name+'</option>').join('')+'</select></div><div id="tlBody"></div>';if(keep)p.appendChild(keep);
- const s=p.querySelector('#tlSel');if(!items.find(i=>i.id==sel))sel='';s.value=sel;
- s.onchange=()=>{sel=s.value;try{localStorage.setItem(KEY,JSON.stringify({sel}))}catch(e){}fill()};
- p.querySelector('#tlX').onclick=close;fill()}
+function body(){const p=P();p.innerHTML='<div class="vh"><b style="color:#8fb4ff;font-size:14px">Tools</b><button id="tlX" type="button" title="Close">\u00d7</button></div>'+
+ '<div class="vn">Everything you can put on the chart, in one list: the ready-made tools and your own indicators. Everything here is off until you turn it on.</div>'+
+ '<div id="tlBody"></div>'+
+ '<div id="tlIndW"><h4 style="margin:10px 0 4px;color:#8fb4ff;font-size:13px">Indicators <span style="font-weight:400;color:#8b94a7;font-size:11px">search, star your favourites, add</span></h4><details id="indD" open><summary>Indicators (search, star, add)</summary><div id="indUI"></div></details></div>';
+ if(!items.find(i=>i.id==sel))sel='';
+ p.querySelector('#tlX').onclick=close;fill();try{buildIndUI()}catch(e){}}
 function fill(){const b=document.getElementById('tlBody');if(!b)return;b.innerHTML='';const it=items.find(i=>i.id==sel);if(it)it.mount(b);else b.innerHTML='<div class="vn">Available: '+(items.map(i=>i.name).join(', ')||'none')+'.</div>'}
 function open(id){if(id)sel=id;const p=P();body();p.classList.add('on');document.getElementById('tlB').classList.add('on');
  try{window.VIEWS&&VIEWS.close()}catch(e){}
@@ -3558,7 +3640,7 @@ function unmark(){stopFn=null;const b=document.getElementById('bxStop');if(b)b.s
 function stopAll(msg){const f=stopFn;stopFn=null;unmark();if(f){try{f()}catch(e){}if(msg){try{toast(msg)}catch(e){}}}return !!f}
 {const o0=open;open=function(id){stopAll('Marking stopped');return o0(id)}}
 const oSet=window.setTool;if(typeof oSet==='function')window.setTool=function(){stopAll('Marking stopped');return oSet.apply(this,arguments)};
-window.BXTOOLS={register:o=>{if(!items.find(i=>i.id==o.id))items.push(o)},open,close,refresh:()=>{try{if(P().classList.contains('on'))fill()}catch(e){}},items:()=>items.map(i=>i.id),mark,unmark,stopAll,marking:()=>!!stopFn};
+window.BXTOOLS={register:o=>{if(!items.find(i=>i.id==o.id))items.push(o)},open,close,refresh:()=>{try{if(P().classList.contains('on'))fill()}catch(e){}},items:()=>items.map(i=>i.id),names:()=>items.map(i=>({id:i.id,name:i.name})),mark,unmark,stopAll,marking:()=>!!stopFn};
 })();
 </script>
 <script>
@@ -4403,7 +4485,6 @@ st.textContent=[
 '#fsShow:hover{background:#243149;color:#e6ebf6}',
 'body.fsx #bar,body.fsx #bar2,body.fsx #rbar,body.fsx #status,body.fsx #wls,body.fsx #drawer,body.fsx #pnrail,body.fsx #tbShow,body.fsx #pnA{display:none!important}',
 'body.fsx #fsShow{display:flex}',
-'#drawer #dtabs .dt .dtc{display:inline-block;margin-left:4px;font-size:9px;line-height:13px;padding:0 4px;border-radius:8px;background:#2b3852;color:#b9c8e2;vertical-align:1px}'
 ].join('\n');
 document.head.appendChild(st);
 
@@ -4493,24 +4574,7 @@ function setFs(on){
 fx.onclick=()=>setFs(true);
 fsxShow.onclick=()=>setFs(false);
 
-/* ---- counts on the panel tabs ---- */
-function num(v){return (v&&v.length)||0}
-function paintCounts(){
- const tabs=[].slice.call(document.querySelectorAll('#dtabs .dt'));if(!tabs.length)return;
- const n={trade:0,chart:0,tools:0,alerts:0,settings:0};
- try{n.chart=num(window.myDraws&&myDraws())}catch(e){}
- try{n.alerts=num(ST&&ST.alerts)}catch(e){}
- try{n.tools=num(ST&&ST.inds)+num(ST&&ST.wl)}catch(e){}
- tabs.forEach(t=>{
-  const k=t.dataset.t,v=n[k]||0;
-  let e=t.querySelector('.dtc');
-  if(!v){if(e)e.remove();return}
-  if(!e){e=document.createElement('span');e.className='dtc';t.appendChild(e)}
-  const tx=String(v);if(e.textContent!==tx)e.textContent=tx;
- });
-}
-setInterval(()=>{if(document.hidden)return;try{paintCounts()}catch(e){}},2500);
-setTimeout(paintCounts,900);
+/* out68: the old tab-bar badge counter was removed with the #dtabs bar. */
 
 /* ---- restore the saved state ---- */
 window.addEventListener('resize',()=>{placeSoon()});
@@ -4534,8 +4598,6 @@ setTimeout(()=>{
   const d=document.getElementById('indD');
   if(d){d.open=true;setTimeout(function(){try{const pp=document.getElementById('tlP');if(pp&&typeof d.offsetTop==='number')pp.scrollTop=Math.max(0,d.offsetTop-10);else d.scrollIntoView({block:'nearest'})}catch(e){}},100)}
  }
- try{const w=document.getElementById('tlIndW'),p=document.getElementById('tlP');if(w&&p){p.appendChild(w);const h=document.getElementById('indHome');if(h&&h.parentNode)h.parentNode.removeChild(h)}}catch(e){}
- const b=document.getElementById('indMovedB');if(b)b.onclick=openToolsInd;
  window.BXIND={open:openToolsInd};
 })();
 </script>
@@ -4627,7 +4689,6 @@ setTimeout(()=>{
   '#sects .sec.on .secB{display:block}',
   '#sects .secB>.ib{margin:8px 8px 0}',
   '#drawer .dgrp{display:block!important}',
-  '#dtabs{display:none!important}',
   '.tmenu{position:fixed;z-index:70;display:none;min-width:190px;padding:5px;border:1px solid #33405a;border-radius:10px;background:#151b26;box-shadow:0 10px 26px rgba(0,0,0,.55)}',
   '.tmenu.on{display:block}',
   '.tmenu button{display:block;width:100%;text-align:left;padding:7px 9px;border:0;border-radius:7px;background:transparent;color:#dbe2ee;font:12.5px/1.3 system-ui;cursor:pointer}',
@@ -4663,7 +4724,7 @@ setTimeout(()=>{
   const row=document.createElement('div');row.className='ib';
   row.innerHTML='<button type="button" id="o50Ind">Open the indicators panel (SMA, EMA, VWAP, custom formula)</button>';
   body.insertBefore(row,body.firstChild);
-  const b=$('o50Ind');if(b)b.onclick=function(){try{if(window.BXTOOLS)BXTOOLS.open()}catch(e){}try{const d=$('indD');if(d)d.open=true}catch(e){}};
+  const b=$('o50Ind');if(b)b.onclick=function(){try{if(window.BXIND)BXIND.open();else if(window.BXTOOLS)BXTOOLS.open()}catch(e){}};
  })();
 
  function expand(k,scroll){
@@ -4732,14 +4793,12 @@ setTimeout(()=>{
  }
  function openPanel(){try{setPanels(true)}catch(e){}}
  const vw=$('vwB'),tl=$('tlB'),sc=$('scrT'),wb=$('wlT');
- mkMenu(vw,[{h:'Views'},{t:'Open the views window',f:function(){if(window.VIEWS)VIEWS.open()}},{t:'Drawings and objects section',f:function(){openPanel();expand('draw',true)}},{t:'Chart section',f:function(){openPanel();expand('chart',true)}}]);
- mkMenu(tl,[{h:'Tools'},{t:'Indicators panel',f:function(){openPanel();expand('tools',true);try{if(window.BXTOOLS)BXTOOLS.open()}catch(e){}}},{t:'Indicators and tools section',f:function(){openPanel();expand('tools',true)}},{t:'SK v5 settings',f:function(){openPanel();expand('tools',true);const d=$('setS');if(d)d.open=true}}]);
  mkMenu(sc,[{h:'Scan'},{t:'Open the screener',f:function(){if(sc)sc.click()}},{t:'Telegram scan settings',f:function(){openPanel();expand('tools',true);const d=$('cD');if(d)d.open=true}}]);
  // Alerts gets a top button of its own (there was none)
  if(wb&&!$('alB')){
   const al=document.createElement('button');al.id='alB';al.type='button';al.textContent='Alerts';al.title='Alerts: the list in the panel, or put one on the chart';
   wb.parentNode.insertBefore(al,wb);
-  mkMenu(al,[{h:'Alerts'},{t:'Alerts section',f:function(){openPanel();expand('alerts',true)}},{t:'Put an alert on the chart (A)',f:function(){const b=$('d_alert');if(b)b.click()}}]);
+  al.onclick=function(){openPanel();expand('alerts',true)};
  }
  document.addEventListener('pointerdown',function(e){
   if(e.target&&e.target.closest&&(e.target.closest('.tmenu')||e.target.closest('.mb')))return;
@@ -5016,8 +5075,11 @@ setTimeout(()=>{
   if(busy)return;
   const base=workerBase();
   const out=$('aiOut');
+  const pwEl=document.getElementById('trPw');
+  const aiPw=(pwEl&&pwEl.value||'').trim();
   if(!A.model){msg('Paste the model id first (from build.nvidia.com).',1);return}
   if(!base){msg('Set your Cloudflare Worker address first: Settings > general / data > Proxy prefix (https://NAME.workers.dev/?url=).',1);return}
+  if(!aiPw){msg('The AI route now uses your trade password, the same one the Worker asks for. Open the Trade tab, type it and press Connect, then try again.',1);return}
   const cs=candles(clampCand(A.candles));
   if(!cs){msg('Not enough candles on the chart yet.',1);return}
   busy=true;const b=$('aiGo');if(b)b.disabled=true;
@@ -5034,7 +5096,7 @@ setTimeout(()=>{
   let last=null;
   for(let attempt=0;attempt<3;attempt++){
    try{
-    const r=await fetch(base+'/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctl.signal});
+    const r=await fetch(base+'/ai',{method:'POST',headers:{'Content-Type':'application/json','X-Trade-Password':aiPw},body:JSON.stringify(body),signal:ctl.signal});
     last=await r.json();
    }catch(e){
     if(ctl.signal.aborted){last={ok:false,code:'page-timeout',error:'The page waited '+Math.round(hardMs/1000)+' seconds and stopped waiting: your Worker did not answer. Try a smaller model or fewer candles, and check that the latest worker.js is deployed.'};break}
